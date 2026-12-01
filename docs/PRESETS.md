@@ -121,6 +121,12 @@ it, no way to save over a factory sound). Mock-ups: `design/choralroot-fm1-prese
   preset are bytes: 200 fits, 255 is the end.
 - The pool read-out showed 11 of a name's 12 characters; it shows 12 with P5 in the build (`cu.pop.sub`).
 
+## JU-06's pool (engine 17; docs/VA.md "JU-06")
+
+JU-06, the picker's last engine, has one preset, INIT JU-06, its pool's 00 INIT (`pool_f0` 1); its other entries are
+the user sounds saved on it (the device manager's JU-06 pack: 64 Juno-106 sounds). The flash has no room for them as
+presets.
+
 ## Favourites (0.22)
 
 The owner, 2026-10-13: "I would like to add a feature to mark presets as favorites. To do this I am thinking, press

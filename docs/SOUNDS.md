@@ -646,8 +646,9 @@ RESET, a version-1 sound's filter type re-saved on OS 1.44 (it shows its OS 1.44
 
 ## Juno-106 .syx import (Roland Juno-106 patches as VA sounds; GitHub issue 81, 2026-12-01)
 
-The device manager's **Add files** takes a Juno-106 SysEx file, one patch or a bank, and makes each patch a **VA**
-sound (engine 13) with the notes of what does not carry over, as the Digitone import does for FM TONE
+The device manager's **Add files** takes a Juno-106 SysEx file, one patch or a bank, and makes each patch a **JU-06**
+sound (engine 17, the VA's voice under its own name and pool: docs/VA.md "JU-06"; a **VA** sound, engine 13, on a
+firmware without JU-06) with the notes of what does not carry over, as the Digitone import does for FM TONE
 (`web/fm1juno.js`; the manager: `fm1manager.js libraryItemsFromJunoSyx`). The Juno side is PatttF's FM-106
 (<https://github.com/PatttF/fm-106>, GPL-3.0, a port of KR-106 to the FM-1): its reading of the switch bytes and its
 engine's curves are the reference. The device manager pack **JU-06** (`web/packs/ju-06.json`) is FM-106's
@@ -685,8 +686,8 @@ the VCA's response).
 | the name | 12 characters: a longer name loses the vowels of its longest words first ("Palmer String" -> "Palmer Strng"); the sound file keeps the full name and the patch (`juno`: name, program, sliders, sw1, sw2, notes) |
 | resonance and level | The ladder's passband thins as RES rises, the SVF's does not: the levels are lowered by the fourth root of the SVF's Q (up to 4.3 dB) |
 
-The record is the VA template's (`SOUND_TEMPLATES.va`, from `tests/sound_templates.c` as the others: `--check` pins
-it in both clients), with the name and the macros P_E0..P_E7 (CUT RES FENV DRIVE MIX DTN ATK REL) of the patch, the
+The record is the JU-06 template's (`SOUND_TEMPLATES.ju06`, engine 17; `.va` for a VA sound: both from
+`tests/sound_templates.c` as the others, `--check` pins them in both clients), with the name and the macros P_E0..P_E7 (CUT RES FENV DRIVE MIX DTN ATK REL) of the patch, the
 binding mark with flags 0 (an added preset). No velocity (VEL 0), no DRIVE, MIX 64, DTN 0. The blob is version 4, or 5
 with a fine amount: placed on a ChoralRoot before 0.22-beta5 the manager converts it down as for any VA sound.
 

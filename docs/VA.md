@@ -336,6 +336,42 @@ UNISON chord with USPREAD and MORPH PAD's SPREAD among them; ThreadSanitizer cle
   14420 bytes.
 - Flash: the presets are (index, value) edit lists.
 
+## JU-06 (engine 17; GitHub issue 81, 2026-12-01)
+
+**JU-06** is the VA's voice under its own name and pool, for the Juno-106 sounds the device manager converts
+(`web/fm1juno.js`, docs/SOUNDS.md "Juno-106 .syx import"). It is the engine picker's last entry (after WHEEL and GRAIN:
+the engines before it keep their places), engine 17 (`ENGI_JU06`, `FELUCCA_JU06`: 1 on the FM-1, 0 on the SMK-37,
+whose flash has no room left; it needs P5's 16 before it).
+
+- **The engine** (`eng_va.c ENG_JU06`): `VA_ENGINE_COMMON`, the VA's own (the voice, `render` / `render2`, `block`,
+  `done`, `.split`, the deep pages `VA_DEEP` and the 110-byte patch), its name and its presets. A part on JU-06 is a VA
+  part: `va_is(e)` (the VA or JU-06) where the VA tested its own number (`va_track_loaded`, `va_pan`); the per-part
+  state (`va_patch[]` etc.) is the same, so no RAM.
+- **Its one preset, INIT JU-06**, is its pool's INIT (`cr_bank.c pool_f0` 1, as the CZ-1's INIT TONE and P5's INIT P5):
+  a Juno-106's starting panel (`fm1juno.js JUNO_INIT`: the saw at 8', VCF FREQ 127, VCA 64, ENV 0 / 0 / 127 / 30, no
+  modulation) as the converter makes it (`JUP_INIT`; `web/test_juno.mjs` compares `sound_templates --ju06-init` with
+  the JS). JU-06's macros' defaults are that preset's (CUT 120, ATK 20, REL 88), so its INIT loads it
+  (`va_track_loaded` takes a preset's patch when the macros are the preset's). An engine with no preset is not in the
+  picker (`cu_engine_melodic`): JU-06 needs this one.
+- **No other factory preset: the flash has no room** for the 64 Future Classic sounds (about 9 KB as presets: 0.46 left
+  about 1 KB of app space and 2 KB in the second resource region). They are user sounds: the device manager's JU-06
+  pack places them in JU-06's pool (64 of the 128 slots); a sound saved on JU-06 stays there.
+- **Its records** are engine 17 with the VA's patch, and the slot's patch header names the VA (14: `upool.c
+  up_patch_hdr`), so the VA's reader (`up_read_va`), `cr_backup.c crb_bank_ok` and the clients (a "va" patch, header
+  14) take them unchanged; the record's engine says JU-06. A firmware without JU-06 (0.46 and older) reads a JU-06
+  record as an empty slot (`up_valid`: engine < NENGINES) and refuses a bank holding one (rc 2): the clients ask the
+  firmware first (SELECT engine 17 at a position no pool has: rc 2 there, rc 1 without it; `fm1sounds.js hasJu06`,
+  `fm1_install.py has_ju06`) and write a JU-06 sound as a VA sound where it is missing. **Before going back to a
+  firmware without JU-06, move the JU-06 sounds to the VA** (Keep them, delete them, then Place them again on that
+  firmware: they go in as VA sounds), or they are lost to it.
+- **Cost**: one `engine_t` and a 24-byte preset entry (in the second resource region on the FM-1), a few lines;
+  measured on the device build (docs/FLASH.md).
+- Tests: `tests/cr_pool_test.c` (the picker, INIT JU-06, a sound saved on JU-06 back after a power cycle byte for byte,
+  its header the VA's, in JU-06's pool and not the VA's, a switch from the VA), the engine counts of `cr_fm6_test`,
+  `cr_prophet_test`, `cr_cz_test`, `tools/emu/scripts/ju06_chord.txt` (`test_cr.sh`: OPT + PRESETS -1 to JU-06, its
+  INIT JU-06, a held chord and a chord change, silence after; clicks counted from after the chord's attack from
+  silence, a Juno's ENV A 0).
+
 ## Tests
 
 | test | what |

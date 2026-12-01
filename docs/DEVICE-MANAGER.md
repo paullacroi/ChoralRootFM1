@@ -405,12 +405,17 @@ The file is `choralroot-loops-<order>-YYYYMMDD.mid`.
 
 ## Juno-106 files and the JU-06 pack (GitHub issue 81, 2026-12-01)
 
-- **Add files** takes a Juno-106 `.syx` (a patch or a bank, FM-106's named patches too): each patch a VA sound with
-  its notes on its row ("Juno-106: Chorus II: ...; HPF 0 (bass boost): played flat"), the status line counting them
-  ("64 Juno-106 patches as VA"); docs/SOUNDS.md "Juno-106 .syx import". A DX7 or Casio `.syx` goes where it went
+- **Add files** takes a Juno-106 `.syx` (a patch or a bank, FM-106's named patches too): each patch a JU-06 sound
+  (engine 17: docs/VA.md "JU-06") with its notes on its row ("Juno-106: Chorus II: ...; HPF 0 (bass boost): played
+  flat"), the status line counting them; docs/SOUNDS.md "Juno-106 .syx import".
+- **The JU-06 tab** (last, as on the unit's picker) where the firmware has JU-06: the manager asks at the connection
+  (`fm1sounds.js hasJu06`: SELECT engine 17 at a position no pool has, rc 2 yes, rc 1 no; `ui.ju06`). Its pool: 00 INIT
+  (INIT JU-06), then the JU-06 sounds. On a firmware without JU-06 there is no tab, JU-06 sounds are listed on the VA's
+  tab ("this engine only") and Place writes them as VA sounds with a note (`importSound`'s `ju06`, `mgOpts`); the
+  simulator: `?sim=pool` has JU-06, `?sim=pool&ju06=0` not. A DX7 or Casio `.syx` goes where it went
   (`isJunoSyx` looks at the first message: Roland, `30` / `31` / `32`).
-- **The JU-06 pack** (`web/packs/ju-06.json`, "JU-06: Future Classic bank"): FM-106's `Future_Classic_Bank.syx`, 64 VA
-  sounds, listed after the factory packs; made by `node tools/juno/make_juno_pack.mjs SYX FILE NAME AUTHOR LICENCE`
+- **The JU-06 pack** (`web/packs/ju-06.json`, "JU-06: Future Classic bank"): FM-106's `Future_Classic_Bank.syx`, 64
+  JU-06 sounds (VA patches), listed after the factory packs: **Place all 64** on the JU-06 tab puts them in JU-06's pool; made by `node tools/juno/make_juno_pack.mjs SYX FILE NAME AUTHOR LICENCE`
   (which lists it in `index.json`; `tools/make_packs.py` now keeps the packs it does not make). Its sounds carry their
   Juno patch and notes, so the rows say what each approximates, and `web/test_juno.mjs` checks the pack is what today's
   converter makes. Its licence is FM-106's as it ships the bank (GPL-3.0); where the bank itself comes from is to be

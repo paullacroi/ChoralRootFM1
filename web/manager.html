@@ -489,20 +489,19 @@ function libVisible() {
 }
 const libSel = () => libVisible().filter(({ i }) => ui.lib.sel.has(i)).map(({ it }) => it);
 const libPrimary = () => (ui.lib.primary == null ? null : ui.libItems[ui.lib.primary] || null);
-// a Digitone import's notes (what was lost or approximated), or null
-const dnNotes = (it) => it.notes || (it.file && it.file.dnsnd && it.file.dnsnd.notes) || null;
+// a Digitone or Juno-106 import's notes (what was lost or approximated): {from, notes}, or null (fm1manager.js importNotes)
 function renderLib() {
   const vis = libVisible();
   if (!vis.length) {
     const what = ui.tab === "loops" ? "loops" : $("lib-this").checked ? `${ENGINE_NAMES[ui.tab]} sounds` : "sounds";
-    $("lib-rows").innerHTML = `<li class="empty-note" style="display:block">No ${esc(what)} here. ${ui.libSrc === "browser" ? "Keep sounds from the FM-1, or add files (sound files, packs, .syx, Digitone .dnsnd and .syx dumps, Digitone II .dn2pst and .dn2snd, backups, loop files)." : ""}</li>`;
+    $("lib-rows").innerHTML = `<li class="empty-note" style="display:block">No ${esc(what)} here. ${ui.libSrc === "browser" ? "Keep sounds from the FM-1, or add files (sound files, packs, .syx, Digitone .dnsnd and .syx dumps, Digitone II .dn2pst and .dn2snd, Juno-106 .syx, backups, loop files)." : ""}</li>`;
     return;
   }
   $("lib-rows").innerHTML = vis.map(({ it, i }, n) => `<li draggable="true" data-i="${i}" class="user${ui.lib.sel.has(i) ? " sel" : ""}"><span class="pos">${String(n + 1).padStart(2, "0")}</span>` +
     (it.type === "loop"
       ? `<span class="nm">${esc(it.name)}</span><span class="meta">${esc(loopSummary(it.header))}</span><span class="chip" style="--tc:#F6F2EE">LOOP</span></li>`
       : `<span class="nm">${esc(it.name)}${it.file && it.file.factory ? `<span class="over">factory ${String(it.file.position).padStart(2, "0")}</span>` : ""}` +
-        (dnNotes(it) ? `<span class="notes" title="${esc(dnNotes(it).join("\n"))}">Digitone: ${esc(dnNotes(it).join("; "))}</span>` : "") + `</span>` +
+        ((n) => (n ? `<span class="notes" title="${esc(n.notes.join("\n"))}">${esc(n.from)}: ${esc(n.notes.join("; "))}</span>` : ""))(importNotes(it)) + `</span>` +
         `<span class="meta">${it.patch ? esc(it.kind) + " patch" : "macros"}</span><span class="chip" style="--tc:${colorOf(it.engine)}">${esc(retiredNote(it.engine) || ENGINE_NAMES[it.engine])}</span></li>`)).join("");
 }
 function renderSources() {
@@ -994,12 +993,13 @@ $("lib-src").addEventListener("change", () => { ui.libSrc = $("lib-src").value; 
 $("lib-this").addEventListener("change", () => { clearSel("lib"); renderLib(); refresh(); });
 $("lib-files").addEventListener("click", () => $("lib-file").click());
 $("lib-file").addEventListener("change", act(async () => {
-  const items = [], errs = [], dn = []; let pack = null;
+  const items = [], errs = [], dn = [], jn = []; let pack = null;
   for (const f of $("lib-file").files) {
     try {
       if (isDnsndName(f.name)) { const got = await libraryItemsFromDnsnd(f.name, new Uint8Array(await f.arrayBuffer())); items.push(...got); dn.push(...got); continue; }
       const content = /\.syx$/i.test(f.name) ? new Uint8Array(await f.arrayBuffer()) : await f.text();
       const got = libraryItemsFromFile(f.name, content);
+      if (got.some((it) => it.file && it.file.juno)) { items.push(...got); jn.push(...got); continue; }   // a Juno-106 .syx
       if (got.some((it) => it.notes)) { items.push(...got); dn.push(...got); continue; }   // a Digitone .syx dump
       let j = null; try { j = typeof content === "string" ? JSON.parse(content) : null; } catch (_) {}
       if (j && j.format === "choralroot-pack") { pack = { id: `filepack:${ui.filePacks.length}`, name: j.name || f.name, items: got }; ui.filePacks.push(pack); }
@@ -1012,7 +1012,8 @@ $("lib-file").addEventListener("change", act(async () => {
   await loadLibrary();
   const dn2 = dn.filter((it) => it.file && it.file.dnsnd && it.file.dnsnd.model === 2).length;
   const dnSay = dn.length ? ` (${dn.length} Digitone sound${dn.length > 1 ? "s" : ""}${dn2 ? `, ${dn2} of them Digitone II` : ""} as FM TONE: each row lists what is approximated; Place writes them)` : "";
-  say(`${items.length + (pack ? pack.items.length : 0)} item(s) read${dnSay}${pack ? ` (pack ${pack.name}: Keep all in this browser keeps it)` : ""}${errs.length ? `; ${errs.join("; ")}` : ""}.`, errs.length ? "err" : "");
+  const jnSay = jn.length ? ` (${jn.length} Juno-106 patch${jn.length > 1 ? "es" : ""} as VA: each row lists what is approximated; Place writes them)` : "";
+  say(`${items.length + (pack ? pack.items.length : 0)} item(s) read${dnSay}${jnSay}${pack ? ` (pack ${pack.name}: Keep all in this browser keeps it)` : ""}${errs.length ? `; ${errs.join("; ")}` : ""}.`, errs.length ? "err" : "");
 }));
 $("connect").addEventListener("click", () => connectMidi());
 

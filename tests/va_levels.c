@@ -22,6 +22,9 @@
  * With "dnsnd LIST": the same for imported Digitone sounds as FM TONE plays them (LIST: "name|blob hex|drive|pan" lines,
  * web/fm1dnsnd.js dnsndToQuad's, the device manager's import: node tools/dnsnd_list.mjs DIR > LIST):
  *   build/host/va_levels dnsnd LIST
+ * With "va LIST": the same for imported VA sounds (LIST: "name|blob hex" lines, e.g. the Juno-106 import's,
+ * web/fm1juno.js: node tools/juno/juno_list.mjs FILE.syx|PACK.json > LIST), beside the VA's factory medians:
+ *   build/host/va_levels va LIST
  * From the environment ("loud"): LD_QINIT=1 FM TONE's INIT patch for its sounds, LD_QLEVEL=L its AMP LEVEL, LD_DRIVE=D
  * the part's DRIVE, LD_VEL=V the velocity (100). */
 #define FELUCCA_VA 1
@@ -219,6 +222,7 @@ static double ld_lufs(uint32_t s0, uint32_t s1)  /* gated integrated loudness of
 static int ld_vel = 100, ld_qlevel = -1, ld_drive = -1, ld_qinit;   /* LD_VEL, LD_QLEVEL, LD_DRIVE, LD_QINIT */
 static const uint8_t *ld_blob;                   /* "dnsnd": an imported sound's blob over FM TONE's preset 0, */
 static int ld_bdrive, ld_bpan;                   /* its Drive and Pan (the import's P_DIST, P_PAN) */
+static const uint8_t *ld_vablob;                 /* "va": an imported VA sound's blob over the VA's preset 0 */
 static void loud_in(uint32_t e, uint32_t pr, int ph, int lv, double *r)
 {
     static const uint8_t CH6[6] = {62, 66, 69, 71, 73, 76};
@@ -251,6 +255,8 @@ static void loud_in(uint32_t e, uint32_t pr, int ph, int lv, double *r)
         trk[0].p[P_DIST] = (int16_t)ld_bdrive;
         trk[0].p[P_PAN] = (int16_t)ld_bpan;
     }
+    if (e == ENGI_VA && ld_vablob)
+        va_blob_set(&trk[0], ld_vablob);
     if (e == ENGI_QUAD && ld_qinit)                  /* (FM TONE's INIT: the init patch) */
         quad_blob_preset(&trk[0], QUAD_NPRESETS);
     if (e == ENGI_QUAD && ld_qlevel >= 0)            /* (FM TONE's AMP LEVEL instead of the patch's) */
@@ -366,6 +372,48 @@ static int dnsnd_main(const char *list)
            median(M[1], n), median(M[2], n), median(M[3], n), median(M[4], n), median(M[5], n));
     return 0;
 }
+/* "va LIST": the VA sounds of LIST (lines "name|blob hex": an import's patches, e.g. web/fm1juno.js's) as the VA plays
+ * them, a part at the VA's preset 0 with the blob set; then their median beside the VA's factory presets' */
+static int va_main(const char *list)
+{
+    static double M[6][1024], F[6][64];
+    static uint8_t b[VA_BLOB];
+    char line[1024];
+    uint32_t n = 0, i, k;
+    FILE *f = fopen(list, "r");
+    if (!f)
+        return 2;
+    printf("%-23s |%s\n", "sound", HDR3);
+    while (fgets(line, sizeof line, f) && n < 1024u) {
+        char *nm = strtok(line, "|"), *hx = strtok(0, "|\n");
+        double r[3][2][3];
+        if (!nm || !hx)
+            continue;
+        memset(b, 0, sizeof b);
+        for (i = 0; i < sizeof b && hx[2 * i] && hx[2 * i + 1]; i++)
+            sscanf(hx + 2 * i, "%2hhx", &b[i]);
+        ld_vablob = b;
+        loud3(ENGI_VA, 0, r);
+        printf("%-23.23s |", nm);
+        row3(r);
+        for (i = 0; i < 3u; i++)
+            M[2 * i][n] = r[i][0][0], M[2 * i + 1][n] = r[i][1][0] + 12;
+        n++;
+    }
+    fclose(f);
+    ld_vablob = 0;
+    for (k = 0; k < VA_NPRESETS && k < 64u; k++) {   /* (the factory's, for the comparison) */
+        double r[3][2][3];
+        loud3(ENGI_VA, k, r);
+        for (i = 0; i < 3u; i++)
+            F[2 * i][k] = r[i][0][0], F[2 * i + 1][k] = r[i][1][0] + 12;
+    }
+    printf("median %u sounds  HELD %6.1f (%6.1f)  PHRASE %6.1f (%6.1f)  NOTES %6.1f (%6.1f)\n", n, median(M[0], n),
+           median(M[1], n), median(M[2], n), median(M[3], n), median(M[4], n), median(M[5], n));
+    printf("VA factory %2u      HELD %6.1f (%6.1f)  PHRASE %6.1f (%6.1f)  NOTES %6.1f (%6.1f)\n", k, median(F[0], k),
+           median(F[1], k), median(F[2], k), median(F[3], k), median(F[4], k), median(F[5], k));
+    return 0;
+}
 static int loud_main(int argc, char **argv)
 {
     static const uint8_t ENG[] = {ENGI_QUAD, ENGI_VA, ENGI_FM6, ENGI_CZ, ENGI_PROPHET};
@@ -415,6 +463,8 @@ int main(int argc, char **argv)
         return loud_main(argc, argv);
     if (argc > 2 && !strcmp(argv[1], "dnsnd"))
         return dnsnd_main(argv[2]);
+    if (argc > 2 && !strcmp(argv[1], "va"))
+        return va_main(argv[2]);
     if (argc > 1 && !strcmp(argv[1], "cz")) {    /* the bank's CZ-1 rows: display name, preset, trim (cr_bank.c) */
         static const struct { const char *row, *pr; int8_t trim; } ROW[] = {
             {"CZ BRASS 1", "BRASS 1", 0}, {"CZ PIANO", "PIANO 1", 0}, {"CZ STRINGS 2", "STRINGS 2", 0},

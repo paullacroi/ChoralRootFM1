@@ -1,0 +1,2791 @@
+{
+"format": "choralroot-pack",
+"version": 1,
+"name": "JU-06: Future Classic bank",
+"author": "Future_Classic_Bank.syx from PatttF's FM-106 (presets/), converted by tools/juno/make_juno_pack.mjs",
+"licence": "GPL-3.0-only (as FM-106 ships it)",
+"engine": 13,
+"source": "Future_Classic_Bank.syx",
+"sounds": [
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Palmer Strng",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW1BhbG1lciBTdHJuZ6hKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAdUBAQIBAo7oAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAOBhAAAEBPRhAJgEBIwxAAAEAOBhAAAEAAAA1AABjQGMAWX96YwBZf3oAAEAAKAAAQAAoAF4Bf2MALAN/AABGAH8AAEYAfwAABQtTBgVDBQFEAABAAABAAABAAABAAABAQAAAAAAAAAAABgA="
+},
+"juno": {
+"name": "Palmer String",
+"program": 0,
+"sliders": [
+57,
+45,
+9,
+63,
+0,
+62,
+0,
+0,
+0,
+99,
+79,
+95,
+32,
+127,
+82,
+37
+],
+"sw1": 90,
+"sw2": 16,
+"notes": [
+"Chorus I: the FM-1's chorus is the part's send, not the sound's; approximated by a copy of the saw on OSC 4 drifting +-6.6 ct at 0.514 Hz (the part's CHORUS send adds the stereo chorus)"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Landscap Str",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW0xhbmRzY2FwIFN0cqhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAgEBAQIBAkb8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAXgxAAAEAABhAAAEBMgBAAAEAABhAAAEAAABAAABsQFEAbH9/UQBsf38AAEAAKAAAQAAoAE8Bf2YARgB/AABGAH8AAEYAfwAABQFDAABAAABAAABAAABAAABAAABAAABAQAAAAAAAAAAAAQA="
+},
+"juno": {
+"name": "Landscape Str",
+"program": 1,
+"sliders": [
+26,
+61,
+7,
+0,
+0,
+69,
+0,
+0,
+0,
+108,
+110,
+43,
+45,
+127,
+95,
+39
+],
+"sw1": 49,
+"sw2": 16,
+"notes": []
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Shrt PWM Bss",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW1NocnQgUFdNIEJzc6hKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAQEBzQIBARlAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgQAQhhAAAEBPBhAJAEBOgxAAAEAABhAAAEAAAAAAAAYcwYAAH8QGABwAHIAAEAAKAAAQAAoAGIBf2MARgB/AABGAH8AAEYAfwAABQtSAABAAABAAABAAABAAABAAABAAABAQAAAAAAARAAAAAA="
+},
+"juno": {
+"name": "Short PWM Bass",
+"program": 2,
+"sliders": [
+72,
+45,
+0,
+60,
+0,
+0,
+0,
+95,
+0,
+23,
+112,
+0,
+70,
+0,
+76,
+85
+],
+"sw1": 58,
+"sw2": 28,
+"notes": [
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Lowr Bas Key",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW0xvd3IgQmFzIEtleahKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAQHl9QIBARlAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgQAABhAAAEBQxhAGwEBUgxAAAEAABhAAAEAAAAAOQB2fQYAAH8QFwAWRxYAAEAAKAAAQAAoAFQBfwAARgB/AABGAH8AAEYAfwAABQtNAABAAABAAABAAABAAABAAABAAABAQAAAAAAATQAAAAA="
+},
+"juno": {
+"name": "Lower Base Key",
+"program": 3,
+"sliders": [
+33,
+0,
+0,
+44,
+0,
+0,
+32,
+113,
+0,
+112,
+111,
+0,
+0,
+71,
+0,
+127
+],
+"sw1": 42,
+"sw2": 28,
+"notes": [
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Detn Base Ld",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW0RldG4gQmFzZSBMZKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAQkBzQIBARlAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgQAABhAAAEBTBhAJAEBSgxAAAEAABhAAAEAAAACAAAXcwYAAH8QFAB3f3kAAEAAKAAAQAAoAEABf2MARgB/AABGAH8AAEYAfwAABQtSAABAAABAAABAAABAAABAAABAAABAQAAAAAAAPgAAAAA="
+},
+"juno": {
+"name": "Detune Base Ld",
+"program": 4,
+"sliders": [
+12,
+45,
+0,
+60,
+0,
+29,
+0,
+67,
+0,
+23,
+127,
+0,
+70,
+127,
+76,
+85
+],
+"sw1": 42,
+"sw2": 28,
+"notes": [
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "PWM Sus Plck",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW1BXTSBTdXMgUGxja6hKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BARUBjQIBAVL8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAABhAAAEBZRhAEQEBIAxAAAEAABhAAAEAAAAFAABeYxQAUn9/FABSf38AAEAAKAAAQAAoAGQBf2YARgB/AABGAH8AAEYAfwAABQtIBQ5nBQFIAABAAABAAABAAABAAABAQAAAAAAALwAABgA="
+},
+"juno": {
+"name": "PWM Sus Pluck",
+"program": 5,
+"sliders": [
+78,
+60,
+17,
+28,
+0,
+31,
+0,
+46,
+10,
+96,
+127,
+0,
+21,
+127,
+96,
+20
+],
+"sw1": 42,
+"sw2": 16,
+"notes": []
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Beauty Pluck",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW0JlYXV0eSBQbHVja6hKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAQEBvQIBAVL8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAWxhAAAEAABhAAAEBNgxAAAEAABhAAAEAAAAAAABNbxQAT01/GABITn8AAEAAKAAAQAAoAGABf2EARgB/AABGAH8AAEYAfwAABQFEAABAAABAAABAAABAAABAAABAAABAQAAAAAAAVAAAAQA="
+},
+"juno": {
+"name": "Beauty Pluck",
+"program": 6,
+"sliders": [
+62,
+38,
+8,
+0,
+0,
+0,
+0,
+90,
+0,
+73,
+127,
+0,
+16,
+78,
+116,
+45
+],
+"sw1": 50,
+"sw2": 25,
+"notes": [
+"HPF 0 (bass boost): played flat",
+"ENV R 116 (29 s): the VA's longest release is 10 s"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Reso Ambient",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW1Jlc28gQW1iaWVudKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAQL9sQIBAgr8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgQAABhAAAEBNQxAAAEBQABAAAEAABhAAAEAAAAAfwBsbEIAeWp/RQB0bH8AAEAAKAAAQAAoAF8Bf28ARgB/AABGAH8AAEYAfwAAAABAAABAAABAAABAAABAAABAAABAAABAQAAAAAAAIwAAAAA="
+},
+"juno": {
+"name": "Reso Ambient",
+"program": 7,
+"sliders": [
+59,
+127,
+0,
+0,
+0,
+2,
+109,
+77,
+11,
+104,
+92,
+14,
+78,
+108,
+120,
+127
+],
+"sw1": 41,
+"sw2": 16,
+"notes": [
+"ENV R 120 (46 s): the VA's longest release is 10 s"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Bright Pluck",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW0JyaWdodCBQbHVja6hKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAgkBbQIBAVL8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUANxhAAAEAABhAAAEBSQxAAAEANxhAAAEAAABCAABKWxQAVAB/FABUAH8AAEAAKAAAQAAoAGgBfwAANgN/AABGAH8AAEYAfwAABgVFBQFGAABAAABAAABAAABAAABAAABAQAAAAAAACgAAAwA="
+},
+"juno": {
+"name": "Bright Pluck",
+"program": 8,
+"sliders": [
+99,
+0,
+14,
+0,
+0,
+70,
+0,
+60,
+0,
+74,
+85,
+0,
+25,
+0,
+100,
+127
+],
+"sw1": 18,
+"sw2": 24,
+"notes": [
+"Chorus II: the FM-1's chorus is the part's send, not the sound's; approximated by a copy of the saw on OSC 4 drifting +-10.2 ct at 0.863 Hz (the part's CHORUS send adds the stereo chorus)",
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Delayed Harp",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW0RlbGF5ZWQgSGFycKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAbUBUQIBAVL8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAABhAAAEBUxhAIwEBQwxAAAEAABhAAAEAAAAtAABwVBQAfQB/FAB9AH8AAEAAKAAAQAAoAGIBf20ARgB/AABGAH8AAEYAfwAABQFIAABAAABAAABAAABAAABAAABAAABAQAAAAAAAHAAAAQA="
+},
+"juno": {
+"name": "Delayed Harp",
+"program": 9,
+"sliders": [
+72,
+102,
+18,
+29,
+0,
+57,
+0,
+26,
+0,
+112,
+115,
+0,
+89,
+0,
+104,
+62
+],
+"sw1": 42,
+"sw2": 17,
+"notes": [
+"ENV R 104 (14 s): the VA's longest release is 10 s"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "1983 String",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNWzE5ODMgU3RyaW5nAKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAQEZlQIBAor8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAPRhAAAEBNxhAfwEBRAxAAAEAABhAAAEAAAAABgBPZWIAfH9/ZgB0f38AAEAAKAAAQAAoAGABf2kARgB/AABGAH8AAEYAfwAABQFFAABAAABAAABAAABAAABAAABAAABAQAAAAAAAYAAAAQA="
+},
+"juno": {
+"name": "1983 String",
+"program": 10,
+"sliders": [
+64,
+78,
+12,
+105,
+0,
+0,
+18,
+76,
+0,
+75,
+60,
+91,
+88,
+127,
+114,
+127
+],
+"sw1": 58,
+"sw2": 25,
+"notes": [
+"HPF 0 (bass boost): played flat",
+"ENV R 114 (25 s): the VA's longest release is 10 s"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Nosy Bss Plk",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW05vc3kgQnNzIFBsa6hKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAQK15QIBAVJ8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAMxhAAAEBLhhAIwEBJgxAAAEANRhAAAAAAAAAbQBGeRQAbQBfFwBoAFoAAEAAKAAAQAAoAGoBfwAARgB/AABGAH8AAEYAfwAABQtSBQFHAABAAABAAABAAABAAABAAABAQAAAAAACIwAAAgA="
+},
+"juno": {
+"name": "Noisy Bass Plk",
+"program": 11,
+"sliders": [
+107,
+0,
+15,
+58,
+77,
+0,
+65,
+98,
+0,
+66,
+127,
+0,
+46,
+0,
+37,
+63
+],
+"sw1": 58,
+"sw2": 24,
+"notes": [
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Silky String",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW1NpbGt5IFN0cmluZ6hKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAc0BAQIBAn7wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAQhhAAAEBPBhAUgEBOgxAAAEAABhAAAEAAAAzAAB/QF8AG398XwAbf3wAAEAAKAAAQAAoAGQBf2cARgB/AABGAH8AAEYAfwAABQ5XBQFEAABAAABAAABAAABAAABAAABAQAAAAAAAAAAAAwA="
+},
+"juno": {
+"name": "Silky String",
+"program": 12,
+"sliders": [
+78,
+66,
+10,
+68,
+0,
+61,
+0,
+0,
+6,
+127,
+87,
+84,
+0,
+127,
+88,
+85
+],
+"sw1": 58,
+"sw2": 25,
+"notes": [
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "PW Big Strng",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW1BXIEJpZyBTdHJuZ6hKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAakBKQIBAnb0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAABhAAAEBOxhADAEBPQxAAAEBOxhADAEAAAAqAAB+Sl0AP399XQA/f30AAEAAKAAAQAAoAF4BfwAANgN/AABGAH8AAEYAfwAABQtGBQ1GBgVFBQFGAABAAABAAABAAABAQAAAAAAAXwAADAA="
+},
+"juno": {
+"name": "PW Big String",
+"program": 13,
+"sliders": [
+58,
+0,
+13,
+20,
+0,
+55,
+0,
+14,
+0,
+127,
+84,
+80,
+11,
+127,
+89,
+127
+],
+"sw1": 10,
+"sw2": 8,
+"notes": [
+"Chorus II: the FM-1's chorus is the part's send, not the sound's; approximated by a copy of the pulse on OSC 4 drifting +-10.2 ct at 0.863 Hz (the part's CHORUS send adds the stereo chorus)",
+"HPF 2 (236 Hz): the VA has no high-pass beside its low-pass; the sub and the level are lowered instead"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Fall Octv FX",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW0ZhbGwgT2N0diBGWKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAv0BAQIBAVL8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgQDIjB/AAAAABhAAAEAABhAAAEAABhAAAEAAAB/AAAAQBQAG39/FAAbf38AAEAAKAAAQAAoAGIBfwAARgB/AABGAH8AAEYAfwAABQJ/AABAAABAAABAAABAAABAAABAAABAQAAAAAAAAAAAAAA="
+},
+"juno": {
+"name": "Fall Octave FX",
+"program": 14,
+"sliders": [
+72,
+0,
+0,
+0,
+0,
+108,
+127,
+16,
+127,
+64,
+113,
+0,
+0,
+127,
+98,
+0
+],
+"sw1": 68,
+"sw2": 24,
+"notes": [
+"Chorus I: the FM-1's chorus is the part's send, not the sound's: turn the part's CHORUS send up",
+"HPF 0 (bass boost): played flat",
+"The filter sings at 18742 Hz: past the VA's +-2 octaves around C4, the nearest instead",
+"VCF LFO on the singing filter: deeper than the VA's matrix reaches, 63 instead of 102",
+"No oscillator, RES 127: the Juno's filter sings on its own; here a sine at the cutoff (OSC 1, at one pitch), the filter's envelope and LFO moving its pitch"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "LFO Lft Up F",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW0xGTyBMZnQgVXAgRqhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAsb8HQIBAVL8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAABhAAAEAABhAAAEAABhAAAEAUxhAAAAAAABxfwB8BxQAf39/FAB/f38AAEAAKAAAQAAoAF4BfwAARgB/AABGAH8AAEYAfwAABQ5GBQFIAABAAABAAABAAABAAABAAABAQAAAAAACMgAAAgA="
+},
+"juno": {
+"name": "LFO Lift Up FX",
+"program": 15,
+"sliders": [
+58,
+0,
+17,
+0,
+127,
+94,
+127,
+80,
+16,
+127,
+127,
+0,
+127,
+127,
+107,
+0
+],
+"sw1": 34,
+"sw2": 26,
+"notes": [
+"HPF 0 (bass boost): played flat",
+"RES 127: the Juno's filter self-oscillates; the VA's resonance rings but does not",
+"ENV R 107 (16 s): the VA's longest release is 10 s"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Muted Brass",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW011dGVkIEJyYXNzAKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAQEByQIBARlAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAXRhAAAEAABhAAAEAABhAAAEAABhAAAEAAAAAAAB/cgYAAH8QQwBmfzgAAEAAKAAAQAAoAGIBf2cARgB/AABGAH8AAEYAfwAABQFNAABAAABAAABAAABAAABAAABAAABAQAAAAAAAWwAAAQA="
+},
+"juno": {
+"name": "Muted Brass",
+"program": 16,
+"sliders": [
+71,
+66,
+30,
+73,
+0,
+0,
+0,
+94,
+0,
+127,
+95,
+12,
+44,
+127,
+11,
+0
+],
+"sw1": 50,
+"sw2": 28,
+"notes": [
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Wbbl Bass Ky",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW1diYmwgQmFzcyBLeahKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAZ0BTQIBARlAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAPRhAAAEBNxhABAEBRAxAAAEAABhAAAEAAAAnAAB+UwYAAH8QFAAbf3YAAEAAKAAAQAAoAGEBfwAARgB/AABGAH8AAEYAfwAABQtVBQ5VAABAAABAAABAAABAAABAAABAQAAAAAAAJgAAAQA="
+},
+"juno": {
+"name": "Wobble Bass Ky",
+"program": 17,
+"sliders": [
+68,
+0,
+0,
+7,
+0,
+53,
+0,
+25,
+53,
+127,
+85,
+0,
+0,
+127,
+68,
+127
+],
+"sw1": 58,
+"sw2": 28,
+"notes": [
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Water Pluck",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW1dhdGVyIFBsdWNrAKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAUZVbQIBAVLkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAOhhAAAEBNRhAIQEBQQxAAAEAABhAAAEAAAARVQBuWxQAbgB5FABuAHkAAEAAKAAAQAAoAG0BfwAARgB/AABGAH8AAEYAfwAABQ5bBQFIAABAAABAAABAAABAAABAAABAQAAAAAAAFgAAAwA="
+},
+"juno": {
+"name": "Water Pluck",
+"program": 18,
+"sliders": [
+127,
+0,
+17,
+27,
+0,
+36,
+45,
+35,
+7,
+111,
+127,
+0,
+48,
+0,
+79,
+127
+],
+"sw1": 58,
+"sw2": 17,
+"notes": []
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Reso Blw Plk",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW1Jlc28gQmx3IFBsa6hKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAaL9oQIBARlAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgQANBhAAAEBLxhAWAEBLAxAAAEAABhAAAEAAAAofwBIaAYAAH8QFAA/IhsAAEAAKAAAQAAoAEYAfwAARgB/AABGAH8AAEYAfwAAAABAAABAAABAAABAAABAAABAAABAAABAQAAAAAAASgAAAAA="
+},
+"juno": {
+"name": "Reso Blow Plk",
+"program": 19,
+"sliders": [
+77,
+94,
+0,
+73,
+0,
+47,
+127,
+53,
+0,
+73,
+127,
+0,
+11,
+34,
+0,
+79
+],
+"sw1": 58,
+"sw2": 21,
+"notes": [
+"RES 127: the Juno's filter self-oscillates; the VA's resonance rings but does not"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Halcyn Pluck",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW0hhbGN5biBQbHVja6hKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAXkBoQIBARlAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgQAQxhAAAEBPRhAWAEBNwxAAAEAABhAAAEAAAAeAABIaAYAAH8QFAA/IhsAAEAAKAAAQAAoAEYAfwAARgB/AABGAH8AAEYAfwAAAABAAABAAABAAABAAABAAABAAABAAABAQAAAAAAASgAAAAA="
+},
+"juno": {
+"name": "Halcyon Pluck",
+"program": 20,
+"sliders": [
+77,
+94,
+0,
+73,
+0,
+47,
+0,
+53,
+0,
+73,
+127,
+0,
+11,
+34,
+0,
+73
+],
+"sw1": 58,
+"sw2": 21,
+"notes": []
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Psy FX Bendr",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW1BzeSBGWCBCZW5kcqhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAv0BAQIBARlAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgQDIgonAAAAABhAAAEAABhAAAEAABhAAAEAAAB/AAAAQAYAAH8QFAAbf3sAAEAAKAAAQAAoAG0BfwAARgB/AABGAH8AAEYAfwAAAgJ/BQJ/AABAAABAAABAAABAAABAAABAQAAAAAAAAAAAAAA="
+},
+"juno": {
+"name": "Psy FX Bender",
+"program": 21,
+"sliders": [
+127,
+0,
+0,
+0,
+0,
+39,
+127,
+16,
+127,
+0,
+127,
+0,
+0,
+127,
+85,
+0
+],
+"sw1": 34,
+"sw2": 28,
+"notes": [
+"HPF 0 (bass boost): played flat",
+"VCF ENV on the singing filter: deeper than the VA's matrix reaches, 63 instead of 113",
+"VCF LFO on the singing filter: deeper than the VA's matrix reaches, 63 instead of 226",
+"No oscillator, RES 127: the Juno's filter sings on its own; here a sine at the cutoff (OSC 1, at one pitch), the filter's envelope and LFO moving its pitch"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Vibe String",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW1ZpYmUgU3RyaW5nAKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAQEBjQIBAmb8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgQAQBhAAAEBOxhALAEAABhAAAEAABhAAAEAAAAAAAB/Y1kAUH9/WwBNf38AAEAAKAAAQAAoAGkBfwAARgB/AABGAH8AAEYAfwAABQtWAABAAABAAABAAABAAABAAABAAABAQAAAAAAAPAAAAAA="
+},
+"juno": {
+"name": "Vibe String",
+"program": 22,
+"sliders": [
+100,
+0,
+0,
+73,
+0,
+21,
+0,
+53,
+0,
+127,
+55,
+71,
+18,
+127,
+113,
+0
+],
+"sw1": 58,
+"sw2": 24,
+"notes": [
+"HPF 0 (bass boost): played flat",
+"ENV R 113 (23 s): the VA's longest release is 10 s"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Reso Dcy Bas",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW1Jlc28gRGN5IEJhc6hKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAfbJVQIBARlAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAOAxAAAEBMwxAJAEBNQBAAAEAABhAAAEAAAA9cgArVQYAAH8QFABpIxsAAEAAKAAAQAAoAGABfwAARgB/AABGAH8AAEYAfwAABQtSBQFBAABAAABAAABAAABAAABAAABAQAAAAAAANAAAAgA="
+},
+"juno": {
+"name": "Reso Decay Bas",
+"program": 23,
+"sliders": [
+64,
+0,
+3,
+60,
+0,
+62,
+73,
+28,
+0,
+43,
+127,
+0,
+42,
+35,
+0,
+93
+],
+"sw1": 57,
+"sw2": 28,
+"notes": [
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "1984 Pluck",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNWzE5ODQgUGx1Y2sAAKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAhLhYQIBAVL4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUARxhAAAEAABhAAAEBNgxAAAEAABhAAAEAAABEeAAAWBQAb1t+FABvXX4AAEAAKAAAQAAoAFwBfwAARgB/AABGAH8AAEYAfwAABQFHAABAAABAAABAAABAAABAAABAAABAQAAAAAAAAwAAAQA="
+},
+"juno": {
+"name": "1984 Pluck",
+"program": 24,
+"sliders": [
+52,
+0,
+15,
+0,
+0,
+66,
+85,
+31,
+0,
+0,
+127,
+0,
+52,
+93,
+92,
+65
+],
+"sw1": 50,
+"sw2": 24,
+"notes": [
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Treasr Pluck",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW1RyZWFzciBQbHVja6hKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAe0BYQIBAVL4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAVRhAAAEAABhAAAEBQAxAAAEAABhAAAEAAAA7AAAAWBQAb1t+FABvXX4AAEAAKAAAQAAoAFwBfwAARgB/AABGAH8AAEYAfwAABQFHAABAAABAAABAAABAAABAAABAAABAQAAAAAAACgAAAQA="
+},
+"juno": {
+"name": "Treasure Pluck",
+"program": 25,
+"sliders": [
+52,
+0,
+15,
+0,
+0,
+66,
+0,
+31,
+0,
+0,
+104,
+0,
+52,
+93,
+92,
+65
+],
+"sw1": 50,
+"sw2": 24,
+"notes": [
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Dark Pad",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW0RhcmsgUGFkAAAAAKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAaEBAQIBAiL8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUANBhAAAEBORhAIgEBMwxAAAEANBhAAAEAAAAoAAB+QEgAG39/SAAbf38AAEAAKAAAQAAoAA0BfwAANgN/AABGAH8AAEYAfwAABQtRBgVFBQFCAABAAABAAABAAABAAABAQAAAAAAAAAAABgA="
+},
+"juno": {
+"name": "Dark Pad",
+"program": 26,
+"sliders": [
+0,
+0,
+4,
+57,
+0,
+54,
+0,
+0,
+0,
+127,
+67,
+21,
+0,
+127,
+111,
+75
+],
+"sw1": 26,
+"sw2": 26,
+"notes": [
+"Chorus II: the FM-1's chorus is the part's send, not the sound's; approximated by a copy of the saw on OSC 4 drifting +-10.2 ct at 0.863 Hz (the part's CHORUS send adds the stereo chorus)",
+"LFO RATE 0: FM-106 holds its LFO still there; played at a Juno-106's slowest, about 0.1 Hz",
+"HPF 0 (bass boost): played flat",
+"ENV R 111 (20 s): the VA's longest release is 10 s"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Hold It Dron",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW0hvbGQgSXQgRHJvbqhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAfb8hQIBARlAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgQAABhAAAEBUxhAYgEAABhAAAEAABhAAAEAAAA9fwB/IQYAAH8QVgAbADYAAEAAKAAAQAAoAEYAfwAARgB/AABGAH8AAEYAfwAAAABAAABAAABAAABAAABAAABAAABAAABAQAAAAAAAMgAAAAA="
+},
+"juno": {
+"name": "Hold It Drone",
+"program": 27,
+"sliders": [
+78,
+0,
+0,
+81,
+0,
+61,
+127,
+46,
+0,
+127,
+127,
+59,
+0,
+0,
+7,
+0
+],
+"sw1": 42,
+"sw2": 23,
+"notes": [
+"RES 127: the Juno's filter self-oscillates; the VA's resonance rings but does not"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Space Driftr",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW1NwYWNlIERyaWZ0cqhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAvqUQQIBAsLsAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgQAABhAAAEAABhAAAEBPRhAAAEATRhAAAAAAAB+ZQAAEHAAeRd7cAB5GnsAAEAAKAAAQAAoAGkBf2sARgB/AABGAH8AAEYAfwAAAABAAABAAABAAABAAABAAABAAABAAABAQAAAAAACXgAAAAA="
+},
+"juno": {
+"name": "Space Drifter",
+"program": 28,
+"sliders": [
+101,
+86,
+0,
+0,
+69,
+127,
+57,
+83,
+22,
+104,
+116,
+127,
+79,
+26,
+83,
+68
+],
+"sw1": 68,
+"sw2": 26,
+"notes": [
+"Chorus I: the FM-1's chorus is the part's send, not the sound's: turn the part's CHORUS send up",
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Shortie Bass",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW1Nob3J0aWUgQmFzc6hKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAQEBsQIBARlAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgQAThhAAAEBSBhAIgEAABhAAAEAABhAAAEAAAAAAABAbAYAAH8QFQBPMlYAAEAAKAAAQAAoAEYAfwAARgB/AABGAH8AAEYAfwAAAABAAABAAABAAABAAABAAABAAABAAABAQAAAAAAACwAAAAA="
+},
+"juno": {
+"name": "Shortie Bass",
+"program": 29,
+"sliders": [
+0,
+94,
+0,
+28,
+0,
+24,
+0,
+61,
+0,
+65,
+98,
+0,
+18,
+50,
+29,
+0
+],
+"sw1": 58,
+"sw2": 29,
+"notes": [
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Gladiatr Str",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW0dsYWRpYXRyIFN0cqhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAuEBAQIBAn78AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAOwxAAAEBQQxAQAEAABhAAAEAOwxAAAEAAAB4AAAAQF8AbH9/XwBsf38AAEAAKAAAQAAoAD8Bf2MALAN/AABGAH8AAEYAfwAABQtgBgVDBQFCAABAAABAAABAAABAAABAQAAAAAAAAAAABgA="
+},
+"juno": {
+"name": "Gladiator Str",
+"program": 30,
+"sliders": [
+11,
+45,
+5,
+105,
+0,
+127,
+0,
+0,
+0,
+127,
+68,
+84,
+45,
+127,
+98,
+0
+],
+"sw1": 89,
+"sw2": 16,
+"notes": [
+"Chorus I: the FM-1's chorus is the part's send, not the sound's; approximated by a copy of the saw on OSC 4 drifting +-6.6 ct at 0.514 Hz (the part's CHORUS send adds the stereo chorus)"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Drftng Bella",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW0RyZnRuZyBCZWxsYahKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAeLJAQIBAVLEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAMiRAAAEAABhAAAEBOxhAAAEAMiRAAAEAAAA4cgB/QBQAdABxFAB0AHEAAEAAKAAAQAAoAA0Bf1YANgN/AABGAH8AAEYAfwAABgVFBQFPAABAAABAAABAAABAAABAAABAQAAAAAAAAAAAAwA="
+},
+"juno": {
+"name": "Drifting Bella",
+"program": 31,
+"sliders": [
+0,
+11,
+34,
+105,
+0,
+59,
+72,
+0,
+0,
+127,
+62,
+0,
+62,
+0,
+57,
+101
+],
+"sw1": 20,
+"sw2": 24,
+"notes": [
+"Chorus II: the FM-1's chorus is the part's send, not the sound's; approximated by a copy of the saw on OSC 4 drifting +-10.2 ct at 0.863 Hz (the part's CHORUS send adds the stereo chorus)",
+"HPF 0 (bass boost): played flat",
+"LFO RATE 0: FM-106 holds its LFO still there; played at a Juno-106's slowest, about 0.1 Hz"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Ambint Fades",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW0FtYmludCBGYWRlc6hKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAuEATQIBAVLoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUARCRAAAEAABhAAAEBLhhAAAEARCRAAAEAAAB4AAAAExQAdX96FAB1f3oAAEAAKAAAQAAoAFsBf2gANgN/AABGAH8AAEYAfwAABgVFBQFGAABAAABAAABAAABAAABAAABAQAAAAAAAYwAAAwA="
+},
+"juno": {
+"name": "Ambient Fades",
+"program": 32,
+"sliders": [
+49,
+70,
+14,
+102,
+0,
+115,
+0,
+67,
+0,
+0,
+97,
+0,
+63,
+127,
+82,
+42
+],
+"sw1": 20,
+"sw2": 18,
+"notes": [
+"Chorus II: the FM-1's chorus is the part's send, not the sound's; approximated by a copy of the saw on OSC 4 drifting +-10.2 ct at 0.863 Hz (the part's CHORUS send adds the stereo chorus)"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Ambint Delys",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW0FtYmludCBEZWx5c6hKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAfL84QIBAVLkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAKRhAAAEBLRhAKQEBJwxAAAEAKRhAAAEAAAA8fwBiOBQAfQB5FAB9AHkAAEAAKAAAQAAoAF0Bf2YANgN/AABGAH8AAEYAfwAABQtVBgVFBQ5XAABAAABAAABAAABAAABAQAAAAAAAYgAABgA="
+},
+"juno": {
+"name": "Ambient Delays",
+"program": 33,
+"sliders": [
+53,
+59,
+0,
+68,
+0,
+60,
+111,
+9,
+6,
+98,
+73,
+0,
+91,
+0,
+77,
+125
+],
+"sw1": 26,
+"sw2": 10,
+"notes": [
+"Chorus II: the FM-1's chorus is the part's send, not the sound's; approximated by a copy of the saw on OSC 4 drifting +-10.2 ct at 0.863 Hz (the part's CHORUS send adds the stereo chorus)",
+"HPF 2 (236 Hz): the VA has no high-pass beside its low-pass; the sub and the level are lowered instead"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Noisy Pluck",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW05vaXN5IFBsdWNrAKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAWkBaQIBAVK4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUASQxAAAEAABhAAAEAABhAAAEATRhAAAAAAAAaAAB9WhQAXgxuFABeD24AAEAAKAAAQAAoAGIBfwAARgB/AABGAH8AAEYAfwAABQFLAABAAABAAABAAABAAABAAABAAABAQAAAAAACPQAAAQA="
+},
+"juno": {
+"name": "Noisy Pluck",
+"program": 34,
+"sliders": [
+72,
+0,
+25,
+102,
+77,
+45,
+0,
+34,
+0,
+127,
+127,
+0,
+36,
+15,
+49,
+0
+],
+"sw1": 49,
+"sw2": 25,
+"notes": [
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "PWM Lead Sol",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW1BXTSBMZWFkIFNvbKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAb0BkQIBAVGIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAPSRAAAEBNyRAEAEBRBhAAAEAABhAAAEAAAAvAABBZBQAdn8iFAB2fyIAAEAAKAAAQAAoAF4Bf2wARgB/AABGAH8AAEYAfwAABQtIBQFJAABAAABAAABAAABAAABAAABAQAAAAAAAPAAAAgA="
+},
+"juno": {
+"name": "PWM Lead Solo",
+"program": 35,
+"sliders": [
+58,
+94,
+21,
+27,
+0,
+58,
+0,
+56,
+0,
+65,
+86,
+0,
+68,
+127,
+1,
+127
+],
+"sw1": 60,
+"sw2": 24,
+"notes": [
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "PWM Bass Sub",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW1BXTSBCYXNzIFN1YqhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAQEBgQIBAVGIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgQAPQxAAAEBNwxAPAEBRABAAAEAABhAAAEAAAAAAABBYBQAdn8iFwBxfxwAAEAAKAAAQAAoAE4Bf2wARgB/AABGAH8AAEYAfwAABQteAABAAABAAABAAABAAABAAABAAABAQAAAAAAALwAAAAA="
+},
+"juno": {
+"name": "PWM Bass Sub",
+"program": 36,
+"sliders": [
+25,
+94,
+0,
+99,
+0,
+14,
+0,
+56,
+0,
+65,
+86,
+0,
+68,
+127,
+1,
+127
+],
+"sw1": 57,
+"sw2": 24,
+"notes": [
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Lowest Strng",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW0xvd2VzdCBTdHJuZ6hKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAgEBCQIBAn78AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAMxhAAAEAABhAAAEBRAxAAAEAMxhAAAEAAABAAAB/Ql8AbH9/XwBsf38AAEAAKAAAQAAoAGEBf2MANgN/AABGAH8AAEYAfwAABgVFBQFIAABAAABAAABAAABAAABAAABAQAAAAAAAIwAAAwA="
+},
+"juno": {
+"name": "Lowest String",
+"program": 37,
+"sliders": [
+67,
+45,
+17,
+105,
+0,
+69,
+0,
+3,
+0,
+127,
+49,
+84,
+45,
+127,
+98,
+127
+],
+"sw1": 18,
+"sw2": 24,
+"notes": [
+"Chorus II: the FM-1's chorus is the part's send, not the sound's; approximated by a copy of the saw on OSC 4 drifting +-10.2 ct at 0.863 Hz (the part's CHORUS send adds the stereo chorus)",
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Delayed Vibe",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW0RlbGF5ZWQgVmliZahKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAQLB0QIBAVL8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAMBhAAAEAABhAAAEBQAxAAAEAMBhAAAEAAAAAcABfdBQAfwB/FwB/AH8AAEAAKAAAQAAoAGIBf28ALAN/AABGAH8AAEYAfwAABgVDBQFMAABAAABAAABAAABAAABAAABAQAAAAAAAGgAAAwA="
+},
+"juno": {
+"name": "Delayed Vibe",
+"program": 38,
+"sliders": [
+72,
+127,
+27,
+29,
+0,
+0,
+70,
+91,
+11,
+90,
+58,
+0,
+117,
+0,
+120,
+127
+],
+"sw1": 82,
+"sw2": 17,
+"notes": [
+"Chorus I: the FM-1's chorus is the part's send, not the sound's; approximated by a copy of the saw on OSC 4 drifting +-6.6 ct at 0.514 Hz (the part's CHORUS send adds the stereo chorus)",
+"ENV D 117 (32 s): the VA's longest decay is 10 s",
+"ENV R 120 (46 s): the VA's longest release is 10 s"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Alaska Poly",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW0FsYXNrYSBQb2x5AKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAYa1FQIBAnLkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgQANiRAAAEAABhAAAEBGRhAAAEAShhAAAAAAAAhbQB4RVwAf1V5XAB/V3kAAEAAKAAAQAAoABEBfwAARgB/AABGAH8AAEYAfwAABQ5PAABAAABAAABAAABAAABAAABAAABAQAAAAAACNAAAAAA="
+},
+"juno": {
+"name": "Alaska Poly",
+"program": 39,
+"sliders": [
+1,
+0,
+0,
+105,
+127,
+45,
+65,
+7,
+38,
+121,
+127,
+78,
+98,
+87,
+78,
+77
+],
+"sw1": 52,
+"sw2": 0,
+"notes": [
+"HPF 3 (754 Hz): the VA has no high-pass beside its low-pass; the sub and the level are lowered instead"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Ghost Poly",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW0dob3N0IFBvbHkAAKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAQEBlQIBAVL8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAABhAAAEBNCRAMwEBNhhAAAEBNCRAMwEAAAAAAABNZRQAdjp/FQB0PH8AAEAAKAAAQAAoAGUBfwAALAN/AABGAH8AAEYAfwAABQtaBQ1aBgVDBQ5YAABAAABAAABAAABAQAAAAAAAXAAADAA="
+},
+"juno": {
+"name": "Ghost Poly",
+"program": 40,
+"sliders": [
+83,
+0,
+0,
+85,
+0,
+22,
+0,
+55,
+36,
+77,
+71,
+0,
+65,
+60,
+110,
+127
+],
+"sw1": 76,
+"sw2": 8,
+"notes": [
+"Chorus I: the FM-1's chorus is the part's send, not the sound's; approximated by a copy of the pulse on OSC 4 drifting +-6.6 ct at 0.514 Hz (the part's CHORUS send adds the stereo chorus)",
+"HPF 2 (236 Hz): the VA has no high-pass beside its low-pass; the sub and the level are lowered instead",
+"ENV R 110 (19 s): the VA's longest release is 10 s"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Real Mon Prt",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW1JlYWwgTW9uIFBydKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAS0BmQIBAdZkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUARQxAAAEBPwxAPwEBHABAAAEAABhAAAEAAAALAAA2ZjUAf2hZNQB/alkAAEAAKAAAQAAoAGIBf1wARgB/AABGAH8AAEYAfwAABQFEAABAAABAAABAAABAAABAAABAAABAQAAAAAAAQwAAAQA="
+},
+"juno": {
+"name": "Real Mono Port",
+"program": 41,
+"sliders": [
+69,
+22,
+9,
+52,
+0,
+35,
+0,
+50,
+0,
+55,
+72,
+5,
+127,
+106,
+32,
+43
+],
+"sw1": 57,
+"sw2": 9,
+"notes": [
+"HPF 2 (236 Hz): the VA has no high-pass beside its low-pass; the sub and the level are lowered instead",
+"ENV D 127 (106 s): the VA's longest decay is 10 s"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Noisy Strike",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW05vaXN5IFN0cmlrZahKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAQEBvQIBAVLMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgQAABhAAAEAABhAAAEAABhAAAEAahhAAAAAAAAAAAB/bxQAUmpzGABLbGwAAEAAKAAAQAAoADABfwAARgB/AABGAH8AAEYAfwAAAABAAABAAABAAABAAABAAABAAABAAABAQAAAAAACVAAAAAA="
+},
+"juno": {
+"name": "Noisy Strike",
+"program": 42,
+"sliders": [
+5,
+0,
+0,
+0,
+127,
+0,
+0,
+90,
+33,
+127,
+127,
+0,
+22,
+108,
+60,
+0
+],
+"sw1": 33,
+"sw2": 24,
+"notes": [
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Low Dron Hld",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW0xvdyBEcm9uIEhsZKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAQK1hQIBApb8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgQARhhAAAEBQBhAMwEAABhAAAEAABhAAAEAAAAAbQBEYWUAbH9/aQBkf3gAAEAAKAAAQAAoAA0Bf1oARgB/AABGAH8AAEYAfwAABQtZAABAAABAAABAAABAAABAAABAAABAQAAAAAAALwAAAAA="
+},
+"juno": {
+"name": "Low Drone Hold",
+"program": 43,
+"sliders": [
+0,
+18,
+0,
+84,
+0,
+0,
+65,
+67,
+42,
+65,
+127,
+99,
+44,
+127,
+97,
+0
+],
+"sw1": 58,
+"sw2": 24,
+"notes": [
+"LFO RATE 0: FM-106 holds its LFO still there; played at a Juno-106's slowest, about 0.1 Hz",
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Long Attack",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW0xvbmcgQXR0YWNrAKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAQEBcQIBAsL8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgQARwxAAAEBQAxAJAEAABhAAAEAABhAAAEAAAAAAABxXHAAeH9/dQBuf30AAEAAKAAAQAAoAEcBfwAARgB/AABGAH8AAEYAfwAABQtSAABAAABAAABAAABAAABAAABAAABAQAAAAAAANgAAAAA="
+},
+"juno": {
+"name": "Long Attack",
+"program": 44,
+"sliders": [
+17,
+0,
+0,
+59,
+0,
+0,
+0,
+65,
+0,
+107,
+65,
+127,
+73,
+127,
+109,
+0
+],
+"sw1": 57,
+"sw2": 24,
+"notes": [
+"HPF 0 (bass boost): played flat",
+"ENV R 109 (18 s): the VA's longest release is 10 s"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Atonal Bella",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW0F0b25hbCBCZWxsYahKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAeb9AQIBAVKIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAABhAAAEAABhAAAEAABhAAAEAUxhAAAAAAAA5fwB/QBQAfQBiFAB9AGIAAEAAKAAAQAAoAFcBf2MARgB/AABGAH8AAEYAfwAABQF4AABAAABAAABAAABAAABAAABAAABAQAAAAAACAAAAAQA="
+},
+"juno": {
+"name": "Atonal Bella",
+"program": 45,
+"sliders": [
+40,
+45,
+127,
+0,
+127,
+58,
+127,
+0,
+0,
+127,
+107,
+0,
+89,
+0,
+39,
+0
+],
+"sw1": 36,
+"sw2": 0,
+"notes": [
+"HPF 3 (754 Hz): the VA has no high-pass beside its low-pass; the sub and the level are lowered instead",
+"RES 127: the Juno's filter self-oscillates; the VA's resonance rings but does not"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Invert Pad",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW0ludmVydCBQYWQAAKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAfao1QIBAqr8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAABhAAAEBShhAPAEBPQxAAAEAABhAAAEAAAA9agB2NWoAf2p/agB/bH8AAEAAKAAAQAAoAFsBfwAARgB/AABGAH8AAEYAfwAABQ5IBQFEAABAAABAAABAAABAAABAAABAQAAAAAAAEgAAAwA="
+},
+"juno": {
+"name": "Invert Pad",
+"program": 46,
+"sliders": [
+50,
+0,
+9,
+50,
+0,
+63,
+62,
+14,
+2,
+118,
+127,
+111,
+108,
+108,
+104,
+64
+],
+"sw1": 42,
+"sw2": 19,
+"notes": [
+"ENV D 108 (17 s): the VA's longest decay is 10 s",
+"ENV R 104 (14 s): the VA's longest release is 10 s"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Invrt Res Dc",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW0ludnJ0IFJlcyBEY6hKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAgL8gQIBARlAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgQAABhAAAEBQAxAPAEBNQBAAAEAABhAAAEAAABAfwBVIAYAAH8QcAB/ABsAAEAAKAAAQAAoAEYAfwAARgB/AABGAH8AAEYAfwAAAABAAABAAABAAABAAABAAABAAABAAABAQAAAAAAAAAAAAAA="
+},
+"juno": {
+"name": "Invert Reso Dec",
+"program": 47,
+"sliders": [
+50,
+0,
+0,
+50,
+0,
+63,
+101,
+65,
+0,
+85,
+127,
+127,
+113,
+0,
+0,
+64
+],
+"sw1": 41,
+"sw2": 23,
+"notes": [
+"ENV D 113 (23 s): the VA's longest decay is 10 s"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Longst Drone",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW0xvbmdzdCBEcm9uZahKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAgL8gQIBARlAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAUwxAAAEAABhAAAEAABhAAAEAABhAAAEAAABAfwBVIAYAAH8QcAB/ABsAAEAAKAAAQAAoAFsBfwAARgB/AABGAH8AAEYAfwAABQFNAABAAABAAABAAABAAABAAABAAABAQAAAAAAAAAAAAQA="
+},
+"juno": {
+"name": "Longest Drone",
+"program": 48,
+"sliders": [
+50,
+0,
+30,
+50,
+0,
+63,
+101,
+65,
+0,
+85,
+127,
+127,
+113,
+0,
+0,
+0
+],
+"sw1": 49,
+"sw2": 23,
+"notes": [
+"ENV D 113 (23 s): the VA's longest decay is 10 s"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Sand Drops",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW1NhbmQgRHJvcHMAAKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAj79AQIBAVLwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAABhAAAEBLgxANQEAABhAAAEARRhAAAAAAABPfwB+QBQAUwB8FABTAHwAAEAAKAAAQAAoAGgBfwAARgB/AABGAH8AAEYAfwAABQtbBQFKAABAAABAAABAAABAAABAAABAQAAAAAACAAAAAgA="
+},
+"juno": {
+"name": "Sand Drops",
+"program": 49,
+"sliders": [
+99,
+0,
+22,
+88,
+127,
+72,
+112,
+0,
+0,
+127,
+127,
+0,
+24,
+0,
+86,
+0
+],
+"sw1": 41,
+"sw2": 26,
+"notes": [
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "TB 303 SlwLF",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW1RCIDMwMyBTbHdMRqhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAZL9bQIBARlAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgQAUwxAAAEAABhAAAEAABhAAAEAABhAAAEAAAAkfwBAWwYAAH8QFAB9ABsAAEAAKAAAQAAoAA0BfwAARgB/AABGAH8AAEYAfwAABQ5UAABAAABAAABAAABAAABAAABAAABAQAAAAAAAJgAAAAA="
+},
+"juno": {
+"name": "TB 303 SlowLFO",
+"program": 50,
+"sliders": [
+0,
+0,
+0,
+73,
+0,
+45,
+100,
+35,
+51,
+65,
+127,
+0,
+90,
+0,
+0,
+0
+],
+"sw1": 49,
+"sw2": 28,
+"notes": [
+"HPF 0 (bass boost): played flat",
+"LFO RATE 0: FM-106 holds its LFO still there; played at a Juno-106's slowest, about 0.1 Hz"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Highest Pad",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW0hpZ2hlc3QgUGFkAKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAiphAQIBAm7oAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAUSRAAAEAABhAAAEAABhAAAEAABhAAAEAAABKWABeQFsAbH96WwBsf3oAAEAAKAAAQAAoAE4Bf2MARgB/AABGAH8AAEYAfwAABQFEAABAAABAAABAAABAAABAAABAAABAQAAAAAAAAAAAAQA="
+},
+"juno": {
+"name": "Highest Pad",
+"program": 51,
+"sliders": [
+25,
+45,
+10,
+0,
+0,
+72,
+47,
+0,
+0,
+95,
+85,
+76,
+45,
+127,
+81,
+0
+],
+"sw1": 52,
+"sw2": 16,
+"notes": []
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Poltergeist",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW1BvbHRlcmdlaXN0AKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAv0BAQIBAirIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgQDOTB/AAEAABhAAAEAABhAAAEAABhAAAEAAAB/AAAAQEoAUjJySgBSNHIAAEAAKAAAQAAoAG0Bf2cARgB/AABGAH8AAEYAfwAABQJJAABAAABAAABAAABAAABAAABAAABAQAAAAAAAAAAAAAA="
+},
+"juno": {
+"name": "Poltergeist",
+"program": 52,
+"sliders": [
+127,
+62,
+127,
+0,
+0,
+76,
+124,
+0,
+5,
+127,
+111,
+25,
+22,
+52,
+59,
+0
+],
+"sw1": 33,
+"sw2": 0,
+"notes": [
+"HPF 3 (754 Hz): the VA has no high-pass beside its low-pass; the sub and the level are lowered instead",
+"The filter sings at 2000 Hz: past the VA's +-2 octaves around C4, the nearest instead",
+"No oscillator, RES 124: the Juno's filter sings on its own; here a sine at the cutoff (OSC 1, following the keys), the filter's envelope and LFO moving its pitch"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Poly Fade",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW1BvbHkgRmFkZQAAAKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAckBAQIBAjr8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgQAABhAAAEBYhhAQAEAABhAAAEAABhAAAEAAAAyAAB/QE4AcH9/TgBwf38AAEAAKAAAQAAoAGcBf2QARgB/AABGAH8AAEYAfwAABQtgBQ5xAABAAABAAABAAABAAABAAABAQAAAAAAAAAAAAAA="
+},
+"juno": {
+"name": "Poly Fade",
+"program": 53,
+"sliders": [
+94,
+51,
+0,
+105,
+0,
+60,
+0,
+0,
+127,
+127,
+111,
+34,
+55,
+127,
+105,
+0
+],
+"sw1": 42,
+"sw2": 24,
+"notes": [
+"HPF 0 (bass boost): played flat",
+"ENV R 105 (14 s): the VA's longest release is 10 s"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Fst Mod Plck",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW0ZzdCBNb2QgUGxja6hKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAi0BAQIBAVLEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAABhAAAEBSxhANQEAABhAAAEBSxhANQEAAABLAAB+QBQAUxRxFABTF3EAAEAAKAAAQAAoAGwBf1YANgN/AABGAH8AAEYAfwAABQtaBQ1aBgVFBQ5HAABAAABAAABAAABAQAAAAAAAAAAABAA="
+},
+"juno": {
+"name": "Fast Mod Pluck",
+"program": 54,
+"sliders": [
+120,
+11,
+0,
+87,
+0,
+76,
+0,
+0,
+17,
+127,
+127,
+0,
+23,
+23,
+57,
+0
+],
+"sw1": 10,
+"sw2": 24,
+"notes": [
+"Chorus II: the FM-1's chorus is the part's send, not the sound's; approximated by a copy of the pulse on OSC 4 drifting +-10.2 ct at 0.863 Hz (the part's CHORUS send adds the stereo chorus)",
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "High Pss Ply",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW0hpZ2ggUHNzIFBseahKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAQEBtQIBAg7sAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgQAABhAAAEBWBhAOgEBOwxAAAEAABhAAAEAAAAAAAA3bUMAXmt7RwBXbXMAAEAAKAAAQAAoACYBfwAARgB/AABGAH8AAEYAfwAABQtdAABAAABAAABAAABAAABAAABAAABAQAAAAAAAMwAAAAA="
+},
+"juno": {
+"name": "High Pass Poly",
+"program": 55,
+"sliders": [
+3,
+0,
+0,
+96,
+0,
+0,
+0,
+87,
+30,
+52,
+127,
+15,
+36,
+109,
+83,
+127
+],
+"sw1": 42,
+"sw2": 0,
+"notes": [
+"HPF 3 (754 Hz): the VA has no high-pass beside its low-pass; the sub and the level are lowered instead"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "PWM Sweep",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW1BXTSBTd2VlcAAAAKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAQEBkQIBAqb0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUATgxAAAEBSAxAMQEAABhAAAEAABhAAAEAAAAAAAB9ZGkAdU99agB0UHwAAEAAKAAAQAAoAEsBf2MARgB/AABGAH8AAEYAfwAABQtYBQFCAABAAABAAABAAABAAABAAABAQAAAAAAAKQAAAgA="
+},
+"juno": {
+"name": "PWM Sweep",
+"program": 56,
+"sliders": [
+21,
+45,
+5,
+81,
+0,
+26,
+0,
+49,
+0,
+127,
+81,
+107,
+63,
+80,
+89,
+0
+],
+"sw1": 57,
+"sw2": 24,
+"notes": [
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Sub Base Mon",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW1N1YiBCYXNlIE1vbqhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAQEBaQIBARlAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgQATgxAAAEBSAxALAEAABhAAAEAABhAAAEAAAAAAAB/WgYAAH8QGQBifzQAAEAAKAAAQAAoAFwBf28ARgB/AABGAH8AAEYAfwAABQtWAABAAABAAABAAABAAABAAABAAABAQAAAAAAAVgAAAAA="
+},
+"juno": {
+"name": "Sub Base Mono",
+"program": 57,
+"sliders": [
+51,
+127,
+0,
+73,
+0,
+0,
+0,
+63,
+0,
+127,
+101,
+0,
+44,
+127,
+11,
+0
+],
+"sw1": 57,
+"sw2": 28,
+"notes": [
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "JX-3P String",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW0pYLTNQIFN0cmluZ6hKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAiUBCQIBAoL0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAABhAAAEBYAxACgEAABhAAAEAABhAAAEAAABJAABtQmAAdlh9YAB2Wn0AAEAAKAAAQAAoAF4Bf2MARgB/AABGAH8AAEYAfwAABQtwBQ5EBQFJAABAAABAAABAAABAAABAQAAAAAAANAAABwA="
+},
+"juno": {
+"name": "JX-3P String",
+"program": 58,
+"sliders": [
+57,
+45,
+21,
+16,
+0,
+75,
+0,
+3,
+1,
+110,
+109,
+87,
+65,
+90,
+90,
+0
+],
+"sw1": 41,
+"sw2": 24,
+"notes": [
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "SynthPp Plck",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW1N5bnRoUHAgUGxja6hKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BApEBAQIBAVKYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAMyRAAAEBNyRAKgEBMhhAAAEAMyRAAAEAAABkAABGQBQAcTZmFABxOWYAAEAAKAAAQAAoAGQBfwAALAN/AABGAH8AAEYAfwAABQtVBgVDBQFEAABAAABAAABAAABAAABAQAAAAAAAAAAABgA="
+},
+"juno": {
+"name": "SynthPop Pluck",
+"program": 59,
+"sliders": [
+80,
+0,
+10,
+70,
+0,
+92,
+0,
+0,
+0,
+71,
+48,
+0,
+57,
+57,
+41,
+75
+],
+"sw1": 92,
+"sw2": 24,
+"notes": [
+"Chorus I: the FM-1's chorus is the part's send, not the sound's; approximated by a copy of the saw on OSC 4 drifting +-6.6 ct at 0.514 Hz (the part's CHORUS send adds the stereo chorus)",
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Helcptr Poly",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW0hlbGNwdHIgUG9seahKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAQEBgQIBAsL0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUASxhAAAEAABhAAAEAABhAAAEASxhAAAEAAAAAAAB8YHAAf399cwB/f3cAAEAAKAAAQAAoAGoBfwAALAN/AABGAH8AAEYAfwAABgVDBQ5mAABAAABAAABAAABAAABAAABAQAAAAAAALgAAAwA="
+},
+"juno": {
+"name": "Helicopter Poly",
+"program": 60,
+"sliders": [
+108,
+0,
+0,
+0,
+0,
+13,
+0,
+57,
+79,
+127,
+127,
+127,
+127,
+127,
+89,
+0
+],
+"sw1": 82,
+"sw2": 24,
+"notes": [
+"Chorus I: the FM-1's chorus is the part's send, not the sound's; approximated by a copy of the saw on OSC 4 drifting +-6.6 ct at 0.514 Hz (the part's CHORUS send adds the stereo chorus)",
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "SynthPp Shrt",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW1N5bnRoUHAgU2hydKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAQkB7QIBAVKkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUANyRAAAEAABhAAAEBSRhAAAEANyRAAAEAAAACAABeexQAbgBpFABuAGkAAEAAKAAAQAAoAFsBf1YANgN/AABGAH8AAEYAfwAABgVFBQ5TAABAAABAAABAAABAAABAAABAQAAAAAAAHwAAAwA="
+},
+"juno": {
+"name": "SynthPop Short",
+"program": 61,
+"sliders": [
+50,
+11,
+0,
+44,
+0,
+29,
+4,
+88,
+5,
+95,
+64,
+0,
+48,
+0,
+42,
+127
+],
+"sw1": 20,
+"sw2": 25,
+"notes": [
+"Chorus II: the FM-1's chorus is the part's send, not the sound's; approximated by a copy of the saw on OSC 4 drifting +-10.2 ct at 0.863 Hz (the part's CHORUS send adds the stereo chorus)",
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Overtn Drone",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW092ZXJ0biBEcm9uZahKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAdL8mQIBARlAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgQAABhAAAEBNQxAAAEBQABAAAEAABhAAAEAAAA0fwB+JgYAAH8QFAAbABsAAEAAKAAAQAAoAA0BfwAARgB/AABGAH8AAEYAfwAABQ5QAABAAABAAABAAABAAABAAABAAABAQAAAAAAAAAAAAAA="
+},
+"juno": {
+"name": "Overtone Drone",
+"program": 62,
+"sliders": [
+0,
+0,
+0,
+0,
+0,
+55,
+127,
+43,
+40,
+127,
+127,
+0,
+0,
+0,
+0,
+127
+],
+"sw1": 41,
+"sw2": 23,
+"notes": [
+"RES 127: the Juno's filter self-oscillates; the VA's resonance rings but does not",
+"LFO RATE 0: FM-106 holds its LFO still there; played at a Juno-106's slowest, about 0.1 Hz"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "Cats Meowww",
+"engine": 13,
+"engineName": "VA",
+"binding": null,
+"record": "pQQNW0NhdHMgTWVvd3d3AKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAV7JYQIBAg7IAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAPQxAAAEBOAxAaQEBKgBAAAEAABhAAAEAAAAXcgB+WEMAbjRyQwBuN3IAAEAAKAAAQAAoAGMBf1sARgB/AABGAH8AAEYAfwAABQFLAABAAABAAABAAABAAABAAABAAABAQAAAAAAAVwAAAQA="
+},
+"juno": {
+"name": "Cats Meowww",
+"program": 63,
+"sliders": [
+76,
+21,
+25,
+87,
+0,
+38,
+72,
+32,
+0,
+127,
+127,
+15,
+49,
+55,
+59,
+56
+],
+"sw1": 57,
+"sw2": 17,
+"notes": []
+}
+}
+]
+}

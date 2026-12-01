@@ -402,3 +402,20 @@ The file is `choralroot-loops-<order>-YYYYMMDD.mid`.
 - Code: `fm1manager.js` `loopChordNotes`, `loopEvents`, `parseLoopOrder`, `loopsToMidi`, `loopOrderSummary`, `loopMidiFileName`; the page's
   `midiLoops` and the `save-midi` handler. Tests: `web/test_manager.mjs` "loops as MIDI" (chord tables, the record, the
   order, the file read back by a small SMF reader).
+
+## Juno-106 files and the JU-06 pack (GitHub issue 81, 2026-12-01)
+
+- **Add files** takes a Juno-106 `.syx` (a patch or a bank, FM-106's named patches too): each patch a VA sound with
+  its notes on its row ("Juno-106: Chorus II: ...; HPF 0 (bass boost): played flat"), the status line counting them
+  ("64 Juno-106 patches as VA"); docs/SOUNDS.md "Juno-106 .syx import". A DX7 or Casio `.syx` goes where it went
+  (`isJunoSyx` looks at the first message: Roland, `30` / `31` / `32`).
+- **The JU-06 pack** (`web/packs/ju-06.json`, "JU-06: Future Classic bank"): FM-106's `Future_Classic_Bank.syx`, 64 VA
+  sounds, listed after the factory packs; made by `node tools/juno/make_juno_pack.mjs SYX FILE NAME AUTHOR LICENCE`
+  (which lists it in `index.json`; `tools/make_packs.py` now keeps the packs it does not make). Its sounds carry their
+  Juno patch and notes, so the rows say what each approximates, and `web/test_juno.mjs` checks the pack is what today's
+  converter makes. Its licence is FM-106's as it ships the bank (GPL-3.0); where the bank itself comes from is to be
+  confirmed before the site offers it (LICENSING.md).
+- Model: `fm1juno.js` (`isJunoSyx`, `parseJunoSyx`, `junoDecode`, `junoToVa`, `soundFromJuno`, `junoName`),
+  `fm1manager.js` (`libraryItemsFromJunoSyx`, `importNotes`: a row's notes and where they come from, Digitone or
+  Juno-106); `make_site.py` inlines `fm1juno.js` after `fm1sounds.js`. Tests: `web/test_juno.mjs`, `web/test_manager.mjs`
+  (the packs: one factory pack per engine, then the others).

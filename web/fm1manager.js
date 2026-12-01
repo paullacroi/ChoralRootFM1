@@ -11,6 +11,7 @@
 import { BACKUP_CMD, bkU32, bkR32, bkPack, bkUnpack, bkCrc, bkManifest, objectName, readBackup, CR_LOOP_IDS, CR_BACKUP_IDS, loopHeader, LOOP_PPQN, LOOP_SIGS } from "./fm1backup.js";
 import { nameValid, SOUND_IDS, POOL_IDS, ENGINE_NAMES, FACTORY_PRESETS, FACTORY_FIRST, FACTORY_IDS, SOUND_TEMPLATES, SOUND_FORMAT, PATCH_SIZE, poolOf, engineRetired, patchKindOf, parseSoundObjects, exportSound, readSoundFile, renameSound, deleteSound, writeSounds, placeSound, bindSound, swapSounds, firstFreeSlot, rawBindings, recordValid, slotLabel, isPool, parseSyx, syxCount, soundFromSyx, soundFromDnsnd, quadV6Of } from "./fm1sounds.js";
 import { parseDnsnd, parseDnSyx, isDnSyx } from "./fm1dnsnd.js";
+import { isJunoSyx, parseJunoSyx, soundFromJuno } from "./fm1juno.js";
 import { PROG_ID, PROG_SIZE, progValid, progSimFactory } from "./fm1prog.js";
 
 // the engine picker's order (docs/PRESETS.md; the EDIT picker since 0.14; five engines since 0.18: PHASE, LOFI, VOICE,
@@ -669,10 +670,12 @@ const mgItemOfSound = (file, source) => {
   return { type: "sound", name: s.name, engine: s.engine, pool: poolOf(s.engine), kind: s.kind, patch: !!s.patch, source, file };
 };
 // a file's content (text for JSON, a Uint8Array for .syx) -> library items; a pack, a backup and a .syx bank give many
-// (a Digitone SysEx dump: its sounds as FM TONE, each with its notes, as a .dnsnd's)
+// (a Digitone SysEx dump: its sounds as FM TONE, each with its notes, as a .dnsnd's; a Juno-106 SysEx: its patches as
+// VA sounds, each with its notes)
 export function libraryItemsFromFile(name, content) {
   const source = name;
   if (content instanceof Uint8Array && isDnSyx(content)) return libraryItemsFromDnSyx(name, content);
+  if (content instanceof Uint8Array && isJunoSyx(content)) return libraryItemsFromJunoSyx(name, content);
   if (/\.syx$/i.test(name) || content instanceof Uint8Array && content[0] === 0xF0) {
     const parsed = parseSyx(content instanceof Uint8Array ? content : new TextEncoder().encode(content));
     return Array.from({ length: syxCount(parsed) }, (_, i) => mgItemOfSound(soundToFile(soundFromSyx(parsed, i + 1)), source));
@@ -709,6 +712,22 @@ export function libraryItemsFromDnSyx(name, bytes) {
     const s = soundFromDnsnd(parsed), notes = [...(k ? [] : got.notes), ...parsed.warnings, ...s.notes];
     return { ...mgItemOfSound(soundToFile(s, { dnsnd: { name: parsed.name, tags: parsed.tags, notes } }), name), notes };
   });
+}
+// a Juno-106 .syx's bytes (a patch or a bank, FM-106's named patches too) -> its patches as library items (VA sounds,
+// web/fm1juno.js, GitHub issue 81), each with `notes`: what was approximated or left out; the file's own notes
+// (messages skipped) go on the first. The sound file keeps the Juno patch (`juno`: name, program, sliders, switches)
+export function libraryItemsFromJunoSyx(name, bytes) {
+  let got;
+  try { got = parseJunoSyx(bytes); } catch (e) { throw new Error(`${name}: ${e.message}`); }
+  return got.patches.map((_, k) => {
+    const s = soundFromJuno(got, k + 1), notes = [...(k ? [] : got.notes), ...s.notes];
+    return { ...mgItemOfSound(soundToFile(s, { juno: { ...s.juno, notes } }), name), notes };
+  });
+}
+// an item's import notes (a Digitone or Juno-106 import: what was lost or approximated) and where they come from, or null
+export function importNotes(it) {
+  const f = it && it.file, n = (it && it.notes) || (f && f.dnsnd && f.dnsnd.notes) || (f && f.juno && f.juno.notes) || null;
+  return n && n.length ? { from: f && f.juno ? "Juno-106" : "Digitone", notes: n } : null;
 }
 // (a Digitone .dnsnd, a Digitone II .dn2pst or .dn2snd, 3y211: parseDnsnd reads each)
 export const isDnsndName = (name) => /\.(dnsnd|dn2pst|dn2snd)$/i.test(name);

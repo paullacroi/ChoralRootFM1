@@ -81,8 +81,12 @@ const step = async (what, res, check) => {
   ok(sim.log.length > before && check(s.objs), `${what} (written: ${sim.log.slice(before).join(" ")}; read back)`);
 };
 const packIdx = await loadPackIndex(async (url) => JSON.parse(readFileSync(join(HERE, url), "utf8")));
-const packs = {};
-for (const p of packIdx) packs[p.engine] = await loadPack(async (url) => JSON.parse(readFileSync(join(HERE, url), "utf8")), p);
+const packs = {}, otherPacks = [];   // (the factory pack of each engine; the others, e.g. JU-06: tools/juno/make_juno_pack.mjs)
+for (const p of packIdx) {
+  const items = await loadPack(async (url) => JSON.parse(readFileSync(join(HERE, url), "utf8")), p);
+  if (p.file.startsWith("factory-")) packs[p.engine] = items; else otherPacks.push({ ...p, items });
+}
+const factoryIdx = packIdx.filter((p) => p.file.startsWith("factory-"));
 const vaPad = packs[13][0], fmBass = packs[12][2], czBrass = packs[14][0];
 
 await step("place new: a VA pack sound with nothing selected -> U04, added to VA", managerPlace(s.objs, vaPad.file, null), (o) => {
@@ -196,8 +200,11 @@ await store.remove(key);
 ok(got.length === 2 && (await store.all()).length === 1, "library: the store (in memory in node): add, list, remove");
 
 /* ------------------------------------------------------------- the packs --- */
-ok(packIdx.length === PACKED.length && packIdx.map((p) => p.engine).join() === PACKED.join() && !packs[16],
-  "packs: the index lists one pack per engine, in the picker's order, none for P5 (Sequential's programs)");
+ok(factoryIdx.length === PACKED.length && factoryIdx.map((p) => p.engine).join() === PACKED.join() && !packs[16],
+  "packs: the index lists one factory pack per engine, in the picker's order, none for P5 (Sequential's programs)");
+ok(packIdx.slice(0, factoryIdx.length).every((p) => p.file.startsWith("factory-")) &&
+   otherPacks.every((p) => p.items.length === p.count && p.items.every((it) => it.engine === p.engine && it.patch && recordValid(readSoundFile(it.file).record))),
+  `packs: the other packs (${otherPacks.map((p) => p.name).join(", ") || "none"}) follow, each of its engine, valid, with its patches`);
 ok(PACKED.every((e) => packs[e].length === FACTORY_PRESETS[e].length - FACTORY_FIRST[e] &&
    packs[e].every((it, k) => it.name === FACTORY_PRESETS[e][k + FACTORY_FIRST[e]] && it.engine === e && recordValid(readSoundFile(it.file).record))),
   "packs: every pack holds its engine's factory presets, named and valid");
@@ -288,7 +295,7 @@ ok(html.includes('id="replace"') && html.includes('id="restore-factory"') && htm
 ok(!/<link\s/i.test(html) && !/src="http/.test(html), "page: no external assets");
 const strip = (src) => src.replace(/^export\s+/gm, "").replace(/^import .*?;\n/gm, "");
 const libFiles = (/MANAGER_LIB = \(([^)]*)\)/.exec(readFileSync(join(HERE, "make_site.py"), "utf8")) || [, ""])[1].match(/[\w.]+\.js/g) || [];
-ok(libFiles.join() === "fm1backup.js,fm1dnsnd.js,fm1sounds.js,fm1prog.js,fm1manager.js", `make_site.py inlines ${libFiles.join(", ")} into the page (fm1prog.js before fm1manager.js)`);
+ok(libFiles.join() === "fm1backup.js,fm1dnsnd.js,fm1sounds.js,fm1juno.js,fm1prog.js,fm1manager.js", `make_site.py inlines ${libFiles.join(", ")} into the page (fm1juno.js after fm1sounds.js, fm1prog.js before fm1manager.js)`);
 const lib = libFiles.map((f) => strip(readFileSync(join(HERE, f), "utf8"))).join("\n");
 const script = html.slice(html.indexOf('<script type="module">') + 22, html.lastIndexOf("</script>")).replace("/*LIB*/", lib);
 let compiled = null; try { new vm.Script(`(async () => {${script}\n})`); compiled = true; } catch (e) { compiled = e; }

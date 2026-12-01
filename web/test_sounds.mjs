@@ -9,6 +9,7 @@ import { CR_BACKUP_IDS, BACKUP_CMD, bkU32, bkR32, bkPack, bkUnpack, bkCrc } from
 import { SOUND_IDS, ENGINE_NAMES, PATCH_SIZE, patchKindOf, parseSoundObjects, exportSound, soundFileName, readSoundFile,
   importSound, renameSound, deleteSound, readSounds, writeSounds, recordValid, SOUND_TEMPLATES, FM6_FN_DEFAULTS, fm6BlobToVced,
   vcedToFm6Blob, fm6VcedSyx, czToneSyx, parseSyx, soundFromSyx, exportSyx, syxFileName, FACTORY_PRESETS, FACTORY_FIRST, FACTORY_IDS, engineRetired,
+  JU06_ENGINE, hasJu06,
   soundBindings, poolOf, POOL_IDS, isPool, swapSounds } from "./fm1sounds.js";
 import { readFileSync } from "node:fs";
 import { quadToV4 } from "./fm1dnsnd.js";
@@ -75,10 +76,10 @@ const source = () => new Map([
 ]);
 
 /* ------------------------------------------------------------------------ the table --- */
-ok(SOUND_IDS.join() === "6,7,9,10,11,12,13,22" && ENGINE_NAMES.length === 17 && ENGINE_NAMES[16] === "P5" && patchKindOf(16) === "p5" && PATCH_SIZE.p5 === 138 && ENGINE_NAMES[13] === "VA" && ENGINE_NAMES[14] === "CZ-1" &&
+ok(SOUND_IDS.join() === "6,7,9,10,11,12,13,22" && ENGINE_NAMES.length === 18 && ENGINE_NAMES[16] === "P5" && ENGINE_NAMES[17] === "JU-06" && patchKindOf(17) === "va" && patchKindOf(16) === "p5" && PATCH_SIZE.p5 === 138 && ENGINE_NAMES[13] === "VA" && ENGINE_NAMES[14] === "CZ-1" &&
    ENGINE_NAMES[15] === "FM TONE" && patchKindOf(13) === "va" && patchKindOf(12) === "fm6" && patchKindOf(14) === "cz" &&
    patchKindOf(15) === "quad" && PATCH_SIZE.quad === 96 && patchKindOf(0) === null && patchKindOf(1) === null,
-   "constants: ids, 17 engines (0.22: P5), patch kinds (FM TONE: quad, 96 bytes; P5: p5, 138)");
+   "constants: ids, 18 engines (0.22: P5; JU-06, 17: the VA's patch), patch kinds (FM TONE: quad, 96 bytes; P5: p5, 138)");
 const src = source();
 const { slots } = parseSoundObjects(src);
 const S = (n) => slots[n - 1];
@@ -97,9 +98,9 @@ ok(parseSoundObjects({}).slots.every((s) => !s.used) && parseSoundObjects({ 6: n
   const bad = bank(recs6); view(bad).setUint16(6, 15, true);
   ok(parseSoundObjects({ 6: bad }).slots.every((s) => !s.used), "parse: a bank with another slot count reads as empty");
   const r = rec(13, "X", { np: 20 }); r[16 + 5] = 192;
-  ok(!recordValid(r) && recordValid(rec(13, "X", { np: 20 })) && recordValid(rec(15, "X")) && recordValid(rec(16, "X")) && !recordValid(rec(17, "X")) && !recordValid(rec(1, "")) &&
+  ok(!recordValid(r) && recordValid(rec(13, "X", { np: 20 })) && recordValid(rec(15, "X")) && recordValid(rec(16, "X")) && recordValid(rec(17, "X")) && !recordValid(rec(18, "X")) && !recordValid(rec(1, "")) &&
      !recordValid(rec(1, "X", { ver: 3, np: 73 })) && recordValid(rec(1, "X", { ver: 3, np: 72 })) && !recordValid(rec(1, "X", { np: 7 })),
-     "parse: the validity test (packed > 191, engine 17 (P5 is 16), no name, np range)");
+     "parse: the validity test (packed > 191, engine 18 (JU-06 is 17), no name, np range)");
 }
 
 /* ---------------------------------------------------------------- export / file --- */
@@ -452,9 +453,9 @@ const FX = {
      T[9].bound.name === "SHIMMER", "binding: DIGITAL binds nothing (an added preset of the VA's pool), a grid record never, VA 25 SHIMMER");
   ok(T[10].used && T[10].bound === null && T[10].added && T[10].engineName === "ANALOG" && T[10].retired,
      "binding: an ANALOG record (retired) binds nothing: an added preset of the VA's pool");
-  ok(Object.keys(FACTORY_PRESETS).join() === "7,8,12,13,14,15,16" && [2, 3, 5, 6, 9, 11].every((e) => poolOf(e) === 13 && engineRetired(e)) &&
-     [7, 8, 12, 13, 14, 15, 16].every((e) => !engineRetired(e)) && ENGINE_NAMES[2] === "PHASE" && ENGINE_NAMES[11] === "NOISE" && ENGINE_NAMES[9] === "PHYS",
-     "0.18: five engines with a pool, 0.22 seven (P5, GRAIN); PHASE, LOFI, VOICE, TRIO, NOISE, PHYS retired (the VA's pool), their names kept");
+  ok(Object.keys(FACTORY_PRESETS).join() === "7,8,12,13,14,15,16,17" && [2, 3, 5, 6, 9, 11].every((e) => poolOf(e) === 13 && engineRetired(e)) &&
+     [7, 8, 12, 13, 14, 15, 16, 17].every((e) => !engineRetired(e)) && poolOf(17) === 17 && FACTORY_PRESETS[17].join() === "INIT JU-06" && FACTORY_FIRST[17] === 1 && ENGINE_NAMES[2] === "PHASE" && ENGINE_NAMES[11] === "NOISE" && ENGINE_NAMES[9] === "PHYS",
+     "0.18: five engines with a pool, 0.22 seven (P5, GRAIN), eight with JU-06 (its pool's INIT alone); PHASE, LOFI, VOICE, TRIO, NOISE, PHYS retired (the VA's pool), their names kept");
   { // 3y80: P5's pool (engine 16): INIT P5, then the shipped programs (the firmware's names, sound_templates --check),
     // each with its Sequential number (FACTORY_IDS, the favourites' key); a P5 record binds over a program as any
     // engine's (cr_bank.c cb_bind_of: pool_f0 1, below npresets)
@@ -647,6 +648,35 @@ const QUAD_FX_V1 = "UQEBAwMjGgoAP2RkZGQAUBhIAC4ALAABAQEAAQFkACgAQAAofwAAQAAAAH8A
   const dv = device(new Map(POOL_IDS.map((id) => [id, id === 59 ? r.objs.get(59) : new Uint8Array(0)])), { ids: [1, 8, ...POOL_IDS, 23] });
   const { objs: rd } = await readSounds(dv.request);
   ok(isPool(rd) && same(rd.get(59), r.objs.get(59)) && parseSoundObjects(rd).slots[99].engineName === "P5", "pool: readSounds reads the pool's banks");
+}
+
+/* ---------------------------------------------------------------- JU-06 (engine 17, GitHub issue 81) --- */
+{
+  // a JU-06 sound: the JU-06 template (engine 17), a VA patch; in a slot its patch header says VA (14: upool.c up_patch_hdr)
+  const ju = Uint8Array.from(atob(SOUND_TEMPLATES.ju06), (c) => c.charCodeAt(0)), va = Uint8Array.from(atob(SOUND_TEMPLATES.va), (c) => c.charCodeAt(0));
+  const npj = ju[3], mac = (r) => Array.from(r.subarray(16 + npj - 8, 16 + npj), (x) => x - 64);
+  ok(ju[2] === JU06_ENGINE && va[2] === 13 && ju.every((b, i) => i === 2 || (i >= 16 + npj - 8 && i < 16 + npj) || b === va[i]) &&
+     mac(ju).join() === "120,0,0,0,64,0,20,88" && mac(va).join() === "100,0,0,0,64,0,0,40",
+     "JU-06: its template is the VA's but for the engine (17) and the macros' defaults (INIT JU-06's: CUT 120, ATK 20, REL 88)");
+  const blob = new Uint8Array(PATCH_SIZE.va); blob[0] = 0x56; blob[1] = 4; blob[2 + 27] = 99;
+  const sound = { record: ju.slice(), name: "JU TEST", engine: JU06_ENGINE, kind: "va", patch: blob };
+  const blank = new Map(POOL_IDS.map((id) => [id, new Uint8Array(0)]));
+  const r = importSound(blank, 3, sound), b = r.objs.get(50), off = 2 * 384;
+  const T = parseSoundObjects(r.objs).slots[2];
+  ok(b[off + 2] === JU06_ENGINE && b[off + 192] === 14 && b[off + 193] === 110 && b[off + 196 + 29] === 99 && !r.notes.length &&
+     T.used && T.engine === JU06_ENGINE && T.engineName === "JU-06" && T.kind === "va" && T.patch === "va" && poolOf(T.engine) === JU06_ENGINE,
+     "JU-06: into a pool slot: the record engine 17, the patch header the VA's (14), its patch; read back as a JU-06 sound with a va patch");
+  const f = exportSound(r.objs, 3), back = readSoundFile(f);
+  ok(f.engine === JU06_ENGINE && f.engineName === "JU-06" && f.patch.kind === "va" && back.patch[2 + 27] === 99, "JU-06: exported and read back, the patch with it");
+  const nv = importSound(blank, 3, sound, { ju06: false }), nb = nv.objs.get(50);
+  ok(nb[off + 2] === 13 && nb[off + 192] === 14 && nb[off + 196 + 29] === 99 && /no JU-06 engine: placed as a VA sound/.test(nv.notes.join()),
+     "JU-06: onto a firmware without JU-06 (hasJu06 false): a VA sound, the same patch, with a note");
+  const legacy = { 6: new Uint8Array(0), 7: new Uint8Array(0), 9: new Uint8Array(0), 10: new Uint8Array(0), 11: new Uint8Array(0), 12: new Uint8Array(0), 13: new Uint8Array(0), 22: new Uint8Array(0) };
+  const lg = importSound(legacy, 2, sound);
+  ok(parseSoundObjects(lg.objs).slots[1].engine === 13 && /VA sound/.test(lg.notes.join()), "JU-06: onto a firmware before the pool (0.21): a VA sound");
+  const answers = async (rc) => (await hasJu06(async ([cmd, a]) => (cmd === 76 && a[1] === JU06_ENGINE && a[2] === 127 && a[3] === 127 ? [rc] : [9])));
+  ok((await answers(2)) === true && (await answers(1)) === false && (await hasJu06(async () => { throw new Error("timeout"); })) === false,
+     "JU-06: hasJu06 asks SELECT engine 17 at position 16383: 2 (a bad position: the engine is there) yes, 1 (a bad engine) or no answer no");
 }
 
 console.log(fails ? `SOUNDS TESTS FAILED (${fails})` : "sounds tests passed");

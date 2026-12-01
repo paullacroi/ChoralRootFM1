@@ -644,6 +644,71 @@ the field it belongs to (`?` for an unknown offset; an LFO destination by name; 
 the LFO WAVE (EXP and RMP), MULT's two halves (the dotted ones), a ratio offset at its maximum, PHRT, A / B TRIG and
 RESET, a version-1 sound's filter type re-saved on OS 1.44 (it shows its OS 1.44 type and the version-5 value).
 
+## Juno-106 .syx import (Roland Juno-106 patches as VA sounds; GitHub issue 81, 2026-12-01)
+
+The device manager's **Add files** takes a Juno-106 SysEx file, one patch or a bank, and makes each patch a **JU-06**
+sound (engine 17, the VA's voice under its own name and pool: docs/VA.md "JU-06"; a **VA** sound, engine 13, on a
+firmware without JU-06) with the notes of what does not carry over, as the Digitone import does for FM TONE
+(`web/fm1juno.js`; the manager: `fm1manager.js libraryItemsFromJunoSyx`). The Juno side is PatttF's FM-106
+(<https://github.com/PatttF/fm-106>, GPL-3.0, a port of KR-106 to the FM-1): its reading of the switch bytes and its
+engine's curves are the reference. The device manager pack **JU-06** (`web/packs/ju-06.json`) is FM-106's
+`presets/Future_Classic_Bank.syx` (64 patches) converted this way.
+
+**The file.** One message a patch: `F0 41 3c bb pp <16 sliders> <sw1> <sw2> F7` (24 bytes; c 0 a patch, 1 the panel's
+manual mode; bb the MIDI channel, or FM-106's bank << 4; pp the patch number), FM-106's 40-byte named patch (16 name
+bytes after the switches) and its 59-byte extended one (19 more bytes of FM-106's own settings: left out, with a note).
+Parameter messages (`F0 41 32`) and other messages are skipped and counted in the first sound's notes; a file with no
+patch is refused. The sliders, in order: LFO RATE, LFO DELAY, DCO LFO, DCO PWM, DCO NOISE, VCF FREQ, VCF RES, VCF ENV,
+VCF LFO, VCF KYBD, VCA LEVEL, ENV A, D, S, R, DCO SUB. sw1: the range (bits 0..2: 16' 8' 4'), pulse (3), saw (4), the
+chorus (bit 5 set: off; bit 6 alone: I; neither: II; both: I+II, FM-106's reading); sw2: PWM manual (0), the VCF
+envelope inverted (1), VCA gate (2), HPF 0..3 (bits 3..4, inverted).
+
+**The tables** of `web/fm1juno.js` are FM-106's, copied, never typed: `python3 tools/juno/gen_juno_tables.py
+FM106/firmware/src/fm106_tables.h` writes them between the file's markers and `--check` compares (the cutoff's stage
+gains at the sliders' DAC codes, the envelope's attack and decay / release tables, the sub's, noise's and VCA's tapers,
+the VCA's response).
+
+**The conversion** (`junoToVa`; each law in the code is named where FM-106 has it):
+
+| Juno-106 | VA |
+| --- | --- |
+| saw, pulse, sub, noise | OSC 1 SAW, OSC 2 SQR, OSC 3 SQR an octave down, OSC 4 NOISE WHITE (no key tracking); the range on COARSE (-12, 0, +12). LEVELs (square law) from FM-106's mix (saw 0.6, pulse 0.5, sub 0.75 x its taper, noise by its RMS) x VCA LEVEL's gain, scaled to 0.5 (saw + pulse at VCA 64 is 0.55, the VA's init 0.62), at most 0.7 in all |
+| PWM MAN / LFO | SQR's SHAPE: FM-106's 50..95 % (slider 0..105) on the VA's 50..5 % (1.21 SHAPE a step); LFO: the middle of the width's run and LFO 1 on SHP2 for its swing |
+| VCF FREQ, RES | LP; CUT by the frequency of FM-106's measured curve, 10 steps (0.7 octave) lower without resonance, the shift gone by RES 96 (a 12 dB slope is brighter above its cutoff: below); RES by the peak over the passband, (1 + k) / (4 - k) of the ladder (k: FM-106's ResK) as the SVF's Q (damping (8192 - RES x 60) / 4096 = 1 / Q). The VA's Q tops out near 7 (the Juno's 75 %): it rings but does not self-oscillate (a note at RES 115 and up) |
+| VCF ENV (and its polarity) | FENV, in hundredths, so ENV 2's top lands on the Juno's (2 cutoff steps a unit); from a cutoff under the VA's 30 Hz floor, ENV 2's times are moved so the cutoff is half-way through its course when the Juno's is at that frequency (decay / release shorter, attack longer) |
+| VCF KYBD | KTRK: FM-106's 0.0703 x KYBD slider steps an octave, read on the curve around the cutoff (127 = 100 %; a note above 110 %) |
+| VCF LFO, DCO LFO | LFO 1 (a triangle) on CUT (the curve's octaves either way) and on PITCH (FM-106's +-DCO LFO / 2048 of the pitch: 104 ct at 127), fine amounts below 6 (version 5) |
+| LFO RATE, DELAY | RATE by FM-106's Hz (0.12 Hz a step); RATE 0, where FM-106 holds its LFO, the Juno's slowest, 0.1 Hz (a note); DELAY: FADE, half-way when FM-106's delay + 250 ms fade-in is |
+| ENV A D S R, VCA ENV / GATE | ENV 1 (the VCA; S by FM-106's VCA response) and ENV 2 (the filter's): the attack's whole ticks, the decay and release by their time constants (the VA's time is 99 %: 4.6 of them), the longest 10 s (a note past 12.5 s); GATE: ENV 1 a gate with the VCA's RC (ATK 6, REL 16) |
+| HPF | 1: flat. 0 (bass boost): played flat (a note). 2 / 3 (236 / 754 Hz): the sub and the level lowered (a note) |
+| Chorus I / II / I+II | The FM-1's chorus is the part's send (cr_ui.c, the 0.18 rule): a VA sound cannot carry it. A copy of the saw (or the pulse) on a free oscillator, its pitch swung by LFO 2 as FM-106's delay line moves it (I: +-6.6 ct at 0.514 Hz, II: +-10.2 ct at 0.863 Hz, square; I+II: +-20 ct at 9.75 Hz, sine), the two at 0.7 each; a note says to turn the part's CHORUS send up for the stereo chorus |
+| no oscillator, RES above 80 | The Juno's filter sings alone (FM-106 seeds it): a SIN on OSC 1 at the cutoff's frequency (+-2 octaves of C4 at most), keyed when KYBD tracks half or more, ENV 2 and LFO 1 on its pitch; the filter open |
+| the name | 12 characters: a longer name loses the vowels of its longest words first ("Palmer String" -> "Palmer Strng"); the sound file keeps the full name and the patch (`juno`: name, program, sliders, sw1, sw2, notes) |
+| resonance and level | The ladder's passband thins as RES rises, the SVF's does not: the levels are lowered by the fourth root of the SVF's Q (up to 4.3 dB) |
+
+The record is the JU-06 template's (`SOUND_TEMPLATES.ju06`, engine 17; `.va` for a VA sound: both from
+`tests/sound_templates.c` as the others, `--check` pins them in both clients), with the name and the macros P_E0..P_E7 (CUT RES FENV DRIVE MIX DTN ATK REL) of the patch, the
+binding mark with flags 0 (an added preset). No velocity (VEL 0), no DRIVE, MIX 64, DTN 0. The blob is version 4, or 5
+with a fine amount: placed on a ChoralRoot before 0.22-beta5 the manager converts it down as for any VA sound.
+
+**Measured** (2026-12-01, the JU-06 bank). `node web/test_juno.mjs` (in `tests/run_all.sh` as `web_juno`, after
+`cr_tests`): the frames, the switches, each mapping, the sound and its record, the library items, the pack up to date
+with the converter, and every blob through the firmware's `va_blob_ok` / `va_unpack` (`sound_templates --va-check`,
+which also checks that the record's macros are the patch's). Loudness, `node tools/juno/juno_list.mjs
+web/packs/ju-06.json > LIST && build/host/va_levels va LIST` (the device's mix, LEVEL 104 / 80): the pack's median
+HELD -17.0, PHRASE -18.6, NOTES -24.1 LUFS beside the VA factory's -16.3, -17.9, -23.5. Against FM-106 itself (its
+engine built on the host, the chord C4 E4 G4 C5 held 2 s, both renders mono): the level VA - FM-106 median -1.2 dB
+(spread 6.9 dB: FM-106's self-oscillating filters are louder), the envelope's shape 2.3 dB apart (median, 50 ms RMS),
+the brightness (spectral centroid while held) VA / FM-106 1.11 (half of them within 0.91..1.35). Furthest: a cutoff
+far below the note with a closing envelope (the short basses and plucks: the VA's 12 dB slope lets their tail through
+longer), the filters that sing (FM-106's whistle reaches 11 kHz, the VA's sine 1 kHz), the self-oscillating ones.
+Also seen: a narrow pulse (SQR's SHAPE) carries DC in the VA, which a fast release lets out as a low thump (about -25
+dBFS, decaying in 0.3 s); the VA's factory sounds with a SHAPE do the same (an engine matter, not the import's).
+
+**Not done.** FM-106's JSON and `.106` (Jarvik7) librarian files; the installer page's and the CLI's imports (the
+device manager only); a real high-pass or bass boost (the VA has one filter); the chorus inside the sound (it is the
+part's); Juno-106 SysEx export.
+
 ## Decisions taken in the implementation (2026-10-07)
 
 - **A version-2 VA store** (the same 3536 bytes, older blobs) is converted by the FM-1 at boot by reading every blob as

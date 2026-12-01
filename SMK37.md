@@ -182,6 +182,9 @@ an invented meaning:
   PA10 are the pads' and faders' analog inputs, so none of it is built in. The FM-1-only pins (the PA2 rail, the PH8 MIDI
   IN, the PB1 battery input) are never driven by the SMK build (genkigenki's board layer, `hal/smk_input.h`,
   `hal/fm1_lcd_hw.h`, the boot stub).
+- **JU-06** (engine 17, the VA's voice under its own name for the Juno-106 sounds: [docs/VA.md](docs/VA.md) "JU-06"):
+  the SMK-37's flash has no room left for it (`FELUCCA_JU06` 0 on this board). Its sounds go onto an SMK-37 as VA sounds
+  (the device manager asks the unit and writes them so).
 
 ## Try it in the browser
 

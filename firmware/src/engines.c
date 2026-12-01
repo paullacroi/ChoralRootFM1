@@ -148,6 +148,9 @@ static const engine_t *const ENGINES[NENGINES] = {
 #if FELUCCA_PROPHET
     &ENG_P5_TEST,                /* .. + FELUCCA_QUAD (ENGI_PROPHET; ChoralRoot: 16; Melodee's name for its engine) */
 #endif
+#if FELUCCA_JU06
+    &ENG_JU06,                   /* 17 (ENGI_JU06): the VA's voice under its own name and pool (eng_va.c) */
+#endif
 };
 
 /* a track's engine number as an index (the audio paths: a compare, cheaper than % NENGINES; a bad number: 0) */
@@ -173,6 +176,9 @@ static const uint8_t ENGINE_ORDER[NENG_SHOWN] = {
     7,                           /* WHEEL */
 #if FELUCCA_GRAIN
     8,                           /* GRAIN */
+#endif
+#if FELUCCA_JU06
+    ENGI_JU06,                   /* JU-06 (last: the engines before it keep their places in the picker) */
 #endif
 };
 

@@ -272,6 +272,15 @@ static const uint8_t VA_MACRO[8] = {VA_CUT, VA_RES, VA_FENV, VA_DRIVE, VA_OMIX, 
                                     VA_ENV(0, VE_REL)};
 
 static uint32_t va_tr(const track_t *t) { return (uint32_t)(t - trk); }
+/* an engine that plays the VA's voice: the VA, and JU-06 (ENG_JU06, below: the VA under its own name and pool) */
+static int va_is(uint32_t e)
+{
+#if defined(FELUCCA_JU06) && FELUCCA_JU06
+    if (e == ENGI_JU06)
+        return 1;
+#endif
+    return e == ENGI_VA;
+}
 
 static void va_init_patch(int8_t *p)
 {
@@ -488,6 +497,35 @@ static const uint8_t *const VA_PRESET_EDITS[] = {VAP_LUSH, VAP_WARM, VAP_GLASS, 
     VAP_SHIMMER};
 _Static_assert(NELEM(VA_PRESETS) == NELEM(VA_PRESET_EDITS) && NELEM(VA_PRESETS) == 25, "a patch per VA preset");
 #define VA_NPRESETS ((uint32_t)NELEM(VA_PRESETS))
+#if defined(FELUCCA_JU06) && FELUCCA_JU06
+/* JU-06's one preset, INIT JU-06 (its pool's INIT, as the CZ-1's INIT TONE: cr_bank.c pool_f0): a Juno-106's starting
+ * panel as web/fm1juno.js converts it (JUNO_INIT: the saw at 8', VCF FREQ 127, VCA 64, ENV 0 / 0 / 127 / 30, no
+ * modulation, the chorus off); web/test_juno.mjs compares this patch with that conversion (sound_templates
+ * --ju06-init). The sounds themselves are user sounds (the device manager's JU-06 pack): the flash has no room left for
+ * them as presets (docs/FLASH.md) */
+static const uint8_t JUP_INIT[] = {O_(0, LEVEL), 70, VA_CUT, 120, VA_FKTRK, 0, ENV1(20, 27, 127, 88), ENV2(20, 27, 127, 88),
+    VA_VEL, 0, 0xFF};
+static const preset_t JU06_PRESETS[] RES_PRESET_VA = {
+    {"INIT JU-06", {120, 0, 0, 0, 64, 0, 20, 88}, {20, 27, 127, 88}, 0, 0, {0, 0, 0, 0}, 0},
+};
+static const uint8_t *const JU06_PRESET_EDITS[] = {JUP_INIT};
+_Static_assert(NELEM(JU06_PRESETS) == NELEM(JU06_PRESET_EDITS), "a patch per JU-06 preset");
+#endif
+/* engine e's presets (the VA's or JU-06's): their list and their edits, n of them */
+static const preset_t *va_presets_of(uint32_t e, const uint8_t *const **edits, uint32_t *n)
+{
+#if defined(FELUCCA_JU06) && FELUCCA_JU06
+    if (e == ENGI_JU06) {
+        *edits = JU06_PRESET_EDITS;
+        *n = NELEM(JU06_PRESETS);
+        return JU06_PRESETS;
+    }
+#endif
+    (void)e;
+    *edits = VA_PRESET_EDITS;
+    *n = VA_NPRESETS;
+    return VA_PRESETS;
+}
 #undef O_
 #undef E_
 #undef L_
@@ -501,15 +539,18 @@ _Static_assert(NELEM(VA_PRESETS) == NELEM(VA_PRESET_EDITS) && NELEM(VA_PRESETS) 
 #undef LFO
 #undef MODE
 
-static void va_preset_patch(uint32_t k, int8_t *p)
+static void va_preset_patch_of(uint32_t eng, uint32_t k, int8_t *p)   /* engine eng's preset k (the VA's, JU-06's) */
 {
-    const uint8_t *e;
+    const uint8_t *const *edits, *e;
+    uint32_t n;
+    va_presets_of(eng, &edits, &n);
     va_init_patch(p);
-    if (k >= VA_NPRESETS)
+    if (k >= n)
         return;
-    for (e = VA_PRESET_EDITS[k]; *e != 0xFFu; e += 2)
+    for (e = edits[k]; *e != 0xFFu; e += 2)
         p[e[0]] = va_clampv(e[0], (int8_t)e[1]);
 }
+static void va_preset_patch(uint32_t k, int8_t *p) { va_preset_patch_of(ENGI_VA, k, p); }   /* (the VA's) */
 
 /* ------------------------------------------------- deep pages, the blob --- */
 /* the matrix's fine amounts (version 5; the owner and issue 13, 2026-10-15: "the effect of 1 % is too powerful"): a
@@ -661,7 +702,10 @@ static void va_blob_preset(track_t *t, uint32_t k)
     int8_t p[VA_NP];
     if (tr >= VA_NPART)
         return;
-    va_preset_patch(k, p);
+    if (t->eng_req == ENGI_VA)
+        va_preset_patch(k, p);
+    else
+        va_preset_patch_of(t->eng_req, k, p);   /* (JU-06's) */
     memcpy(va_patch[tr], p, VA_NP);
     va_macros_out(t);
 }
@@ -673,19 +717,22 @@ static void va_blob_preset(track_t *t, uint32_t k)
 static void va_track_loaded(const track_t *ct)
 {
     track_t *t = (track_t *)ct;
-    uint32_t tr = va_tr(t), pend = va_user_pending, k;
+    uint32_t tr = va_tr(t), pend = va_user_pending, k, np;
     uint8_t b[VA_BLOB];
     int8_t p[VA_NP];
+    const uint8_t *const *edits;
+    const preset_t *pr;
     va_user_pending = 0;
-    if (tr >= VA_NPART || t->eng_req != ENGI_VA)
+    if (tr >= VA_NPART || !va_is(t->eng_req))
         return;
+    pr = va_presets_of(t->eng_req, &edits, &np);   /* (the VA's presets, or JU-06's) */
     if (pend && va_store_read && !va_store_read(pend - 1u, b) && va_unpack(b, p)) {
         memcpy(va_patch[tr], p, VA_NP);
         va_macros_out(t);
         return;
     }
-    if (!pend && t->preset < VA_NPRESETS && !CR_REGION_GONE(VA_PRESETS)) {   /* (else the init patch: cr_res.h) */
-        for (k = 0; k < 8u && t->p[P_E0 + k] == VA_PRESETS[t->preset].e[k]; k++)
+    if (!pend && t->preset < np && !CR_REGION_GONE(pr)) {   /* (else the init patch: cr_res.h) */
+        for (k = 0; k < 8u && t->p[P_E0 + k] == pr[t->preset].e[k]; k++)
             ;
         if (k == 8u) {
             va_blob_preset(t, t->preset);
@@ -1290,7 +1337,7 @@ CR_HOT_VA static void va_render_mono(track_t *t, voice_t *v, int32_t *out, uint3
 static int32_t va_pan(const track_t *t, int32_t pan)
 {
     uint32_t tr = va_tr(t);
-    if (t->engine != ENGI_VA || tr >= VA_NPART || !va_pan_off[tr])
+    if (!va_is(t->engine) || tr >= VA_NPART || !va_pan_off[tr])
         return pan;
     return clamp(pan + va_pan_off[tr], -64, 63);
 }
@@ -1344,30 +1391,49 @@ static const eng_deep_t VA_DEEP = {
     .mod_dst = va_mod_dst,
 };
 
+/* what the VA and JU-06 share: everything but the name, the presets and the macros' defaults (INIT: an engine's INIT
+ * loads its preset 0's patch when the macros are its preset's, eng_va.c va_track_loaded; JU-06's are INIT JU-06's)
+ * (JU-06 plays the VA's voice) */
+#define VA_ENGINE_COMMON(CUT0, ATK0, REL0) \
+    .page_title = {"FILTER", "MACRO"}, \
+    .edit = { \
+        {"CUT", F_CUTOFF, 0, 127, (CUT0), 0, 0}, \
+        {"RES", F_PCT, 0, 127, 0, 0, 0}, \
+        {"FENV", F_BIPCT, -64, 63, 0, 0, 0}, \
+        {"DRIVE", F_PCT, 0, 127, 0, 0, 0}, \
+        {"MIX", F_INT, 0, 127, 64, 0, 0}, \
+        {"DTN", F_PCT, 0, 127, 0, 0, 0}, \
+        {"ATK", F_TIME, 0, 127, (ATK0), 0, 0}, \
+        {"REL", F_TIME, 0, 127, (REL0), 0, 0}, \
+    }, \
+    .knob = {P_E0, P_E1, P_E6, P_E7}, \
+    .poly = VA_POLY, \
+    .keep = 0x03,                /* the filter */ \
+    .note_on = va_note_on, \
+    .render = va_render_mono, \
+    .render2 = va_render, \
+    .block = va_block, \
+    .ownenv = 1, \
+    .done = va_done, \
+    .deep = &VA_DEEP, \
+    .split = VA_VOICE_US / 10u   /* the chord's voices on both cores (3y177, fx.c p5x_run; docs/VA.md "Two cores") */
+
 static const engine_t ENG_VA = {
     .name = "VA",
-    .page_title = {"FILTER", "MACRO"},
-    .edit = {
-        {"CUT", F_CUTOFF, 0, 127, 100, 0, 0},
-        {"RES", F_PCT, 0, 127, 0, 0, 0},
-        {"FENV", F_BIPCT, -64, 63, 0, 0, 0},
-        {"DRIVE", F_PCT, 0, 127, 0, 0, 0},
-        {"MIX", F_INT, 0, 127, 64, 0, 0},
-        {"DTN", F_PCT, 0, 127, 0, 0, 0},
-        {"ATK", F_TIME, 0, 127, 0, 0, 0},
-        {"REL", F_TIME, 0, 127, 40, 0, 0},
-    },
+    VA_ENGINE_COMMON(100, 0, 40),
     .presets = VA_PRESETS,
     .npresets = NELEM(VA_PRESETS),
-    .knob = {P_E0, P_E1, P_E6, P_E7},
-    .poly = VA_POLY,
-    .keep = 0x03,                /* the filter */
-    .note_on = va_note_on,
-    .render = va_render_mono,
-    .render2 = va_render,
-    .block = va_block,
-    .ownenv = 1,
-    .done = va_done,
-    .deep = &VA_DEEP,
-    .split = VA_VOICE_US / 10u,  /* the chord's voices on both cores (3y177, fx.c p5x_run; docs/VA.md "Two cores") */
 };
+#if defined(FELUCCA_JU06) && FELUCCA_JU06
+/* JU-06 (engine 17, docs/VA.md "JU-06", GitHub issue 81): the VA's voice, pages and patch under its own name, so the
+ * Juno-106 sounds (web/fm1juno.js: a Juno patch converted to a VA patch) have their own place in the picker and their
+ * own pool. Its pool is INIT JU-06 and the user sounds saved on it (records of engine 17, their patch the VA's:
+ * upool.c up_patch_hdr); the device manager's JU-06 pack places the 64 Future Classic sounds there. Every voice, part and
+ * patch state is the VA's (va_patch[] etc. are per part); a part on JU-06 is a VA part (va_is) */
+static const engine_t ENG_JU06 = {
+    .name = "JU-06",
+    VA_ENGINE_COMMON(120, 20, 88),               /* (INIT JU-06's CUT, ATK, REL: its pool's INIT is that preset) */
+    .presets = JU06_PRESETS,
+    .npresets = NELEM(JU06_PRESETS),
+};
+#endif

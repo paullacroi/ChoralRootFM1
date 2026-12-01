@@ -12,14 +12,22 @@
  *                                                clients' ENGINE_NAMES)
  *                                                (tests/run_cr_tests.sh runs it on the two clients)
  *
- * JSON: { "templates": { "fm6": <base64 up_rec_t>, "cz": <base64 up_rec_t>, "quad": <base64 up_rec_t> },
+ * JSON: { "templates": { "fm6": <base64 up_rec_t>, "cz": <base64 up_rec_t>, "quad": <base64 up_rec_t>,
+ *                        "va": <base64 up_rec_t>, "ju06": <base64 up_rec_t> },
  *         "fixtures": { "fm6_blob": <base64 128>, "fm6_vced": <base64 155>, "fm6_fn": <base64 8: the packed
  *                       function defaults, blob bytes 114..121>, "cz_tone": <base64 144>, "quad_blob": <base64 96:
  *                       QUAD's first factory preset, EP> } }
  * (QUAD has no .syx: its template is the record a Digitone .dnsnd import gets (web/fm1dnsnd.js), pinned in the
- * clients as the other two; its blob is the test fixture of the "quad" patch kind)
+ * clients as the other two; its blob is the test fixture of the "quad" patch kind. JU-06's template (engine 17, the
+ * VA's voice) is the record a Juno-106 .syx import gets (web/fm1juno.js), VA's the record it gets for a firmware
+ * without JU-06; both pinned the same way)
  *   ./build/host/sound_templates --quad-ranges   FM TONE's per-value [min, max, def] (web/test_dnsnd.mjs compares)
  *   ./build/host/sound_templates --quad-check    stdin: 96-byte blobs (version 4) in hex, one a line -> "ok" / "bad" (quad_blob_ok)
+ *   ./build/host/sound_templates --va-check      stdin: 110-byte VA blobs in hex, one a line -> "ok" and the eight macros
+ *                                                (CUT RES FENV DRIVE MIX DTN ATK REL, as va_macros_out leaves them) / "bad"
+ *                                                (va_blob_ok, va_unpack: web/test_juno.mjs)
+ *   ./build/host/sound_templates --ju06-init     JU-06's INIT JU-06 patch (its preset 0, as a part loads it) in hex
+ *                                                (web/test_juno.mjs: = web/fm1juno.js's conversion of JUNO_INIT)
  * A template is a valid record (up_valid) of the engine with every parameter at its default (param_desc_of), np =
  * P_COUNT, ver UP_VER, the name "SYX IMPORT" (the importer replaces it with the voice's name), no pattern. The
  * firmware maps a record's values by count, so a template stays valid when P_COUNT grows (upreset.c). The fixtures:
@@ -184,7 +192,7 @@ static void packs_json(void)
 
 int main(int argc, char **argv)
 {
-    static char t_fm6[400], t_cz[400], t_quad[400], f_blob[200], f_vced[240], f_fn[20], f_tone[200], f_quad[200],
+    static char t_fm6[400], t_cz[400], t_quad[400], t_va[400], t_ju06[400], f_blob[200], f_vced[240], f_fn[20], f_tone[200], f_quad[200],
         fac[16384], first[512], ids[2048];
     up_rec_t r;
     uint8_t blob[FM6_BLOB], v[FP_SIZE + 1u], fn[FM6_NFN], qb[QUAD_BLOB];
@@ -196,6 +204,10 @@ int main(int argc, char **argv)
     b64((const uint8_t *)&r, sizeof r, t_cz);
     template_of(ENGI_QUAD, &r);
     b64((const uint8_t *)&r, sizeof r, t_quad);
+    template_of(ENGI_VA, &r);
+    b64((const uint8_t *)&r, sizeof r, t_va);
+    template_of(ENGI_JU06, &r);
+    b64((const uint8_t *)&r, sizeof r, t_ju06);
     trk[1].eng_req = ENGI_QUAD;                      /* (QUAD's EP on part 1: its blob) */
     quad_blob_preset(&trk[1], 0);
     quad_blob_get(&trk[1], qb);
@@ -240,6 +252,40 @@ int main(int argc, char **argv)
         }
         return 0;
     }
+    if (argc == 2 && !strcmp(argv[1], "--ju06-init")) {     /* JU-06's preset 0 as a part loads it, in hex */
+        uint8_t vb[VA_BLOB];
+        uint32_t i;
+        trk[0].eng_req = ENGI_JU06;
+        trk[0].preset = 0;
+        va_blob_preset(&trk[0], 0);
+        va_blob_get(&trk[0], vb);
+        for (i = 0; i < VA_BLOB; i++)
+            printf("%02x", vb[i]);
+        printf(" %s", eng_preset(&ENG_JU06, 0)->name);
+        for (i = 0; i < 8u; i++)
+            printf(" %d", (int)eng_preset(&ENG_JU06, 0)->e[i]);
+        printf("\n");
+        return 0;
+    }
+    if (argc == 2 && !strcmp(argv[1], "--va-check")) {      /* stdin: a 110-byte blob in hex a line -> ok + macros / bad */
+        char line[400];
+        while (fgets(line, sizeof line, stdin)) {
+            uint32_t i, n = 0, x;
+            uint8_t vb[VA_BLOB];
+            int8_t vp[VA_NP];
+            for (i = 0; n < VA_BLOB && sscanf(line + 2u * i, "%2x", &x) == 1; i++)
+                vb[n++] = (uint8_t)x;
+            if (n != VA_BLOB || !va_blob_ok(vb) || !va_unpack(vb, vp)) {
+                printf("bad\n");
+                continue;
+            }
+            printf("ok");
+            for (i = 0; i < 8u; i++)
+                printf(" %d", (int)vp[VA_MACRO[i]]);
+            printf("\n");
+        }
+        return 0;
+    }
     if (argc == 2 && !strcmp(argv[1], "--packs")) {
         packs_json();
         return 0;
@@ -260,7 +306,7 @@ int main(int argc, char **argv)
             s = calloc((size_t)n + 1u, 1);
             fread(s, 1, (size_t)n, f);
             fclose(f);
-            if (!strstr(s, t_fm6) || !strstr(s, t_cz) || !strstr(s, t_quad)) {
+            if (!strstr(s, t_fm6) || !strstr(s, t_cz) || !strstr(s, t_quad) || !strstr(s, t_va) || !strstr(s, t_ju06)) {
                 fprintf(stderr, "%s: the sound templates differ from the firmware's defaults (run tests/sound_templates and paste)\n", argv[i]);
                 bad = 1;
             }
@@ -290,9 +336,9 @@ int main(int argc, char **argv)
         printf("sound_templates: %s\n", bad ? "FAIL" : "ok");
         return bad;
     }
-    printf("{\n \"templates\": {\"fm6\": \"%s\", \"cz\": \"%s\", \"quad\": \"%s\"},\n \"fixtures\": {\"fm6_blob\": \"%s\", \"fm6_vced\": \"%s\", \"fm6_fn\": \"%s\", \"cz_tone\": \"%s\", \"quad_blob\": \"%s\"},\n"
+    printf("{\n \"templates\": {\"fm6\": \"%s\", \"cz\": \"%s\", \"quad\": \"%s\", \"va\": \"%s\", \"ju06\": \"%s\"},\n \"fixtures\": {\"fm6_blob\": \"%s\", \"fm6_vced\": \"%s\", \"fm6_fn\": \"%s\", \"cz_tone\": \"%s\", \"quad_blob\": \"%s\"},\n"
            " \"p_count\": %u, \"fm6_name\": \"%.10s\", \"cz_name\": \"%.16s\",\n \"factory\": %s,\n \"factory_first\": %s,\n \"factory_ids\": %s\n}\n",
-           t_fm6, t_cz, t_quad, f_blob, f_vced, f_fn, f_tone, f_quad, (unsigned)P_COUNT, (const char *)(v + 145),
+           t_fm6, t_cz, t_quad, t_va, t_ju06, f_blob, f_vced, f_fn, f_tone, f_quad, (unsigned)P_COUNT, (const char *)(v + 145),
            (const char *)(CZ_FACTORY[0] + 128), fac, first, ids);
     return 0;
 }

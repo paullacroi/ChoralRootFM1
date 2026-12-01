@@ -133,7 +133,7 @@ def landing(out, index):
 
 
 def manager_page():
-    """web/manager.html with /*LIB*/ (fm1backup.js, fm1dnsnd.js, fm1sounds.js, fm1prog.js, fm1manager.js) and the packs (web/packs) inlined"""
+    """web/manager.html with /*LIB*/ (fm1backup.js, fm1dnsnd.js, fm1sounds.js, fm1juno.js, fm1prog.js, fm1manager.js) and the packs (web/packs) inlined"""
     html = (HERE / "manager.html").read_text(encoding="utf-8")
     lib = "\n".join(strip_module((HERE / n).read_text(encoding="utf-8")) for n in MANAGER_LIB)
     packs = HERE / "packs"
@@ -157,8 +157,9 @@ def layout_page():
 
 
 LAYOUT_LIB = ("fm1sketch.js", "fm1layout.js")
-MANAGER_LIB = ("fm1backup.js", "fm1dnsnd.js", "fm1sounds.js", "fm1prog.js", "fm1manager.js")   # (fm1prog.js: the
-# progressions, issue 64; before fm1manager.js, which uses it; web/test_manager.mjs compiles the page with this list)
+MANAGER_LIB = ("fm1backup.js", "fm1dnsnd.js", "fm1sounds.js", "fm1juno.js", "fm1prog.js", "fm1manager.js")   # (fm1prog.js: the
+# progressions, issue 64; before fm1manager.js, which uses it; fm1juno.js, the Juno-106 import, after fm1sounds.js, which
+# it uses; web/test_manager.mjs compiles the page with this list)
 LAYOUT_FILES = ("crlayout.js", "crlayout.wasm")
 LAYOUT_LINK = ('<p class="note">Every page of the sound editor, drawn by the firmware in your browser:</p>'
                '<p class="note note-try"><a href="webapp/layout/">Layout viewer</a></p>')

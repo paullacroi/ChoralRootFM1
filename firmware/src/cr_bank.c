@@ -134,6 +134,11 @@ static uint32_t pool_f0(uint32_t e)               /* the engine's first factory 
     if (e == ENGI_PROPHET)
         return 1u;                                /* (preset 0, INIT P5: the pool's INIT) */
 #endif
+#if FELUCCA_JU06
+    if (e == ENGI_JU06)
+        return 1u;                                /* (preset 0, INIT JU-06: the pool's INIT; JU-06 has no other preset,
+                                                   * its sounds are user sounds: eng_va.c ENG_JU06) */
+#endif
     (void)e;
     return 0u;
 }

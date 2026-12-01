@@ -2554,6 +2554,17 @@ wc=$(python3 tools/emu/wavclicks.py "$OUT/va_chord.wav" --from 0.4 | tail -1)
 echo "$wc" | grep -q ': 0 jumps > 0.5 FS, 0 silent holes mid-sound, 0 clicks' && ok "va_chord: $wc" || bad "va_chord: $wc"
 [ -s "$OUT/va_chord_held.ppm" ] && ok "screenshot: $OUT/va_chord_held.ppm" || bad "no va_chord_held.ppm"
 
+echo "JU-06 (eng_va.c ENG_JU06, issue 81): the picker's last engine, its INIT JU-06, a held chord, a chord change"
+rm -f "$OUT"/ju06_chord*
+run ju06_chord --wav "$OUT/ju06_chord.wav"
+has 'part 0: JU-06 / INIT JU-06' "$OUT/ju06_chord.log" && ok "OPT + PRESETS -1: JU-06, its pool's INIT JU-06" || bad "ju06_chord: not JU-06's INIT JU-06"
+[ "$(grep -c '^expect .*: ok' "$OUT/ju06_chord.log")" = 3 ] && ok "ju06_chord: sound held, the tails, then silence" ||
+    bad "ju06_chord: $(grep -c '^expect .*: ok' "$OUT/ju06_chord.log") of 3 expectations"
+# (from 1.3 s: the chord's attack from silence at 1.14 s is INIT JU-06's, a Juno's ENV A 0, one 4.2 ms tick, ATK 20 on a
+# saw with the filter open: the click docs/VA.md "Clicks" counts as an attack from silence; the chord change is checked)
+wc=$(python3 tools/emu/wavclicks.py "$OUT/ju06_chord.wav" --from 1.3 | tail -1)
+echo "$wc" | grep -q ': 0 jumps > 0.5 FS, 0 silent holes mid-sound, 0 clicks' && ok "ju06_chord: $wc" || bad "ju06_chord: $wc"
+
 echo "all-synth: the sounds that were sample-based (PIANO, CLOUD PAD, SHIMMER) are synth sounds and play"
 run cr_allsynth
 AL="$OUT/cr_allsynth.log"

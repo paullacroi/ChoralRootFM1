@@ -92,9 +92,19 @@
 #define FELUCCA_PROPHET 1        /* Melodee's Prophet-5 engine (eng_prophet_test.c, docs/PROPHET.md): engine 16; 0, an image
                                   * without it. FELUCCA_P5_FACTORY (its file): Sequential's 200 factory programs with it */
 #endif
-#define NENGINES (13 + FELUCCA_SLICE + FELUCCA_VA + FELUCCA_CZ + FELUCCA_QUAD + FELUCCA_PROPHET)   /* SLICE (13), VA, CZ-1,
-                                                                                  * QUAD and PROPHET come last: the other
-                                                                                  * engines keep their numbers */
+#ifndef FELUCCA_JU06
+#if defined(BOARD_SMK37) && BOARD_SMK37
+#define FELUCCA_JU06 0           /* (the SMK-37's flash has no room left for it: SMK37.md) */
+#else
+#define FELUCCA_JU06 1           /* JU-06 (eng_va.c, engine 17; docs/VA.md "JU-06"): the VA's voice under its own name and
+                                  * pool, for the Juno-106 sounds the device manager converts (GitHub issue 81); 0: an
+                                  * image without it */
+#endif
+#endif
+#define NENGINES (13 + FELUCCA_SLICE + FELUCCA_VA + FELUCCA_CZ + FELUCCA_QUAD + FELUCCA_PROPHET + FELUCCA_JU06)   /* SLICE
+                                                                                  * (13), VA, CZ-1, QUAD, PROPHET and
+                                                                                  * JU-06 come last: the other engines
+                                                                                  * keep their numbers */
 #define ENGI_CZ (13u + FELUCCA_SLICE + FELUCCA_VA)   /* engines.c ENGINES[] (append-only): 14 on ChoralRoot (Melodee: 15) */
 #if FELUCCA_QUAD
 #define ENGI_QUAD (13u + FELUCCA_SLICE + FELUCCA_VA + FELUCCA_CZ)   /* engines.c ENGINES[]: 15 on ChoralRoot */
@@ -102,6 +112,12 @@
 #if FELUCCA_PROPHET
 #define ENGI_PROPHET (13u + FELUCCA_SLICE + FELUCCA_VA + FELUCCA_CZ + FELUCCA_QUAD)   /* engines.c ENGINES[]: 16 on ChoralRoot
                                                                                        * (Melodee: 19) */
+#endif
+#if FELUCCA_JU06
+#if !FELUCCA_PROPHET
+#error "FELUCCA_JU06: engine 17 follows P5's 16 (its records are engine 17 on every build): FELUCCA_PROPHET 1"
+#endif
+#define ENGI_JU06 17u            /* engines.c ENGINES[]: JU-06, the VA's voice (eng_va.c ENG_JU06) */
 #endif
 #define ENGI_DIGITAL 1u          /* reserved: never selectable (eng_ok), its records load as the VA's init sound */
 #define NENG_SHOWN (NENGINES - !FELUCCA_FM4 - !FELUCCA_SAMPLE - !FELUCCA_GRAIN - !FELUCCA_DRUM - !FELUCCA_ANALOG - \

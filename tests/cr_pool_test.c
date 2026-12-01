@@ -94,6 +94,44 @@ int main(void)
            ENGINES[ENG[i]]->name);
     }
 
+#if FELUCCA_JU06
+    /* ---- JU-06 (engine 17, eng_va.c ENG_JU06): in the picker, its pool INIT JU-06 then the sounds saved on it; a sound
+     * saved on it is a record of engine 17 whose slot's patch header is the VA's (upool.c up_patch_hdr), back after a power
+     * cycle byte for byte, in JU-06's pool and not the VA's ---- */
+    {
+        const eng_deep_t *d = ENGINES[ENGI_JU06]->deep;
+        int8_t ip[VA_NP];
+        uint8_t ib[VA_BLOB], h[2];
+        uint32_t pos;
+        int32_t v;
+        OK(ENGINES[ENGI_JU06] == &ENG_JU06 && d == &VA_DEEP && cu_engine_melodic(ENGI_JU06) && cu_engine_rank(ENGI_JU06) >= 0 &&
+           pool_count(ENGI_JU06) == 1u && pool_f0(ENGI_JU06) == 1u && !strcmp(eng_preset(&ENG_JU06, 0)->name, "INIT JU-06"),
+           "JU-06: in the picker; its pool INIT JU-06 alone (its preset 0, the pool's INIT)");
+        cu_pool_load(0, ENGI_JU06, 0);
+        va_preset_patch_of(ENGI_JU06, 0, ip);
+        va_pack(ip, ib);
+        d->blob_get(t, b0);
+        OK(t->eng_req == ENGI_JU06 && !memcmp(b0, ib, VA_BLOB) && t->p[P_E0] == 120,
+           "JU-06: its INIT loads INIT JU-06's patch (the VA's voice), its macros on the part");
+        v = d->get(t, 8, 0);                         /* (FILTER: CUT a step down) */
+        d->set(t, 8, 0, v - 1);
+        d->blob_get(t, b0);
+        OK(cb_store(t, 0, 127, "JU SAVED", 0) == 0 && up_used(127) && up_rec(127)->engine == ENGI_JU06 &&
+           sp_read(127, UPP_HDR, h, 2) == 0 && h[0] == ENGI_VA + 1u && h[1] == VA_BLOB,
+           "JU-06: saved into U128: a record of engine 17, its patch header the VA's (14), 110 bytes");
+        power_cycle();
+        OK(up_engine(127) == ENGI_JU06 && up_patch_get(127, ENGI_VA, b1, VA_BLOB) == 0 && !memcmp(b0, b1, VA_BLOB) &&
+           pool_count(ENGI_JU06) == 2u && pool_pos_slot(ENGI_VA, 127) == 0u, "JU-06: after a power cycle, its patch byte for byte, in JU-06's pool, not the VA's");
+        pos = pool_pos_slot(ENGI_JU06, 127);
+        cu_pool_load(0, ENGI_VA, 1);                  /* (from the VA, then back: the engine switch) */
+        cu_pool_load(0, ENGI_JU06, pos);
+        d->blob_get(t, b1);
+        OK(pos == 1u && t->eng_req == ENGI_JU06 && psnd[0].kind == PK_USER && psnd[0].slot == 127 && !memcmp(b0, b1, VA_BLOB) &&
+           d->get(t, 8, 0) == v - 1, "JU-06: PRESETS reaches it at 01 after INIT; loaded from the VA, its patch is the saved one");
+        OK(up_put(127, 0) == 0 && !up_used(127) && pool_count(ENGI_JU06) == 1u, "JU-06: U128 erased, its pool INIT alone again");
+    }
+#endif
+
     /* ---- FM TONE in the Digitone's ranges (2026-10-14): a slot of before (a self-made 80-byte version-3 blob) loads
      * converted (the hi-res values x 100, FDBK 0..120 -> 0..127); the two-decimal texts (params.c, cr_edit.c) ---- */
     {

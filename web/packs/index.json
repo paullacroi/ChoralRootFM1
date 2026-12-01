@@ -36,6 +36,13 @@
    "engine": 7,
    "count": 5,
    "patches": 0
+  },
+  {
+   "file": "ju-06.json",
+   "name": "JU-06: Future Classic bank",
+   "engine": 17,
+   "count": 64,
+   "patches": 64
   }
  ]
 }

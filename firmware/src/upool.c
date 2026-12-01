@@ -86,6 +86,9 @@ static uint32_t up_patch_len(uint32_t e)        /* the length of engine e's patc
 #if FELUCCA_PROPHET
         && e != ENGI_PROPHET
 #endif
+#if FELUCCA_JU06
+        && e != ENGI_JU06                        /* (the VA's patch: eng_va.c ENG_JU06's deep is the VA's) */
+#endif
 #if FELUCCA_GRAIN
         && e != ENGI_GRAIN
 #endif
@@ -101,6 +104,17 @@ static const char *up_patch_tag(uint32_t e, const char **what)   /* the traces' 
            e == ENGI_GRAIN ? "grain" : "p5";
 }
 #endif
+/* the engine a slot's patch header names for a record of engine e: its patch format's. A JU-06 record (engine 17)
+ * keeps the VA's patch and says so (14), so the VA's reader (up_read_va), cr_backup.c crb_bank_ok and the clients
+ * (web/fm1sounds.js, tools/fm1_install.py: a "va" patch, header 14) take it as any VA patch; the record says JU-06 */
+static uint32_t up_patch_hdr(uint32_t e)
+{
+#if FELUCCA_JU06
+    if (e == ENGI_JU06)
+        return ENGI_VA;
+#endif
+    return e;
+}
 /* the loaders' readers (eng_*.c X_store_read): slot k's patch of that engine, 0 = there is one */
 static int up_read_engine(uint32_t k, uint8_t *b, uint32_t e)
 {
@@ -131,7 +145,7 @@ static void up_loading(const up_rec_t *r)
 {
     uint32_t k = up_slot_of(r);
     uint8_t pend = (uint8_t)(k < UP_SLOTS ? k + 1u : 0u);
-    va_user_pending = r->engine == ENGI_VA ? pend : 0u;
+    va_user_pending = va_is(r->engine) ? pend : 0u;   /* (the VA's, and JU-06's: the VA's voice) */
     fm6_user_pending = r->engine == ENGI_FM6 ? pend : 0u;
     cz_user_pending = r->engine == ENGI_CZ ? pend : 0u;
     quad_user_pending = r->engine == ENGI_QUAD ? pend : 0u;
@@ -221,7 +235,7 @@ static int upool_put(uint32_t k, const up_rec_t *r, int keep)
             if (sp_read(k, UPP_HDR, up_work + UPP_HDR, SP_SLOT - UPP_HDR) < 0)
                 return -1;
         } else if ((len = up_patch_of(k, r, up_work + UPP_DATA)) != 0) {
-            up_work[UPP_HDR] = (uint8_t)(r->engine + 1u);
+            up_work[UPP_HDR] = (uint8_t)(up_patch_hdr(r->engine) + 1u);
             up_work[UPP_HDR + 1u] = (uint8_t)len;
         }
     }

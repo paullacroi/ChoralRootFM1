@@ -7,7 +7,7 @@
 // (fm106_sysex.h), its curves (the tables below, copied by tools/juno/gen_juno_tables.py) and its engine's laws
 // (fm106_engine.h, fm106_osc.h, fm106_vcf.h, fm106_chorus.h), each named where it is used.
 // Pure: no DOM, no MIDI.
-import { SOUND_TEMPLATES, ENGINE_NAMES, PATCH_SIZE, recordValid, nameValid } from "./fm1sounds.js";
+import { SOUND_TEMPLATES, ENGINE_NAMES, PATCH_SIZE, JU06_ENGINE, recordValid, nameValid } from "./fm1sounds.js";
 
 /* <juno-tables: tools/juno/gen_juno_tables.py, from FM-106's firmware/src/fm106_tables.h; do not edit> */
 const JN_VCF_G1 = [
@@ -129,6 +129,11 @@ export function parseJunoSyx(bytes) {
   return { patches, notes };
 }
 
+// the Juno-106's starting panel the firmware's INIT JU-06 is the conversion of (eng_va.c JUP_INIT; web/test_juno.mjs
+// compares it with sound_templates --ju06-init): the saw at 8', VCF FREQ 127, VCA 64, ENV 0 / 0 / 127 / 30, LFO RATE 64,
+// no modulation, the chorus off, HPF 1 (flat)
+export const JUNO_INIT = Object.freeze({ name: "INIT JU-06", program: 0, manual: false, extra: false,
+  sliders: Uint8Array.from([64, 0, 0, 0, 0, 127, 0, 0, 0, 0, 64, 0, 0, 127, 30, 0]), sw1: 2 | 16 | 32, sw2: 2 << 3 });
 // a patch's controls by name (fm106_decode_sw1 / sw2: FM-106's reading of the switch bytes, a Juno-106's own with
 // both chorus bits set read as I+II)
 export function junoDecode(p) {
@@ -410,18 +415,21 @@ const jnUnB64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 // a patch of parseJunoSyx's result (index 1..N) -> a VA sound as readSoundFile returns it, plus notes and the Juno
 // patch itself (juno: {name, program, sliders, sw1, sw2}: kept in the sound file, so nothing of the patch is lost):
 // the template's record (tests/sound_templates.c) with the name and the macros (P_E0..P_E7, the record's last 8
-// values), added to the VA's pool
-export function soundFromJuno(parsed, index = 1) {
+// values), added to its engine's pool. engine: JU-06 (17, the default: the VA's voice under its own name and pool on a
+// firmware that has it; placed on one without, the device manager writes it as a VA sound, fm1sounds.js importSound), or
+// the VA (13)
+export function soundFromJuno(parsed, index = 1, { engine = JU06_ENGINE } = {}) {
   const list = parsed && parsed.patches;
   if (!list) throw new Error("Not a parsed Juno-106 .syx");
   if (!Number.isInteger(index) || index < 1 || index > list.length) throw new Error(`Patch ${index} is not in the file (1..${list.length})`);
-  const patch = list[index - 1], conv = junoToVa(patch), record = jnUnB64(SOUND_TEMPLATES.va);
+  if (engine !== JU06_ENGINE && engine !== 13) throw new Error("A Juno-106 patch becomes a JU-06 or a VA sound");
+  const patch = list[index - 1], conv = junoToVa(patch), record = jnUnB64(engine === 13 ? SOUND_TEMPLATES.va : SOUND_TEMPLATES.ju06);
   const name = junoName(patch.name, index), np = record[3];
   record.fill(0, 4, 16);
   for (let i = 0; i < name.length; i++) record[4 + i] = name.charCodeAt(i);
   conv.macros.forEach((v, k) => { record[16 + np - 8 + k] = v + 64; });
   record[175] = 0xA6; record[191] = 0;                    // the binding mark, bound to nothing: an added preset of its pool
-  if (record[2] !== 13 || !recordValid(record) || !nameValid(name)) throw new Error("The VA template record is not valid");
-  return { record, name, engine: 13, engineName: ENGINE_NAMES[13], kind: "va", patch: conv.blob, notes: conv.notes,
+  if (record[2] !== engine || !recordValid(record) || !nameValid(name)) throw new Error(`The ${ENGINE_NAMES[engine]} template record is not valid`);
+  return { record, name, engine, engineName: ENGINE_NAMES[engine], kind: "va", patch: conv.blob, notes: conv.notes,
     juno: { name: patch.name, program: patch.program, sliders: Array.from(patch.sliders), sw1: patch.sw1, sw2: patch.sw2 } };
 }

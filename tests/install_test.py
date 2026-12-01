@@ -8,6 +8,7 @@ then "device asks, host answers" reads of the logical image. Run from the repo r
 Also checks logical_image/product_of against web/fm1pkg.js (needs node and
 build/choralroot.fwsc, skipped otherwise). stuck() and midi_side(): MIDI calls that never return (a simulated
 backend's; the tool's own worker processes with tests/fake_rtmidi as their rtmidi: no CoreMIDI, no real port)."""
+import base64
 import io
 import os
 import queue
@@ -1530,10 +1531,28 @@ def bindings():
        ff["14"] == 1 and ff["12"] == 0 and not any(e in fp for e in ("0", "1", "4", "10")) and I.pool_of(1) == 13 and
        I.pool_of(0) == 13 and I.pool_of(8) == 8 and len(fp["8"]) == 8 and I.pool_of(14) == 14,
        "binding: the factory table (the firmware's, --check), retired engines' pools (ANALOG's: the VA's)")
-    ok(sorted(fp, key=int) == ["7", "8", "12", "13", "14", "15", "16"] and all(I.pool_of(e) == 13 and I.engine_retired(e) for e in (2, 3, 5, 6, 9, 11)) and
-       not any(I.engine_retired(e) for e in (7, 8, 12, 13, 14, 15, 16)) and I.ENGINE_NAMES[2] == "PHASE" and I.ENGINE_NAMES[11] == "NOISE" and
-       I.ENGINE_NAMES[9] == "PHYS",
-       "0.18: five engines with a pool, 0.22 seven (P5, GRAIN); PHASE, LOFI, VOICE, TRIO, NOISE, PHYS retired (the VA's pool), their names kept")
+    ok(sorted(fp, key=int) == ["7", "8", "12", "13", "14", "15", "16", "17"] and all(I.pool_of(e) == 13 and I.engine_retired(e) for e in (2, 3, 5, 6, 9, 11)) and
+       not any(I.engine_retired(e) for e in (7, 8, 12, 13, 14, 15, 16, 17)) and I.ENGINE_NAMES[2] == "PHASE" and I.ENGINE_NAMES[11] == "NOISE" and
+       I.ENGINE_NAMES[9] == "PHYS" and I.ENGINE_NAMES[17] == "JU-06" and I.pool_of(17) == 17 and fp["17"] == ["INIT JU-06"],
+       "0.18: five engines with a pool, 0.22 seven (P5, GRAIN), eight with JU-06; PHASE, LOFI, VOICE, TRIO, NOISE, PHYS retired (the VA's pool), their names kept")
+    # JU-06 (engine 17): its record's patch header the VA's (14), read back as a "va" patch; as a VA sound where the FM-1 has no
+    # JU-06 (ju06_as_va); the probe (has_ju06: SELECT 17 at position 16383 -> 2 yes, 1 no)
+    ju_rec = bytearray(base64.b64decode(I.SOUND_TEMPLATES["ju06"]))
+    blob = bytearray(I.PATCH_SIZE["va"]); blob[0], blob[1] = 0x56, 4
+    pool = {i: b"" for i in I.POOL_IDS}
+    ch = dict(I.import_sound(pool, 2, (bytes(ju_rec), "JU", 17, ("va", bytes(blob)))))
+    b50 = ch[50]
+    as_va, conv = I.ju06_as_va((bytes(ju_rec), "JU", 17, ("va", bytes(blob))))
+
+    class _BL:
+        def __init__(self, rc):
+            self.rc = rc
+
+        def request(self, cmd, args, timeout):
+            return [self.rc] if cmd == I.BK_SELECT and args == [0, 17, 127, 127] else [9]
+    ok(ju_rec[2] == 17 and b50[384 + 2] == 17 and b50[384 + 192] == 14 and b50[384 + 193] == 110 and conv and as_va[2] == 13 and
+       as_va[0][2] == 13 and I.has_ju06(_BL(2)) and not I.has_ju06(_BL(1)) and I.KIND_ENGINE["va"] == 13,
+       "JU-06: its record engine 17 with the VA's patch header (14); as a VA sound for an FM-1 without it; the SELECT probe")
     p5n, p5i = fp["16"], I.FACTORY_IDS["16"]
     ok(ff["16"] == 1 and p5n[0] == "INIT P5" and len(p5i) == len(p5n) and p5i[0] == 0 and len(set(p5i[1:])) == len(p5i) - 1 and
        I.pool_of(16) == 16 and all(1 <= x <= 200 for x in p5i[1:]),

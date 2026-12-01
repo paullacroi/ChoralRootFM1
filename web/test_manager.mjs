@@ -22,7 +22,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import vm from "node:vm";
 import { captureBackup, loopHeader, deviceInfo, readBackup, restoreBackup, backupFileName } from "./fm1backup.js";
-import { FACTORY_PRESETS, FACTORY_FIRST, FACTORY_IDS, readSoundFile, exportSound, exportSyx, parseSoundObjects, recordValid, withBinding, rawBindings, placeSound, writeSounds, POOL_IDS } from "./fm1sounds.js";
+import { FACTORY_PRESETS, FACTORY_FIRST, FACTORY_IDS, readSoundFile, exportSound, exportSyx, parseSoundObjects, recordValid, withBinding, rawBindings, placeSound, writeSounds, POOL_IDS, hasJu06 } from "./fm1sounds.js";
 import { quadToV3 } from "./fm1dnsnd.js";
 import { PROG_ID, progDecode, progEncode, progParseRpc, progPlace, progToggleNote, progSame, progIsEmpty, progSimFactory, progFitText, progCopySet } from "./fm1prog.js";
 import { CR_BACKUP_IDS } from "./fm1backup.js";
@@ -142,8 +142,14 @@ for (let k = 0; k < UNDO_DEPTH + 3; k++) await s2.apply(managerRename(s2.objs, P
 ok(s2.history.length === UNDO_DEPTH, `undo: at most ${UNDO_DEPTH} steps kept`);
 
 /* ------------------------------------- capacity, packs of one's own, factory keep, reorder --- */
-const PACKED = MANAGER_ENGINES.filter((e) => e !== 16);   // (P5: no pack, Sequential's programs: tools/make_packs.py NO_PACK)
+const PACKED = MANAGER_ENGINES.filter((e) => e !== 16 && e !== 17);   // (no factory pack: P5's are Sequential's programs, JU-06 has
+// INIT JU-06 alone, its sounds the JU-06 pack's: tools/make_packs.py NO_PACK)
 const fpacks = factoryFiles(PACKED.map((e) => ({ engine: e, sounds: packs[e].map((it) => it.file) })));
+{ // the site's packs as the page passes them (every pack, in index.json's order): only the factory ones are factory files
+  const all = factoryFiles(packIdx.map((p) => JSON.parse(readFileSync(join(HERE, p.url), "utf8"))));
+  ok(Object.keys(all).join() === Object.keys(fpacks).join() && Object.keys(all).every((e) => all[e][0].name === fpacks[e][0].name),
+     "factoryFiles: the site's other packs (JU-06) do not stand in for an engine's factory presets (Keep VA 01 is LUSH PAD)");
+}
 const o30 = simObjects(30);
 ok(usedSlots(o30) === 30 && MANAGER_ENGINES.every((e) => managerPools(o30)[e].at(-1).type === "empty"), "capacity: the 30-sound simulator; every pool ends with an empty \"Place here\" row");
 const fit = managerPlaceAll(o30, packs[13].slice(0, 5).map((it) => it.file));
@@ -214,8 +220,8 @@ ok([12, 13, 14, 15].every((e) => packs[e].every((it) => it.patch)) && [7].every(
   const old = { record: Uint8Array.from(readSoundFile(packs[7][0].file).record), name: "PD BRASS", engine: 2, kind: null, patch: null };
   old.record[2] = 2;
   const withOld = managerPlace(objs0, old, null), row = P(withOld.objs)[13].at(-1);
-  ok(MANAGER_ENGINES.join() === "12,15,13,14,16,7" && [2, 3, 5, 6, 9, 11].every((e) => !(e in pools) && !(e in packs)) && Object.keys(packs).length === 5,
-    "0.18: five engines, 0.22 six (FM6, FM TONE, VA, CZ-1, P5, WHEEL), five packs (none for P5)");
+  ok(MANAGER_ENGINES.join() === "12,15,13,14,16,7,17" && [2, 3, 5, 6, 9, 11].every((e) => !(e in pools) && !(e in packs)) && Object.keys(packs).length === 5,
+    "0.18: five engines, 0.22 six (FM6, FM TONE, VA, CZ-1, P5, WHEEL), seven with JU-06, five factory packs (none for P5, JU-06)");
   { // .. and a PHYS sound (a 0.17 slot, an old pack's file): the same
     const ph = { record: Uint8Array.from(readSoundFile(packs[7][0].file).record), name: "HARP", engine: 9, kind: null, patch: null };
     ph.record[2] = 9;
@@ -813,7 +819,7 @@ ok(["restore-sel", "restore-engine", "restore-every", "delete-all", "reset-facto
    html.includes("askDialog(deleteAllText(session.objs, { reset }))") && html.includes("askDialog(restorePresetsText(over") && html.includes("managerDeleteRows(session.objs, d)") &&
    html.includes("backupEverything()") && html.includes("showModal()"),
    "page: the factory presets' row (Restore selected / all / all engines / factory order), Delete all, Reset to factory, the dialog with the backup");
-ok(html.includes("managerEngines(connected() ? session.objs : null)") && html.includes("favMarks(session.objs.get(FAVS_ID))") && html.includes("favOf(favs, r)") &&
+ok(html.includes("managerEngines(connected() ? session.objs : null, connected() ? ui.ju06 : true)") && html.includes("favMarks(session.objs.get(FAVS_ID))") && html.includes("favOf(favs, r)") &&
    html.includes("keepable(ui.fpacks, r)") && html.includes("P5_NO_PACK") && /16: "#[0-9A-F]{6}"/.test(html) && !html.includes("P5 · retired"),
    "page (3y80): the P5 tab where the FM-1 has P5, the favourites' stars, Keep / Save of a P5 program said why not, P5's colour");
 
@@ -874,6 +880,33 @@ ok(["view-tabs", "view-prog", "prog-view", "pg-slots", "pg-meter", "pg-bytes", "
    html.includes("managerProgWrite(session.objs, bytes)") && html.includes("managerProgWrite(session.objs, new Uint8Array(0))") && html.includes("session.apply(res, writeOpts(label))") &&
    html.includes('new LibraryStore(undefined, "choralroot-progressions")') && html.includes('maxlength="12"'),
    "page (issue 64): the Progressions view, hidden where the FM-1 does not list 24; Send through the session (undo), refused when too big; the library");
+
+/* ---- JU-06 (engine 17, GitHub issue 81): its tab where the firmware has it, the JU-06 pack placed there; a VA sound where it has not */
+{
+  const juPack = JSON.parse(readFileSync(join(HERE, "packs", "ju-06.json"), "utf8")).sounds;
+  const withJu = makeSimFM1(simObjects(0, true), { version: "ChoralRoot 0.46-ju06.1", ids: SIM_POOL_IDS }), sj = new ManagerSession(withJu.request);
+  await sj.read();
+  const yes = await hasJu06(withJu.request);
+  ok(yes && managerEngines(sj.objs, yes).join() === "12,15,13,14,16,7,17" && managerEngines(sj.objs, false).join() === "12,15,13,14,16,7" &&
+     P(sj.objs)[17].length === 1 && P(sj.objs)[17][0].type === "init", "JU-06: a firmware with it answers the probe, its tab last, its pool INIT alone (INIT JU-06)");
+  const all = managerPlaceAll(sj.objs, juPack, { ju06: yes });
+  await sj.apply(all);
+  const ju = P(sj.objs)[17];
+  ok(all.placed === 64 && !all.skipped && ju.length === 65 && ju.slice(1).every((r) => r.type === "user" && r.recEngine === 17 && r.patch) &&
+     ju[1].name === juPack[0].name && !P(sj.objs)[13].some((r) => r.recEngine === 17),
+     "JU-06: Place all 64 of the JU-06 pack: 64 user sounds in JU-06's pool, the VA's untouched, written and read back");
+  const sel = await selectOnUnit(withJu.request, ju[5], {});
+  ok(sel.ok && withJu.selected.engine === 17 && withJu.selected.pos === 5 && withJu.selected.name === ju[5].name, "JU-06: a row auditions on the unit (SELECT engine 17)");
+  const without = makeSimFM1(simObjects(0, true), { version: "ChoralRoot 0.46", ids: SIM_POOL_IDS, ju06: false }), sn = new ManagerSession(without.request);
+  await sn.read();
+  const no = await hasJu06(without.request), one = managerPlace(sn.objs, juPack[0], null, { ju06: no });
+  await sn.apply(one);
+  ok(!no && !managerEngines(sn.objs, no).includes(17) && P(sn.objs)[13].at(-1).recEngine === 13 && P(sn.objs)[13].at(-1).name === juPack[0].name &&
+     /no JU-06 engine/.test(one.notes.join()), "JU-06: a firmware without it: no tab, a JU-06 sound placed as a VA sound with a note");
+  let refused = null;
+  try { await sn.apply(managerPlace(sn.objs, juPack[1], null, { ju06: true })); } catch (e) { refused = e; }
+  ok(refused && refused.rc === 2, "JU-06: a JU-06 record forced onto a firmware without it: refused (rc 2), as cr_backup.c crb_bank_ok does");
+}
 
 if (failed) { console.log(`${failed} manager test(s) FAILED`); process.exit(1); }
 console.log("manager tests passed");

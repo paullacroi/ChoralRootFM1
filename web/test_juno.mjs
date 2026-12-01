@@ -9,7 +9,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { isJunoSyx, parseJunoSyx, junoDecode, junoToVa, junoCutoffHz, junoName, soundFromJuno, JUNO_SLIDERS } from "./fm1juno.js";
+import { isJunoSyx, parseJunoSyx, junoDecode, junoToVa, junoCutoffHz, junoName, soundFromJuno, JUNO_SLIDERS, JUNO_INIT } from "./fm1juno.js";
 import { readSoundFile, recordValid, placeSound, parseSoundObjects, POOL_IDS, parseSyx, PATCH_SIZE } from "./fm1sounds.js";
 import { libraryItemsFromFile, importNotes, readPack } from "./fm1manager.js";
 
@@ -177,9 +177,12 @@ const amtOf = (m) => (m ? (m.fine ? m.amt / 10 : m.amt) : 0);
      `names: 12 characters, vowels of the longest words first ("${junoName("Helicopter Polyphonic Strings")}")`);
   const parsed = parseJunoSyx(cat(frame(sliders({ "VCF FREQ": 90 }), sw1({ pulse: true }), sw2(), { name: "Palmer String" }), frame(sliders(), sw1(), sw2())));
   const s = soundFromJuno(parsed, 1), r = s.record, np = r[3];
-  ok(recordValid(r) && r[2] === 13 && s.kind === "va" && s.patch.length === PATCH_SIZE.va && s.name === "Palmer Strng" &&
+  ok(recordValid(r) && r[2] === 17 && s.engine === 17 && s.engineName === "JU-06" && s.kind === "va" && s.patch.length === PATCH_SIZE.va && s.name === "Palmer Strng" &&
      String.fromCharCode(...r.subarray(4, 16)).replace(/\0+$/, "") === "Palmer Strng" && r[175] === 0xA6 && r[191] === 0,
-     "the sound: a valid VA record (the template's), its name, added to the pool (binding mark, flags 0)");
+     "the sound: a valid JU-06 record (engine 17, the template's), its name, added to the pool (binding mark, flags 0)");
+  const sv = soundFromJuno(parsed, 1, { engine: 13 });
+  ok(sv.record[2] === 13 && sv.engine === 13 && sv.record.every((b, i) => i === 2 || b === r[i]) && sv.patch.every((b, i) => b === s.patch[i]) &&
+     throws(() => soundFromJuno(parsed, 1, { engine: 12 }), /JU-06 or a VA sound/), "the sound as a VA sound (engine 13) on request: the same record and patch");
   const mac = junoToVa(parsed.patches[0]).macros;
   ok(mac.every((v, k) => r[16 + np - 8 + k] === v + 64) && mac[0] === junoToVa(parsed.patches[0]).values[CUT],
      "the sound: the record's macros (P_E0..P_E7) are the patch's CUT RES FENV DRIVE MIX DTN ATK REL");
@@ -188,13 +191,15 @@ const amtOf = (m) => (m ? (m.fine ? m.amt / 10 : m.amt) : 0);
   // into a slot of the pool
   const objs = new Map(POOL_IDS.map((id) => [id, new Uint8Array(0)]));
   const placed = placeSound(objs, 1, s), slot = parseSoundObjects(placed.objs).slots[0];
-  ok(slot.used && slot.engine === 13 && slot.patch === "va" && slot.added && slot.name === "Palmer Strng", "placed in the pool: U001, VA, its patch, an added sound");
+  ok(slot.used && slot.engine === 17 && slot.patch === "va" && slot.added && slot.name === "Palmer Strng", "placed in the pool: U001, JU-06, its (VA) patch, an added sound");
+  const old = placeSound(objs, 1, s, -1, { ju06: false }), oslot = parseSoundObjects(old.objs).slots[0];
+  ok(oslot.engine === 13 && oslot.patch === "va" && /no JU-06 engine/.test(old.notes.join()), "placed on a firmware without JU-06: a VA sound, with a note");
   // the manager's library
   const items = libraryItemsFromFile("bank.syx", cat(Uint8Array.from([0xF0, 0x41, 0x32, 0, 5, 64, 0xF7]), frame(sliders(), sw1({ chorus: "I" }), sw2(), { name: "One" }), frame(sliders(), sw1(), sw2({ hpf: 0 }), { name: "Two" })));
   const n0 = importNotes(items[0]);
-  ok(items.length === 2 && items.every((it) => it.engine === 13 && it.kind === "va" && it.patch && it.file.juno) && n0.from === "Juno-106" &&
+  ok(items.length === 2 && items.every((it) => it.engine === 17 && it.pool === 17 && it.kind === "va" && it.patch && it.file.juno) && n0.from === "Juno-106" &&
      /parameter message/.test(n0.notes[0]) && /Chorus I/.test(n0.notes.join()) && /HPF 0/.test(importNotes(items[1]).notes.join()),
-     "the library: a Juno .syx gives VA items, the file's notes on the first, each its own");
+     "the library: a Juno .syx gives JU-06 items, the file's notes on the first, each its own");
   ok(readSoundFile(items[0].file).kind === "va" && items[0].file.juno.notes.length === n0.notes.length, "the library: the sound file reads back, its notes kept");
   const dx7 = Uint8Array.from([0xF0, 0x43, 0x00, 0x00, 0x01, 0x1B, ...new Array(145).fill(0), ...[..."DX7 VOICE "].map((c) => c.charCodeAt(0)), 0, 0xF7]);
   dx7[161] = (128 - (dx7.subarray(6, 161).reduce((a, b) => a + b, 0) & 127)) & 127;
@@ -206,8 +211,9 @@ const amtOf = (m) => (m ? (m.fine ? m.amt / 10 : m.amt) : 0);
 const packPath = new URL("./packs/ju-06.json", import.meta.url), index = JSON.parse(readFileSync(new URL("./packs/index.json", import.meta.url), "utf8"));
 const pack = JSON.parse(readFileSync(packPath, "utf8")), files = readPack(pack);
 const entry = index.packs.find((p) => p.file === "ju-06.json");
-ok(files.length === 64 && entry && entry.count === 64 && entry.engine === 13 && files.every((f) => readSoundFile(f).kind === "va" && f.juno && f.binding === null),
-   "JU-06 pack: 64 VA sounds, listed in index.json, each with its Juno patch");
+ok(files.length === 64 && entry && entry.count === 64 && entry.engine === 17 && pack.engine === 17 &&
+   files.every((f) => readSoundFile(f).kind === "va" && readSoundFile(f).engine === 17 && f.juno && f.binding === null),
+   "JU-06 pack: 64 JU-06 sounds (engine 17, a VA patch each), listed in index.json, each with its Juno patch");
 const again = files.map((f) => {
   const p = { sliders: Uint8Array.from(f.juno.sliders), sw1: f.juno.sw1, sw2: f.juno.sw2, name: f.juno.name, program: f.juno.program };
   return Buffer.from(junoToVa(p).blob).toString("base64") === f.patch.data && junoName(f.juno.name) === f.name;
@@ -224,6 +230,9 @@ if (existsSync(bin)) {
   const res = check(made.map((m) => m.blob));
   ok(res.length === made.length && res.every((x, i) => x === `ok ${made[i].macros.join(" ")}`),
      `firmware: va_blob_ok takes ${made.length} made-up patches, its macros = ours`);
+  const init = execFileSync(bin, ["--ju06-init"]).toString().trim().split(" "), ij = junoToVa(JUNO_INIT);
+  ok(init[0] === Buffer.from(ij.blob).toString("hex") && init.slice(1, 4).join(" ") === "INIT JU-06 " + ij.macros[0] &&
+     init.slice(3).map(Number).join() === ij.macros.join(), "firmware: INIT JU-06 (eng_va.c JUP_INIT) is the conversion of JUNO_INIT, its macros too");
   const pres = check(files.map((f) => Uint8Array.from(Buffer.from(f.patch.data, "base64"))));
   ok(pres.every((x, i) => { const r = Uint8Array.from(Buffer.from(files[i].record, "base64")); return x === "ok " + Array.from(r.subarray(16 + r[3] - 8, 16 + r[3]), (v) => v - 64).join(" "); }),
      "firmware: the JU-06 pack's 64 patches taken, their macros = their records'");

@@ -24,10 +24,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 KIND = {13: "va", 12: "fm6", 14: "cz", 15: "quad"}
-ORDER = [12, 15, 13, 14, 16, 7]                        # the picker's order (docs/DEVICE-MANAGER.md; five since 0.18, P5 in 0.22)
+ORDER = [12, 15, 13, 14, 16, 7, 17]                    # the picker's order (docs/DEVICE-MANAGER.md; five since 0.18, P5 in 0.22, JU-06)
 # no pack: P5's factory programs are Sequential's data (no licence granted, LICENSING.md): a release carries the shipped
 # ones in the firmware, the site does not offer them as files (docs/PROPHET.md "Open decisions" 2; the owner's to decide)
-NO_PACK = {16: "P5: Sequential's programs, not offered as a pack"}
+NO_PACK = {16: "P5: Sequential's programs, not offered as a pack",
+           17: "JU-06: INIT JU-06 alone, its sounds are the JU-06 pack's (tools/juno/make_juno_pack.mjs)"}
 
 
 def slug(name):

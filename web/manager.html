@@ -390,15 +390,18 @@ const EMBED_PACKS = (/*PACKS*/null);
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const SIM_ARG = new URLSearchParams(location.search).get("sim"), SIM = SIM_ARG === "1" || SIM_ARG === "pool";   // ?sim=pool: a 0.22 FM-1 (128 slots)
-// ?sim=pool&fw=0.29: the simulated FM-1 says that version (the FM TONE version gate, 3y211, 3y219: 0.29 takes version 6)
+// ?sim=pool&fw=0.29: the simulated FM-1 says that version (the FM TONE version gate, 3y211, 3y219: 0.29 takes version 6);
+// ?sim=pool&ju06=0: a firmware without JU-06 (engine 17: its sounds go in as VA sounds)
+const SIM_JU06 = new URLSearchParams(location.search).get("ju06") !== "0";
 const SIM_FW = /^\d+\.\d+[\w.-]*$/.test(new URLSearchParams(location.search).get("fw") || "") ? new URLSearchParams(location.search).get("fw") : null;
 const PORT = MANAGER_PORT_RE;                  // "ChoralRoot FM-1", or the "FM-1" macOS keeps for the device (issue 32)
-const COLORS = { 12: "#E63829", 15: "#F67918", 13: "#F6B600", 14: "#2950CD", 16: "#29B27B", 2: "#29B27B", 3: "#F6F2EE", 5: "#E63829", 6: "#F67918", 7: "#F6B600", 9: "#29B27B", 11: "#9A999A" };
+const COLORS = { 12: "#E63829", 15: "#F67918", 13: "#F6B600", 14: "#2950CD", 16: "#29B27B", 17: "#C77DD8", 2: "#29B27B", 3: "#F6F2EE", 5: "#E63829", 6: "#F67918", 7: "#F6B600", 9: "#29B27B", 11: "#9A999A" };
 const colorOf = (e) => COLORS[poolOf(e)] || "#6A696A";
 const TAB0 = (new URLSearchParams(location.search).get("tab") || "").toUpperCase();   // ?tab=loops / ?tab=CZ-1: the tab to open on
 const ui = { tab: TAB0 === "LOOPS" ? "loops" : ENGINE_NAMES.indexOf(TAB0) >= 0 && MANAGER_ENGINES.includes(ENGINE_NAMES.indexOf(TAB0)) ? ENGINE_NAMES.indexOf(TAB0) : 12,
   dev: { sel: new Set(), anchor: null, primary: null }, lib: { sel: new Set(), anchor: null, primary: null }, focus: "dev",
-  swapFrom: null, libSrc: "browser", libItems: [], packs: [], fileItems: null, filePacks: [], fpacks: {}, busy: false, drag: null };
+  swapFrom: null, libSrc: "browser", libItems: [], packs: [], fileItems: null, filePacks: [], fpacks: {}, busy: false, drag: null,
+  ju06: false };                               // (ju06: the FM-1 has JU-06, engine 17: hasJu06 at the connection)
 let session = null, firmware = "", link = null, output = null, sim = null, store = new LibraryStore();
 let unitId = null;                               // the unit's ID of the FM-1 opened (3y66; null: none, or no ID)
 
@@ -421,8 +424,8 @@ function sendMidi(bytes) {
 }
 
 /* ---- the FM-1 pane (right) */
-// the engines of this FM-1 (P5 from 0.22 on: managerEngines); a tab it does not have: FM6's
-const engines = () => managerEngines(connected() ? session.objs : null);
+// the engines of this FM-1 (P5 from 0.22 on, JU-06 where the firmware has it: managerEngines); a tab it does not have: FM6's
+const engines = () => managerEngines(connected() ? session.objs : null, connected() ? ui.ju06 : true);
 function renderTabs() {
   if (ui.tab !== "loops" && !engines().includes(ui.tab)) { ui.tab = 12; clearSel("dev"); }
   const tabs = engines().map((e) => `<button role="tab" data-e="${e}" style="--tc:${colorOf(e)}" aria-selected="${ui.tab === e}">${esc(ENGINE_NAMES[e])}</button>`);
@@ -485,7 +488,8 @@ const fetchJson = async (url) => { const r = await fetch(url); if (!r.ok) throw 
 function libVisible() {
   const loops = ui.tab === "loops";
   return ui.libItems.map((it, i) => ({ it, i })).filter(({ it }) => loops ? it.type === "loop"
-    : it.type === "sound" && (!$("lib-this").checked || it.pool === ui.tab));
+    : it.type === "sound" && (!$("lib-this").checked || it.pool === ui.tab ||
+      (it.pool === JU06_ENGINE && ui.tab === 13 && connected() && !ui.ju06)));   // (JU-06 sounds: the VA's on a firmware without it)
 }
 const libSel = () => libVisible().filter(({ i }) => ui.lib.sel.has(i)).map(({ it }) => it);
 const libPrimary = () => (ui.lib.primary == null ? null : ui.libItems[ui.lib.primary] || null);
@@ -635,6 +639,7 @@ async function attach() {
   firmware = info.version; unitId = info.unitId || null;
   $("fw").textContent = firmware + (unitId ? ` \u00b7 unit ID ${unitId}` : "");
   session = new ManagerSession(request);
+  ui.ju06 = await hasJu06(request);             // (JU-06's tab, and where its sounds go: fm1manager.js mgOpts)
   setConn("on", "connected");
   await readDevice();
 }
@@ -643,10 +648,11 @@ async function startSim() {
   const ver = SIM_FW || (pool ? "0.22" : "0.15");
   // (?sim=1&prog=0: a firmware without progressions, object 24 not listed)
   const noProg = (ids) => (new URLSearchParams(location.search).get("prog") === "0" ? ids.filter((id) => id !== PROG_ID) : ids);
-  sim = pool ? makeSimFM1(simObjects(30, true), { version: `ChoralRoot ${ver}`, ids: noProg(SIM_POOL_IDS) }) : makeSimFM1(simObjects(30), { version: `ChoralRoot ${ver}`, ids: noProg(CR_BACKUP_IDS) });
+  sim = pool ? makeSimFM1(simObjects(30, true), { version: `ChoralRoot ${ver}`, ids: noProg(SIM_POOL_IDS), ju06: SIM_JU06 }) : makeSimFM1(simObjects(30), { version: `ChoralRoot ${ver}`, ids: noProg(CR_BACKUP_IDS), ju06: false });
   firmware = `ChoralRoot ${ver} (simulated)`; $("fw").textContent = firmware; $("connect").hidden = true;
   setConn("sim", "simulated FM-1"); $("needs").textContent = "Simulator: a pretend FM-1 in this page. Writes change it only until the page reloads.";
   session = new ManagerSession(sim.request);
+  ui.ju06 = await hasJu06(sim.request);
   await readDevice("Reading the simulated FM-1…");
 }
 
@@ -726,7 +732,7 @@ const downText = (res, many = true) => {
   if (res.notes && res.notes.length) console.info("On this firmware:\n" + res.notes.join("\n"));
   return managerNotesSummary(res.notes, firmware, many);
 };
-const keepOpts = () => ({ firmware, packs: ui.fpacks });
+const keepOpts = () => ({ firmware, packs: ui.fpacks, ju06: connected() ? ui.ju06 : true });
 
 // Place: the library's selection into the FM-1; one sound onto a target row (over it), several as new sounds
 async function placeItems(items, target) {
@@ -1012,7 +1018,7 @@ $("lib-file").addEventListener("change", act(async () => {
   await loadLibrary();
   const dn2 = dn.filter((it) => it.file && it.file.dnsnd && it.file.dnsnd.model === 2).length;
   const dnSay = dn.length ? ` (${dn.length} Digitone sound${dn.length > 1 ? "s" : ""}${dn2 ? `, ${dn2} of them Digitone II` : ""} as FM TONE: each row lists what is approximated; Place writes them)` : "";
-  const jnSay = jn.length ? ` (${jn.length} Juno-106 patch${jn.length > 1 ? "es" : ""} as VA: each row lists what is approximated; Place writes them)` : "";
+  const jnSay = jn.length ? ` (${jn.length} Juno-106 patch${jn.length > 1 ? "es" : ""} as JU-06 sounds, VA sounds on a firmware without JU-06: each row lists what is approximated; Place writes them)` : "";
   say(`${items.length + (pack ? pack.items.length : 0)} item(s) read${dnSay}${jnSay}${pack ? ` (pack ${pack.name}: Keep all in this browser keeps it)` : ""}${errs.length ? `; ${errs.join("; ")}` : ""}.`, errs.length ? "err" : "");
 }));
 $("connect").addEventListener("click", () => connectMidi());

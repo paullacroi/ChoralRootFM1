@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca)
 // A Juno-106 .syx as a device manager pack (docs/DEVICE-MANAGER.md "Packs", docs/SOUNDS.md "Juno-106 .syx import"):
-// every patch converted to a VA sound by web/fm1juno.js, as the manager's Add files does, written as a choralroot-pack
+// every patch converted to a JU-06 sound (engine 17, the VA's voice: placed as a VA sound on a firmware without JU-06)
+// by web/fm1juno.js, as the manager's Add files does, written as a choralroot-pack
 // and listed in web/packs/index.json (replacing an entry of the same file).
 //
 //   node tools/juno/make_juno_pack.mjs SYX FILE NAME AUTHOR LICENCE
@@ -30,12 +31,13 @@ const sounds = parsed.patches.map((_, k) => {
     engineName: s.engineName, binding: null, record: b64(s.record), patch: { kind: s.kind, data: b64(s.patch) },
     juno: { ...s.juno, notes } };
 });
-const pack = { format: "choralroot-pack", version: 1, name, author, licence, engine: 13, source: basename(src), sounds };
+const engine = sounds.length ? sounds[0].engine : 17;   // (JU-06, engine 17: soundFromJuno's)
+const pack = { format: "choralroot-pack", version: 1, name, author, licence, engine, source: basename(src), sounds };
 const dir = join(ROOT, "web", "packs");
 writeFileSync(join(dir, file), JSON.stringify(pack, null, 1).replace(/^ +/gm, "") + "\n");   // (as make_packs.py's indent=0)
 const indexPath = join(dir, "index.json"), index = JSON.parse(readFileSync(indexPath, "utf8"));
-const entry = { file, name, engine: 13, count: sounds.length, patches: sounds.length };
+const entry = { file, name, engine, count: sounds.length, patches: sounds.length };
 const at = index.packs.findIndex((p) => p.file === file);
 if (at >= 0) index.packs[at] = entry; else index.packs.push(entry);
 writeFileSync(indexPath, JSON.stringify(index, null, 1) + "\n");
-console.log(`juno pack: web/packs/${file}: ${sounds.length} VA sounds from ${basename(src)} (${sounds.filter((s) => s.juno.notes.length).length} with notes)`);
+console.log(`juno pack: web/packs/${file}: ${sounds.length} JU-06 sounds from ${basename(src)} (${sounds.filter((s) => s.juno.notes.length).length} with notes)`);

@@ -364,8 +364,9 @@ whose flash has no room left; it needs P5's 16 before it).
   `fm1_install.py has_ju06`) and write a JU-06 sound as a VA sound where it is missing. **Before going back to a
   firmware without JU-06, move the JU-06 sounds to the VA** (Keep them, delete them, then Place them again on that
   firmware: they go in as VA sounds), or they are lost to it.
-- **Cost**: one `engine_t` and a 24-byte preset entry (in the second resource region on the FM-1), a few lines;
-  measured on the device build (docs/FLASH.md).
+- **Cost** (the device build 0.46-ju06.1, 2026-12-01, GitHub Actions on the fork): XIP 572 892 B of 573 440 (+528 B
+  over 0.46's 572 364: one `engine_t`, the name, the edit list, the few lines; 548 B left), RES2 14 160 B (+24: the
+  preset entry), RAM and POOL unchanged by it (no state of its own), the boot stub the locked one.
 - Tests: `tests/cr_pool_test.c` (the picker, INIT JU-06, a sound saved on JU-06 back after a power cycle byte for byte,
   its header the VA's, in JU-06's pool and not the VA's, a switch from the VA), the engine counts of `cr_fm6_test`,
   `cr_prophet_test`, `cr_cz_test`, `tools/emu/scripts/ju06_chord.txt` (`test_cr.sh`: OPT + PRESETS -1 to JU-06, its

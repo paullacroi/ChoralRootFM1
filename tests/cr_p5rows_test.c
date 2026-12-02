@@ -81,7 +81,7 @@ int main(void)
     d = cp_deep(t);
 
     /* the served pages */
-    OK(CR_LAYC_N == 2u && L->engine == ENGI_PROPHET && L->npages == 17u && L->nscreens == 11u && !CR_LAYOUTS_FREE &&
+    OK(CR_LAYC_N == 1u + FELUCCA_JU06 && L->engine == ENGI_PROPHET && L->npages == 17u && L->nscreens == 11u && !CR_LAYOUTS_FREE &&
        !strcmp(L->design, "design/layouts/designs/p5-rows.json"),
        "two compiled classic layouts, the first P5's rows (17 pages, 11 screens, %s; the second JU-06's panel); no free "
        "layout (CR_LAYOUTS_FREE 0)", L->design);

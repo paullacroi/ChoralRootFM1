@@ -44,10 +44,10 @@ int main(void)
 #ifdef CR_LAY_NENGINES
     ok(0, "the free tables are not in a unit's header");
 #endif
-    ok(CR_LAYC_N == 2u && L->engine == P5_ENGINE && !strcmp(L->design, "design/layouts/designs/p5-rows.json"),
-       "two classic layouts, the first P5's rows");
-    ok(L->npages == 17u && CR_LAYC_NPAGES == 26u && L->page0 == 0u, "P5: 17 pages of its own (a lane each)");
-    ok(L->nscreens == 11u && CR_LAYC_NSCREENS == 16u && L->screen0 == 0u, "P5: 11 screens");
+    ok(CR_LAYC_N == 1u + FELUCCA_JU06 && L->engine == P5_ENGINE && !strcmp(L->design, "design/layouts/designs/p5-rows.json"),
+       "the classic layouts: P5's rows first (then JU-06's panel where the build has JU-06; the SMK-37 has not)");
+    ok(L->npages == 17u && CR_LAYC_NPAGES == 17u + 9u * FELUCCA_JU06 && L->page0 == 0u, "P5: 17 pages of its own (a lane each)");
+    ok(L->nscreens == 11u && CR_LAYC_NSCREENS == 11u + 5u * FELUCCA_JU06 && L->screen0 == 0u, "P5: 11 screens");
     ok(!memcmp(L->section, SECT, 8), "the sections: OSC 0, FILT 4, ENV 7, LFO 9, MOD 13");
     for (p = 0; p < L->npages; p++)
         for (c = 0; c < 4u; c++) {
@@ -99,6 +99,7 @@ int main(void)
     printf("cr_layout: P5's rows: %u screens over %u pages, %u lanes, %u bound columns\n", L->nscreens, L->npages, lanes, n);
 
     /* JU-06's panel */
+#if FELUCCA_JU06
     {
         const cr_layc_t *J = &CR_LAYC[1];
         static const uint8_t JSECT[8] = {0, 2, 4, 6, 7, 255, 255, 255};
@@ -152,6 +153,7 @@ int main(void)
            !strcmp(CR_LAYC_SCREENS[14].label[0][1], "DELAY") && !strcmp(CR_LAYC_PAGES[J->page0 + 7].col[1].names[14], "CUT"),
            "JU-06: SUB, RANGE (a number), FREQ, ATTACK .. VCA REL, DELAY where the Juno has them; MOD's DST names copied");
     }
+#endif
     printf("cr_layout: %d passed, %d failed\n", passed, failed);
     return failed != 0;
 }

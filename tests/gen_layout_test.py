@@ -104,7 +104,7 @@ with tempfile.TemporaryDirectory() as tmp:
     r = subprocess.run([sys.executable, str(ROOT / "tools/gen_layout.py"), str(out)], capture_output=True, text=True)
     text = out.read_text(encoding="latin-1") if out.exists() else ""
     ok(r.returncode == 0 and "a screen plan of 11 screens over 17 pages" in r.stdout and "a screen plan of 5 screens over 9 pages" in r.stdout and
-       "#define CR_LAYOUTS_FREE 0" in text and "static const eng_page_t CR_LAYC_PAGES[26]" in text and
+       "#define CR_LAYOUTS_FREE 0" in text and "static const eng_page_t CR_LAYC_PAGES[26]" in text and "static const eng_page_t CR_LAYC_PAGES[17]" in text and "#if (defined(FELUCCA_JU06) && FELUCCA_JU06)" in text and
        "static const eng_screen_t CR_LAYC_SCREENS[16] CR_LAYC_RES" in text and "static const uint8_t CR_LAYC_SRC[26][4][2] CR_LAYC_RES" in text and
        '"ENV 2 \\267 filter"' in text and "#define CR_LAYC_N 2u" in text,
        f"tools/gen_layout.py writes the header (P5's rows, JU-06's panel, the sources and screens in CR_LAYC_RES, no free layout) "

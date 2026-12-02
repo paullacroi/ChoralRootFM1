@@ -399,7 +399,12 @@ whose flash has no room left; it needs P5's 16 before it).
   15 992 B of 16 320 (+1 832: both layouts' sources, screens, texts and heads; 328 B left), RAM 95 360 B (+64: the
   served `eng_deep_t`). The first build, with the sources and screens alone in the region, overflowed XIP by 60 B. The
   64 sounds as factory presets would take about 4.5 KB (each about 17 values from the bank's common ones, its entry
-  and name): no region has it, so they stay the pack's.
+  and name; measured: a build with them overflowed RES2 by 6 392 B): no region has it, so they stay the pack's. **The
+  installer places them**: "Then place the 64 JU-06 sounds" (ticked) runs after an install (`web/index_pkg.html
+  placeJu06`, `fm1sounds.js installPack`): on a ChoralRoot with JU-06 (hasJu06), the pack beside the page
+  (`packs/ju-06.json`) into the free user slots in its order, a JU-06 sound of a pack sound's name updated in its slot
+  (installed again: nothing written; an older layout of the pack: updated), what does not fit left out and counted, the
+  user's other sounds untouched (the backup taken first holds them all); without JU-06, nothing.
 - Tests of the panel: `tests/cr_ju06_test.c` (the served pages, copies of the VA's descriptors; the screens; every cell
   turned; one envelope and the gate; RANGE; the chorus carried, saved and loaded; none of it on the VA),
   `tests/cr_layout_test.c` (the compiled tables), `tests/gen_layout_test.py`, `tests/cr_res2_test.c`,

@@ -1833,7 +1833,9 @@ JU-06 plays the VA's voice, but its editor is laid out as a Juno-106's panel, it
 As on the Juno there is one envelope: ATTACK .. RELEASE move the filter's envelope and the VCA's together. The VCA
 row changes the VCA's alone (set it to a gate, ATK 6, DEC 0, SUS 127, REL 16, and the envelope moves the filter only,
 the Juno's VCA GATE). RANGE moves the pulse and the sub with the saw. A JU-06 sound carries the Juno's chorus: loading
-it sets the part's Chorus send (off, I, II, I+II: 0, 39, 63, 87 %), its reverb and delay stay. More: [VA.md](VA.md)
+it sets the part's Chorus send (off, I, II, I+II: 0, 39, 63, 87 %), its reverb and delay stay. The web installer
+places the 64 JU-06 sounds of the Juno-106 bank in your free user slots right after it installs ChoralRoot (untick
+"Then place the 64 JU-06 sounds" to skip it); the device manager's JU-06 pack places them too. More: [VA.md](VA.md)
 "JU-06".
 
 ### FM6

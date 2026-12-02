@@ -741,6 +741,29 @@ export function exportSyx(objs, slot) {
 // ---- the device manager (docs/DEVICE-MANAGER.md): a sound placed with its binding, two slots swapped, a binding moved
 // the first free user slot, 0: none
 export const firstFreeSlot = (objs) => (parseSoundObjects(objs).slots.find((s) => !s.used) || { slot: 0 }).slot;
+// a pack's sounds onto the FM-1 as the installer places JU-06's after an install (docs/VA.md "JU-06"): in the pack's
+// order, each into the slot of a sound of its engine and its name already there (an update, in its place: a pack placed
+// again, or an older layout of it), else the first free slot; what finds no slot is left out; every other sound stays.
+// sounds: sound files (readSoundFile's) or their results; opts: importSound's (quadV6, ju06: without JU-06 its sounds
+// are VA sounds, and the VA's of their names are the ones updated). -> {changed, objs, placed: [{slot, name, update}],
+// same: the sounds already there as they are, left: the names left out, notes: importSound's, once each}
+export function installPack(objs, sounds, opts = {}) {
+  const before = sndMap(objs), placed = [], left = [], notes = new Set();
+  let m = sndCopy(before), same = 0;
+  for (const s0 of sounds) {
+    const s = s0 && s0.record instanceof Uint8Array ? s0 : readSoundFile(s0);
+    const eng = s.engine === JU06_ENGINE && (opts.ju06 === false || !m.pool) ? 13 : s.engine;
+    const slots = parseSoundObjects(m).slots;
+    const at = slots.find((x) => x.used && x.engine === eng && x.name === s.name) || slots.find((x) => !x.used);
+    if (!at) { left.push(s.name); continue; }
+    const r = importSound(m, at.slot, s, opts);
+    if (!r.changed.length) same++;
+    else placed.push({ slot: at.slot, name: s.name, update: at.used });
+    r.notes.forEach((n) => notes.add(n));
+    m = r.objs;
+  }
+  return { ...sndResult(before, m), placed, same, left, notes: [...notes] };
+}
 // the record bound to factory preset index f of its engine's pool (SAVE > Overwrite: note[15] 0xA6, flags[15] f + 1);
 // f < 0: an added preset (flags 0)
 export function withBinding(record, f) {

@@ -1828,11 +1828,14 @@ JU-06 plays the VA's voice, but its editor is laid out as a Juno-106's panel, it
 | FILT | `VCF`, over the filter curve: FREQ · RES · ENV · KYBD, and LFO · DRIVE |
 | ENV | `ENV`, over the envelope: ATTACK · DECAY · SUSTAIN · RELEASE, and VCA ATK · VCA DEC · VCA SUS · VCA REL |
 | LFO | `LFO`: RATE · DELAY |
-| MOD | `MOD`: two free modulation slots (Source · Dest · Amount), then EXPR |
+| MOD | `MOD`: two modulation slots (Source · Dest · Amount), the mod wheel's vibrato on every Juno sound, then EXPR |
 
 As on the Juno there is one envelope: ATTACK .. RELEASE move the filter's envelope and the VCA's together. The VCA
 row changes the VCA's alone (set it to a gate, ATK 6, DEC 0, SUS 127, REL 16, and the envelope moves the filter only,
-the Juno's VCA GATE). RANGE moves the pulse and the sub with the saw. A JU-06 sound carries the Juno's chorus: loading
+the Juno's VCA GATE). RANGE moves the pulse and the sub with the saw. The mod wheel (MIDI CC 1, or the SMK-37's) adds
+a vibrato, as a Juno's lever does: up to about a semitone either way at the top, at the LFO's RATE and DELAY, on top
+of the sound's own LFO. It is the MOD screen's two slots (MODW opens LFO 3, LFO 3 moves the pitch): turn MOD 5's Amount
+for a deeper or lighter vibrato, or route them to something else. A JU-06 sound carries the Juno's chorus: loading
 it sets the part's Chorus send (off, I, II, I+II: 0, 39, 63, 87 %), its reverb and delay stay. The web installer
 places the 64 JU-06 sounds of the Juno-106 bank in your free user slots right after it installs ChoralRoot (untick
 "Then place the 64 JU-06 sounds" to skip it), as `tools/fm1_install.py` does after an install (`--no-ju06-pack` to

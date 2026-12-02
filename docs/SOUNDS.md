@@ -670,8 +670,8 @@ the VCA's response).
 
 **The conversion** (`junoToVa`; each law in the code is named where FM-106 has it). A JU-06 sound is laid out for
 JU-06's panel on the device (`panel`, docs/VA.md "JU-06"): OSC 1 saw, 2 pulse, 3 sub, 4 noise always (a level 0 when
-off), LFO 1 the Juno's LFO always, MOD 1 / 2 / 3 the DCO, VCF and PWM routes (there at 0), the chorus the part's send
-(below); a VA sound as follows, in turn:
+off), LFO 1 the Juno's LFO always, MOD 1 / 2 / 3 the DCO, VCF and PWM routes (there at 0), MOD 4 / 5 the mod wheel,
+the chorus the part's send (below); a VA sound as follows, in turn (the wheel's two slots last):
 
 | Juno-106 | VA |
 | --- | --- |
@@ -686,13 +686,15 @@ off), LFO 1 the Juno's LFO always, MOD 1 / 2 / 3 the DCO, VCF and PWM routes (th
 | HPF | 1: flat. 0 (bass boost): played flat (a note). 2 / 3 (236 / 754 Hz): the sub and the level lowered (a note) |
 | Chorus I / II / I+II | **A JU-06 sound carries it**: the part's CHORUS send, I 50, II 80, I+II 110 (39, 63, 87 %) in the record's P_CHOR, set as the sound loads (cr_ui.c cu_sends_own; its reverb and delay left; the chorus's rate and depth are the FM-1's, FX layer > Chorus). A VA sound: the FM-1's chorus is the part's send (cr_ui.c, the 0.18 rule): a VA sound cannot carry it. A copy of the saw (or the pulse) on a free oscillator, its pitch swung by LFO 2 as FM-106's delay line moves it (I: +-6.6 ct at 0.514 Hz, II: +-10.2 ct at 0.863 Hz, square; I+II: +-20 ct at 9.75 Hz, sine), the two at 0.7 each; a note says to turn the part's CHORUS send up for the stereo chorus |
 | no oscillator, RES above 80 | The Juno's filter sings alone (FM-106 seeds it): a SIN on OSC 1 at the cutoff's frequency (+-2 octaves of C4 at most), keyed when KYBD tracks half or more, ENV 2 and LFO 1 on its pitch; the filter open |
+| the mod wheel (not in a patch: the Juno's lever; FM-106's CC 1 = its DCO LFO slider) | Every sound: LFO 3 the Juno's LFO (RATE, DELAY) at DEPTH 0, MODW -> DEP3 63 opens it, LFO3 -> PITCH 5.6 puts it on the pitch: +-103 ct at the wheel's top (FM-106's DCO LFO at 127: 104), added to the patch's DCO LFO; the wheel down, the patch's own sound. JU-06: MOD 4 and MOD 5, LFO 3 following the panel's RATE and DELAY (docs/VA.md "JU-06") |
 | the name | 12 characters: a longer name loses the vowels of its longest words first ("Palmer String" -> "Palmer Strng"); the sound file keeps the full name and the patch (`juno`: name, program, sliders, sw1, sw2, notes) |
 | resonance and level | The ladder's passband thins as RES rises, the SVF's does not: the levels are lowered by the fourth root of the SVF's Q (up to 4.3 dB) |
 
 The record is the JU-06 template's (`SOUND_TEMPLATES.ju06`, engine 17; `.va` for a VA sound: both from
 `tests/sound_templates.c` as the others, `--check` pins them in both clients), with the name and the macros P_E0..P_E7 (CUT RES FENV DRIVE MIX DTN ATK REL) of the patch, the
-binding mark with flags 0 (an added preset). No velocity (VEL 0), no DRIVE, MIX 64, DTN 0. The blob is version 4, or 5
-with a fine amount: placed on a ChoralRoot before 0.22-beta5 the manager converts it down as for any VA sound.
+binding mark with flags 0 (an added preset). No velocity (VEL 0), no DRIVE, MIX 64, DTN 0. The blob is version 5 (a
+fine amount: the wheel's, so every sound since 2026-12-02): placed on a ChoralRoot before 0.22-beta5 the manager
+converts it down as for any VA sound.
 
 **Measured** (2026-12-01, the JU-06 bank). `node web/test_juno.mjs` (in `tests/run_all.sh` as `web_juno`, after
 `cr_tests`): the frames, the switches, each mapping, the sound and its record, the library items, the pack up to date

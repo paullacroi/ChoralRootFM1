@@ -349,8 +349,9 @@ whose flash has no room left; it needs P5's 16 before it).
   state (`va_patch[]` etc.) is the same, so no RAM.
 - **Its one preset, INIT JU-06**, is its pool's INIT (`cr_bank.c pool_f0` 1, as the CZ-1's INIT TONE and P5's INIT P5):
   a Juno-106's starting panel (`fm1juno.js JUNO_INIT`: the saw at 8', VCF FREQ 127, VCA 64, ENV 0 / 0 / 127 / 30, no
-  modulation) as the converter makes it (`JUP_INIT`; `web/test_juno.mjs` compares `sound_templates --ju06-init` with
-  the JS). JU-06's macros' defaults are that preset's (CUT 120, ATK 20, REL 88), so its INIT loads it
+  modulation) as the converter makes it for the panel (`JUP_INIT`, 2026-12-02: the pulse, the sub and the noise on
+  OSC 2 3 4 at LEVEL 0, LFO 1 the Juno's LFO, MOD 1 2 3 its routes at 0, MOD 4 5 the mod wheel's vibrato, so every
+  slider of the panel works from INIT; `web/test_juno.mjs` compares `sound_templates --ju06-init` with the JS). JU-06's macros' defaults are that preset's (CUT 120, ATK 20, REL 88), so its INIT loads it
   (`va_track_loaded` takes a preset's patch when the macros are the preset's). An engine with no preset is not in the
   picker (`cu_engine_melodic`): JU-06 needs this one.
 - **No other factory preset: the flash has no room** for the 64 Future Classic sounds (about 9 KB as presets: 0.46 left
@@ -375,29 +376,44 @@ whose flash has no room left; it needs P5's 16 before it).
   | FILT (SEL) | `VCF`, the filter's curve | FREQ RES ENV KYBD: CUT RES FENV, FILTER+ KTRK | LFO (MOD 2 AMT, LFO 1 to CUT), DRIVE |
   | ENV (ENV) | `ENV`, the envelope | ATTACK DECAY SUSTAIN RELEASE: ENV 2 | VCA ATK .. VCA REL: ENV 1 |
   | LFO (LFO) | `LFO` | RATE, DELAY (LFO 1 FADE) | - |
-  | MOD (SEQ) | `MOD`, then EXPR | MOD 4: SRC DST AMT | MOD 5 |
+  | MOD (SEQ) | `MOD`, then EXPR | MOD 4: SRC DST AMT (the mod wheel: MODW to DEP3) | MOD 5 (the mod wheel: LFO3 to PITCH) |
 
   FX and MIX are every engine's. The Juno's behaviour, in `eng_va.c va_ju06_with` (JU-06 only, on every write of the
   value: the editor, MIDI CC): **one envelope**, ENV 2's A D S R set ENV 1's too (and the macros ATK / REL), unless
   ENV 1 is the VCA's gate (ATK 6, DEC 0, SUS 127, REL 16, the converter's VCA GATE), the VCA row setting ENV 1 alone;
   **RANGE** (OSC 1's COARSE; OPT snaps octaves: 16' 8' 4') moves the other pitched oscillators as far (the pulse, the
-  sub; not the noise; each clamped to +-24). **The chorus**: a JU-06 sound carries the Juno's (off, I, II, I+II) as the
+  sub; not the noise; each clamped to +-24); **LFO 1's RATE and DELAY** (FADE) set LFO 3's, the mod wheel's vibrato
+  (below). **The chorus**: a JU-06 sound carries the Juno's (off, I, II, I+II) as the
   part's CHORUS send, 0 / 50 / 80 / 110 in its record's P_CHOR, set as it loads, its reverb and delay left (`cr_ui.c
   cu_sends_own`, as an FM TONE sound with SENDS carries its three); saved, the part's amount (FX off too). The panel
   binds fixed places, so the converter lays a JU-06 sound out for it (`web/fm1juno.js junoToVa` with `panel`: OSC 1 saw,
   2 pulse, 3 sub, 4 noise always, a level 0 when off; LFO 1 the Juno's LFO; MOD 1 / 2 / 3 its three LFO routes, there at
-  0; no chorus copy on an oscillator); a VA sound keeps the VA's layout (the copy). Not on the panel (the patch keeps
+  0; MOD 4 / 5 the mod wheel; no chorus copy on an oscillator); a VA sound keeps the VA's layout (the copy). Not on the panel (the patch keeps
   them, the VA's pages do not show on JU-06): the waves and modes, ENV 3 / 4, LFO 2..4, MOD 6..8, the spread, HOLD,
   VEL. **Its tables live in the second resource region** with P5's rows (`cr_layout.h CR_LAYC_RES`, `.res2.lay`: the
   sources, the screens, the value names; the copied pages and the strings stay in the image): refused, no layout is
   served, P5 shows its own pages and JU-06 the VA's (`tests/cr_res2_test.c`).
+- **The mod wheel** (2026-12-02; MIDI CC 1, the SMK-37's wheel too: the part's `t->mw`, the matrix's MODW): a Juno's
+  lever brings more of the LFO onto the pitch, FM-106 takes CC 1 as its DCO LFO slider (`fm106.c CC_ENTRIES`). A
+  Juno-106 patch holds neither (16 sliders and 2 switch bytes: the lever and the bender are the panel's), so the
+  converter gives every sound the same vibrato on the wheel (`web/fm1juno.js` `wheel`): LFO 3 is the Juno's LFO again
+  (its RATE and DELAY, a triangle) at DEPTH 0; **MOD 4: MODW -> DEP3 63** opens it with the wheel (DEPTH 0 .. 125) and
+  **MOD 5: LFO3 -> PITCH 5.6** puts it on the pitch: +-103 ct with the wheel at its top (FM-106's DCO LFO at 127: +-104),
+  on top of the patch's own DCO LFO (MOD 1), where FM-106's CC 1 replaces its slider. The wheel down, the sound is the
+  patch's bit for bit (`tests/cr_va_test.c`). On JU-06 the panel's RATE and DELAY move LFO 3 with LFO 1
+  (`va_ju06_with`); MOD 4 and MOD 5 are on the panel's MOD screen, to set the depth or to route something else; the
+  three sounds of the bank whose filter sings alone have their pitch routes after them (MOD 6, 7: off the panel). A VA
+  sound has the same two slots after its own (a note if none are left).
 - **Cost** (the device build 0.46-ju06.1, 2026-12-01, GitHub Actions on the fork): XIP 572 892 B of 573 440 (+528 B
   over 0.46's 572 364: one `engine_t`, the name, the edit list, the few lines; 548 B left), RES2 14 160 B (+24: the
   preset entry), RAM and POOL unchanged by it (no state of its own), the boot stub the locked one. **With the panel**
   (the device build 0.46-ju06.2, 2026-12-02, GitHub Actions run 46851403075 on the fork): XIP 573 212 B of 573 440 (+320
   over 0.46-ju06.1: the panel's copied pages, `va_ju06_with`, `cu_sends_own`; 228 B left; one core 569 484), RES2
   15 992 B of 16 320 (+1 832: both layouts' sources, screens, texts and heads; 328 B left), RAM 95 360 B (+64: the
-  served `eng_deep_t`). The first build, with the sources and screens alone in the region, overflowed XIP by 60 B. The
+  served `eng_deep_t`). **With the mod wheel** (the device build 0.46-ju06.3, 2026-12-02, GitHub Actions run
+  46931426890 on the fork): XIP 573 260 B (+48 over 0.46-ju06.2: LFO 3 in `va_ju06_with`, INIT JU-06's longer edit
+  list; 180 B left; one core 569 516), RES2, RAM and POOL unchanged. The first build, with the sources and screens alone
+  in the region, overflowed XIP by 60 B. The
   64 sounds as factory presets would take about 4.5 KB (each about 17 values from the bank's common ones, its entry
   and name; measured: a build with them overflowed RES2 by 6 392 B): no region has it, so they stay the pack's. **The
   installer places them**: "Then place the 64 JU-06 sounds" (ticked) runs after an install (`web/index_pkg.html
@@ -409,10 +425,12 @@ whose flash has no room left; it needs P5's 16 before it).
   FILE` places another pack; never fails the install: what goes wrong is printed), tested in `tests/install_test.py`
   (`ju06_pack`).
 - Tests of the panel: `tests/cr_ju06_test.c` (the served pages, copies of the VA's descriptors; the screens; every cell
-  turned; one envelope and the gate; RANGE; the chorus carried, saved and loaded; none of it on the VA),
+  turned; one envelope and the gate; RANGE; INIT JU-06's wheel slots and LFO 3 following the panel's RATE and DELAY;
+  the chorus carried, saved and loaded; none of it on the VA), `tests/cr_va_test.c` (MODW -> DEP3: the wheel down the
+  sound unchanged bit for bit, up a vibrato),
   `tests/cr_layout_test.c` (the compiled tables), `tests/gen_layout_test.py`, `tests/cr_res2_test.c`,
   `tools/emu/scripts/ju06_panel.txt` (`test_cr.sh`: the screens, KNOB 1 on FREQ and ATTACK, a chord through the edit),
-  `web/test_juno.mjs` (the converter's panel layout, the chorus send).
+  `web/test_juno.mjs` (the converter's panel layout, the chorus send, the mod wheel's slots).
 - Tests: `tests/cr_pool_test.c` (the picker, INIT JU-06, a sound saved on JU-06 back after a power cycle byte for byte,
   its header the VA's, in JU-06's pool and not the VA's, a switch from the VA), the engine counts of `cr_fm6_test`,
   `cr_prophet_test`, `cr_cz_test`, `tools/emu/scripts/ju06_chord.txt` (`test_cr.sh`: OPT + PRESETS -1 to JU-06, its

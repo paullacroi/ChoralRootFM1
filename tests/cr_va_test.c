@@ -820,12 +820,15 @@ static void t_modes(void)
     }
 }
 
-/* one voice of patch p (note 48, velocity 100) for nt ticks into out (and side): the render2 results ORed */
+/* one voice of patch p (note 48, velocity 100, the mod wheel at drv_mw) for nt ticks into out (and side): the render2
+ * results ORed */
+static uint8_t drv_mw;
 static int one_voice(const int8_t *p, uint32_t vi, uint32_t mode, uint32_t nt, int32_t *out, int32_t *side)
 {
     track_t *t = &trk[0];
     uint32_t n, r = 0;
     drv_reset(t);
+    t->mw = drv_mw;
     memcpy(va_patch[0], p, VA_NP);
     va_macros_out(t);
     t->p[P_VOICE] = (int16_t)mode;
@@ -1162,6 +1165,35 @@ static void t_dst2(void)
         d = rms(o2, NT * CTL) + rms(s2, NT * CTL);
         CHECK(d > 0.01 * rms(o1, NT * CTL), "VEL -> %s: the sound unchanged (%.1f)", NN[k], d);
         CHECK(rms(o1, NT * CTL) > 100, "VEL -> %s: silent", NN[k]);
+    }
+    /* the mod wheel (MODW, MIDI CC 1) opening LFO 3 at depth 0 onto the pitch: JU-06's vibrato (web/fm1juno.js, MOD 4
+     * MODW -> DEP3 63, MOD 5 LFO3 -> PITCH 5.6): the wheel down, the sound of the patch without the two slots, bit for
+     * bit; up, a vibrato */
+    {
+        int8_t q[VA_NP];
+        va_init_patch(p);
+        p[VA_OSC(0, VO_LEVEL)] = 100;
+        p[VA_LFO(2, VL_RATE)] = 110;
+        p[VA_LFO(2, VL_DEPTH)] = 0;
+        memcpy(q, p, VA_NP);
+        p[VA_MOD(3, VM_SRC)] = VS_MODW;
+        p[VA_MOD(3, VM_DST)] = VD_DEP1 + 2;
+        p[VA_MOD(3, VM_AMT)] = 63;
+        p[VA_MOD(4, VM_SRC)] = VS_LFO1 + 2;
+        p[VA_MOD(4, VM_DST)] = VD_PITCH;
+        p[VA_MOD(4, VM_AMT)] = 56;
+        p[VA_MFINE0] = 1 << 4;
+        drv_mw = 0;
+        one_voice(q, 0, V_POLY, NT, o1, s1);
+        one_voice(p, 0, V_POLY, NT, o2, s2);
+        CHECK(!memcmp(o1, o2, sizeof o1) && !memcmp(s1, s2, sizeof s1), "MODW -> DEP3, the wheel down: the sound changed");
+        drv_mw = 127;
+        one_voice(p, 0, V_POLY, NT, o2, s2);
+        drv_mw = 0;
+        for (i = 0; i < NT * CTL; i++)
+            o2[i] -= o1[i];
+        CHECK(rms(o2, NT * CTL) > 0.05 * rms(o1, NT * CTL) && rms(o1, NT * CTL) > 100,
+              "MODW -> DEP3, the wheel up: no vibrato (%.1f of %.1f)", rms(o2, NT * CTL), rms(o1, NT * CTL));
     }
     /* their extremes: no overflow, voices end */
     {

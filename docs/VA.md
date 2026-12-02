@@ -410,7 +410,10 @@ whose flash has no room left; it needs P5's 16 before it).
   (the device build 0.46-ju06.2, 2026-12-02, GitHub Actions run 46851403075 on the fork): XIP 573 212 B of 573 440 (+320
   over 0.46-ju06.1: the panel's copied pages, `va_ju06_with`, `cu_sends_own`; 228 B left; one core 569 484), RES2
   15 992 B of 16 320 (+1 832: both layouts' sources, screens, texts and heads; 328 B left), RAM 95 360 B (+64: the
-  served `eng_deep_t`). The first build, with the sources and screens alone in the region, overflowed XIP by 60 B. The
+  served `eng_deep_t`). **With the mod wheel** (the device build 0.46-ju06.3, 2026-12-02, GitHub Actions run
+  46931426890 on the fork): XIP 573 260 B (+48 over 0.46-ju06.2: LFO 3 in `va_ju06_with`, INIT JU-06's longer edit
+  list; 180 B left; one core 569 516), RES2, RAM and POOL unchanged. The first build, with the sources and screens alone
+  in the region, overflowed XIP by 60 B. The
   64 sounds as factory presets would take about 4.5 KB (each about 17 values from the bank's common ones, its entry
   and name; measured: a build with them overflowed RES2 by 6 392 B): no region has it, so they stay the pack's. **The
   installer places them**: "Then place the 64 JU-06 sounds" (ticked) runs after an install (`web/index_pkg.html

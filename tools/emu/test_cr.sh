@@ -2564,6 +2564,16 @@ has 'part 0: JU-06 / INIT JU-06' "$OUT/ju06_chord.log" && ok "OPT + PRESETS -1: 
 # saw with the filter open: the click docs/VA.md "Clicks" counts as an attack from silence; the chord change is checked)
 wc=$(python3 tools/emu/wavclicks.py "$OUT/ju06_chord.wav" --from 1.3 | tail -1)
 echo "$wc" | grep -q ': 0 jumps > 0.5 FS, 0 silent holes mid-sound, 0 clicks' && ok "ju06_chord: $wc" || bad "ju06_chord: $wc"
+# JU-06's panel (docs/VA.md "JU-06", design/layouts/designs/ju06-panel.json): EDIT on JU-06 opens the Juno-106's screens
+# DCO, VCF, ENV, LFO, MOD (shots build/emu/test/ju06_panel_*.png); VCF's FREQ and ENV's ATTACK turned (ENV 2, which
+# sets ENV 1 too: tests/cr_ju06_test.c); a chord through the edit, its tail, silence
+rm -f "$OUT"/ju06_panel*
+run ju06_panel
+has 'deep: part 0 page 8 FILTER col 0 CUT 120 -> ' "$OUT/ju06_panel.log" && has 'deep: part 0 page 12 ENV 2 col 0 ATK 20 -> ' "$OUT/ju06_panel.log" &&
+    has 'edit: group MOD screen 1 lane 1 part 0' "$OUT/ju06_panel.log" && ok "ju06_panel: KNOB 1 is VCF's FREQ (the cutoff) and ENV's ATTACK (ENV 2), MOD reached" ||
+    bad "ju06_panel: the panel's cells are not where the design puts them"
+[ "$(grep -c '^expect .*: ok' "$OUT/ju06_panel.log")" = 3 ] && ok "ju06_panel: a chord through the edit, its tail, then silence" ||
+    bad "ju06_panel: $(grep -c '^expect .*: ok' "$OUT/ju06_panel.log") of 3 expectations"
 
 echo "all-synth: the sounds that were sample-based (PIANO, CLOUD PAD, SHIMMER) are synth sounds and play"
 run cr_allsynth

@@ -1,0 +1,194 @@
+{
+  "format": "choralroot-layout",
+  "version": 2,
+  "kind": "design",
+  "name": "juno-panel",
+  "engine": {"index": 17, "name": "JU-06"},
+  "params_hash": "11d4c2bfe2a76f05",
+  "header": {"kind": "title-line"},
+  "style": "p5",
+  "groups": [
+    {
+      "group": 0,
+      "name": "OSC",
+      "screens": [
+        {
+          "type": "classic",
+          "kind": "edit8",
+          "band": "none",
+          "title": "DCO",
+          "lanes": [
+            {
+              "title": "DCO",
+              "cells": [
+                {"param": "OSC 1:LEVEL", "style": "bar", "label": "SAW"},
+                {"param": "OSC 2:LEVEL", "style": "bar", "label": "PULSE"},
+                {"param": "OSC 3:LEVEL", "style": "bar", "label": "SUB"},
+                {"param": "OSC 4:LEVEL", "style": "bar", "label": "NOISE"}
+              ]
+            },
+            {
+              "title": "DCO",
+              "cells": [
+                {"param": "MOD 1:AMT", "style": "bar", "label": "LFO"},
+                {"param": "OSC 2+:SHAPE", "style": "bar", "label": "PWM"},
+                {"param": "MOD 3:AMT", "style": "bar", "label": "PWM LFO"},
+                {"param": "OSC 1:COARSE", "style": "num", "label": "RANGE"}
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": 1,
+      "name": "FILT",
+      "screens": [
+        {
+          "type": "classic",
+          "kind": "edit8",
+          "band": "filter",
+          "title": "VCF",
+          "lanes": [
+            {
+              "title": "VCF",
+              "cells": [
+                {"param": "FILTER:CUT", "style": "bar", "label": "FREQ"},
+                {"param": "FILTER:RES", "style": "bar", "label": "RES"},
+                {"param": "FILTER:FENV", "style": "bar", "label": "ENV"},
+                {"param": "FILTER+:KTRK", "style": "bar", "label": "KYBD"}
+              ]
+            },
+            {
+              "title": "VCF",
+              "cells": [
+                {"param": "MOD 2:AMT", "style": "bar", "label": "LFO"},
+                {"param": "FILTER+:DRIVE", "style": "bar", "label": "DRIVE"},
+                null,
+                null
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": 2,
+      "name": "ENV",
+      "screens": [
+        {
+          "type": "classic",
+          "kind": "edit8",
+          "band": "env",
+          "title": "ENV",
+          "lanes": [
+            {
+              "title": "ENV",
+              "cells": [
+                {"param": "ENV 2:ATK", "style": "bar", "label": "ATTACK"},
+                {"param": "ENV 2:DEC", "style": "bar", "label": "DECAY"},
+                {"param": "ENV 2:SUS", "style": "bar", "label": "SUSTAIN"},
+                {"param": "ENV 2:REL", "style": "bar", "label": "RELEASE"}
+              ]
+            },
+            {
+              "title": "VCA",
+              "cells": [
+                {"param": "ENV 1:ATK", "style": "bar", "label": "VCA ATK"},
+                {"param": "ENV 1:DEC", "style": "bar", "label": "VCA DEC"},
+                {"param": "ENV 1:SUS", "style": "bar", "label": "VCA SUS"},
+                {"param": "ENV 1:REL", "style": "bar", "label": "VCA REL"}
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": 3,
+      "name": "LFO",
+      "screens": [
+        {
+          "type": "classic",
+          "kind": "edit8",
+          "band": "none",
+          "title": "LFO",
+          "lanes": [
+            {
+              "title": "LFO",
+              "cells": [
+                {"param": "LFO 1:RATE", "style": "bar", "label": "RATE"},
+                {"param": "LFO 1:FADE", "style": "bar", "label": "DELAY"},
+                null,
+                null
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": 4,
+      "name": "MOD",
+      "screens": [
+        {
+          "type": "classic",
+          "kind": "edit8",
+          "band": "none",
+          "title": "MOD",
+          "lanes": [
+            {
+              "title": "MOD 4",
+              "cells": [
+                {"param": "MOD 4:SRC", "style": "text", "label": "SRC"},
+                {"param": "MOD 4:DST", "style": "text", "label": "DST"},
+                {"param": "MOD 4:AMT", "style": "num", "label": "AMT"},
+                null
+              ]
+            },
+            {
+              "title": "MOD 5",
+              "cells": [
+                {"param": "MOD 5:SRC", "style": "text", "label": "SRC"},
+                {"param": "MOD 5:DST", "style": "text", "label": "DST"},
+                {"param": "MOD 5:AMT", "style": "num", "label": "AMT"},
+                null
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "group": 5,
+      "name": "FX",
+      "screens": [
+        {
+          "type": "classic",
+          "kind": "edit8",
+          "band": "none",
+          "title": "FX",
+          "lanes": [
+            {"title": "FX", "cells": [{"param": "part:33"}, {"param": "part:34"}, {"param": "part:35"}, {"param": "part:36"}]}
+          ]
+        }
+      ]
+    },
+    {
+      "group": 6,
+      "name": "MIX",
+      "screens": [
+        {
+          "type": "classic",
+          "kind": "edit8",
+          "band": "none",
+          "title": "MIX",
+          "lanes": [
+            {"title": "MIX", "cells": [{"param": "part:0"}, {"param": "part:39"}, {"param": "part:37"}, {"param": "part:38"}]},
+            {"title": "MIX", "cells": [{"param": "part:28"}, {"param": "part:44"}, {"param": "part:42"}, {"param": "part:41"}]}
+          ]
+        }
+      ]
+    }
+  ]
+}

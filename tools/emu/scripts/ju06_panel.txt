@@ -1,0 +1,48 @@
+# JU-06's panel (docs/VA.md "JU-06": design/layouts/designs/ju06-panel.json): OPT + PRESETS -1 -> JU-06, INIT JU-06;
+# EDIT opens the editor on the Juno-106's panel: DCO (FX), VCF (SEL), ENV (ENV), LFO (LFO), MOD (SEQ), a shot of each;
+# ENV's ATTACK turned (ENV 2 and ENV 1 together), VCF's FREQ down, a chord played through the edit: the sound, its
+# tail, silent 9 s after the release
+wait 300
+btn GLO down
+wait 100
+knob PRESETS -1
+wait 100
+btn GLO up
+wait 600
+btn EDIT
+wait 300
+shot build/emu/test/ju06_panel_dco.png
+knob SELECT +1
+wait 200
+shot build/emu/test/ju06_panel_dco2.png
+btn SEL
+wait 300
+knob KNOB1 -12
+wait 200
+shot build/emu/test/ju06_panel_vcf.png
+btn ENV
+wait 300
+knob KNOB1 +6
+wait 200
+shot build/emu/test/ju06_panel_env.png
+dump
+btn LFO
+wait 300
+shot build/emu/test/ju06_panel_lfo.png
+btn SEQ
+wait 300
+shot build/emu/test/ju06_panel_mod.png
+key F3 down
+key 2 down
+wait 40
+btn D4 down
+wait 1500
+expect sound
+btn D4 up
+key F3 up
+key 2 up
+wait 6000
+expect sound
+wait 3000
+expect silence
+quit

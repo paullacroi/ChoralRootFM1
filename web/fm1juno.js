@@ -182,6 +182,8 @@ const JN_W_SAW = 0.6, JN_W_PULSE = 0.5, JN_W_SUB = 0.75, JN_W_NOISE = 0.65 / 0.5
 const JN_PW_MAX = 105, JN_PW_SHAPE = (18407003 / 2 ** 32) / (258 * 0xE666 / 2 ** 32);
 // the chorus (fm106_chorus.h): its wet path's delay swings as a triangle (I+II: smoothed to a sine-like curve), so a
 // copy of the sound drifts by 4 x depth x rate (I+II: 1.5 times that, peak) either way: in cents, and its rate
+// .. on a JU-06 sound: the part's CHORUS send (0 .. 127; the FM-1's chorus has one rate and depth, its FX layer's)
+const JN_CHORUS_SEND = { off: 0, I: 50, II: 80, "I+II": 110 };
 const JN_CHORUS = {
   I: { hz: 0.514, cents: 1200 * Math.log2(1 + 4 * 1.845e-3 * 0.514), wave: 3 },      // SQR: the triangle's slope
   II: { hz: 0.863, cents: 1200 * Math.log2(1 + 4 * 1.705e-3 * 0.863), wave: 3 },
@@ -234,8 +236,13 @@ const jvPitchAmt = (cents) => cents / JV_PITCH_CT;
 const jnSecs = (ms) => (ms >= 10000 ? `${Math.round(ms / 1000)} s` : `${(ms / 1000).toFixed(1)} s`);
 
 // a Juno-106 patch (parseJunoSyx's) -> {blob: the VA patch (110 bytes), values, macros: P_E0..P_E7 (CUT RES FENV DRIVE
-// MIX DTN ATK REL), notes: what is approximated or left out, one line each}
-export function junoToVa(patch) {
+// MIX DTN ATK REL), chorus: the CHORUS send a JU-06 sound carries (0 .. 127; panel only), notes: what is approximated or
+// left out, one line each}. panel: a JU-06 sound, laid out for JU-06's panel on the device (design/layouts/designs/
+// ju06-panel.json): OSC 1 saw, 2 pulse, 3 sub, 4 noise always (a level 0 when off, so the panel's sliders bring them
+// in), LFO 1 the Juno's LFO always, MOD 1 / 2 / 3 its DCO, VCF and PWM routes always (AMT 0 when off), the chorus the
+// part's CHORUS send (the sound carries it, cr_ui.c cu_sends_load). Else (a VA sound): the oscillators and slots in
+// turn, the chorus a drifting copy of the main wave on a free oscillator
+export function junoToVa(patch, { panel = false } = {}) {
   const j = junoDecode(patch), p = jvInit(), notes = [];
   for (let k = 0; k < 4; k++) p[JV_O(k, 1)] = 0;
   const coarse = [-12, 0, 12][j.range];
@@ -243,29 +250,41 @@ export function junoToVa(patch) {
   const sing = pure && j.res > 80;                         // (fm106_engine.h seeds such a voice's filter)
   // the LFO (one, triangle; FM-106's rate 0 holds still, a Juno-106's slider at 0 is its slowest: about 0.1 Hz)
   const lfoHz = j.lfoRate ? JN_LFO_HZ(j.lfoRate) : JN_LFO_SLOWEST;
-  // the matrix, in its slot order; |amt| < 6 in tenths (version 5's fine amounts), else whole
-  let slot = 0;
-  const mod = (src, dst, amt, what) => {
+  // the matrix: slot k gets src -> dst by amt; |amt| < 6 in tenths (version 5's fine amounts), else whole
+  const put = (k, src, dst, amt, what) => {
     let a = amt;
     if (Math.abs(a) > 63.5) { notes.push(`${what}: deeper than the VA's matrix reaches, ${a > 0 ? 63 : -64} instead of ${Math.round(a)}`); a = jnClamp(a, -64, 63); }
     const tenths = Math.round(a * 10);
-    if (!tenths) return;
-    if (slot >= 8) { notes.push(`${what}: no matrix slot left, left out`); return; }
-    p[JV_M(slot, 0)] = src; p[JV_M(slot, 1)] = dst;
+    p[JV_M(k, 0)] = src; p[JV_M(k, 1)] = dst;
     if (Math.abs(tenths) < 60) {
-      p[JV_M(slot, 2)] = tenths;
-      if (slot < 7) p[JV_MFINE0] |= 1 << slot; else p[JV_MFINE1] = 1;
-    } else p[JV_M(slot, 2)] = jnClamp(Math.round(a), -64, 63);
-    slot++;
+      p[JV_M(k, 2)] = tenths;
+      if (tenths) { if (k < 7) p[JV_MFINE0] |= 1 << k; else p[JV_MFINE1] = 1; }
+    } else p[JV_M(k, 2)] = jnClamp(Math.round(a), -64, 63);
   };
-  let lfoUsed = false;
-  const useLfo = () => {
-    if (lfoUsed) return;
-    lfoUsed = true;
+  // .. in slot order (the panel's: after its three routes); nothing for an amount of 0
+  let slot = panel ? 3 : 0;
+  const mod = (src, dst, amt, what) => {
+    if (!Math.round(amt * 10)) return;
+    if (slot >= 8) { notes.push(`${what}: no matrix slot left, left out`); return; }
+    put(slot++, src, dst, amt, what);
+  };
+  // the Juno's LFO routes: the panel's MOD 1 (DCO LFO, to PITCH), MOD 2 (VCF LFO, to CUT), MOD 3 (PWM LFO, to SHP2),
+  // there even at 0; a VA sound's in turn
+  const JN_ROUTE = [JD_PITCH, JD_CUT, JD_SHP(1)];
+  if (panel) JN_ROUTE.forEach((d, k) => put(k, JS_LFO1, d, 0, ""));
+  const route = (k, amt, what) => (panel ? put(k, JS_LFO1, JN_ROUTE[k], amt, what) : mod(JS_LFO1, JN_ROUTE[k], amt, what));
+  const setLfo = () => {
     p[JV_L(0, 0)] = jvLfoOf(lfoHz); p[JV_L(0, 1)] = JL_TRI; p[JV_L(0, 2)] = 127;
     // DELAY: FM-106 waits delay x 520 samples, then fades the LFO in over 250 ms; the VA's FADE is one linear fade
     // from the note: its time is set so both are half-way at the same moment
     p[JV_L(0, 3)] = j.lfoDelay ? jvTimeOf(2 * (j.lfoDelay * 520 / JN_FS * 1000) + 250) : 0;
+  };
+  if (panel) setLfo();                                     // (the panel's LFO: the Juno's RATE and DELAY, used or not)
+  let lfoUsed = false;
+  const useLfo = () => {
+    if (lfoUsed) return;
+    lfoUsed = true;
+    setLfo();
     if (!j.lfoRate) notes.push("LFO RATE 0: FM-106 holds its LFO still there; played at a Juno-106's slowest, about 0.1 Hz");
   };
 
@@ -280,14 +299,23 @@ export function junoToVa(patch) {
   if (j.pulse) src.push({ k: 1, w: JN_W_PULSE, wave: JW_SQR, shape: j.pwmManual ? pwmShape : pwmShape / 2, co: coarse, pwm: !j.pwmManual && j.pwm > 0 });
   if (j.sub) src.push({ k: 2, w: JN_W_SUB * JN_SUB[j.sub] / 32767 * subHp, wave: JW_SQR, shape: 0, co: coarse - 12 });
   if (j.noise) src.push({ k: 3, w: JN_W_NOISE * JN_NOISE[j.noise] / 32767, noise: true });
-  const free = [3, 2, 1, 0].filter((k) => !src.some((s) => s.k === k));
+  if (panel) {                                             // (the panel's four sliders: each oscillator its Juno source)
+    p[JV_O(0, 0)] = JW_SAW; p[JV_O(0, 2)] = coarse;
+    p[JV_O(1, 0)] = JW_SQR; p[JV_O(1, 2)] = coarse; p[JV_O(1, 4)] = Math.round(j.pwmManual ? pwmShape : pwmShape / 2);
+    p[JV_O(2, 0)] = JW_SQR; p[JV_O(2, 2)] = coarse - 12;
+    p[JV_OMODE + 3] = JM_NOISE; p[JV_O(3, 0)] = 0; p[JV_O(3, 5)] = 0;
+    route(2, !j.pwmManual && j.pwm > 0 ? pwmShape / 4 : 0, "PWM");
+  }
+  const free = panel ? [] : [3, 2, 1, 0].filter((k) => !src.some((s) => s.k === k));
   // the chorus: the FM-1's chorus is the part's send, not the sound's (cr_ui.c, the 0.18 rule), so a VA sound cannot
   // carry it; its sound is a copy of the signal through a swinging delay, which is the signal a little detuned, the
   // detune swinging: a copy of the main wave on a free oscillator, its pitch swung by LFO 2 as fm106_chorus.h's delay
   // would move it
   const main = src.find((s) => s.k === 0) || src.find((s) => s.k === 1);
   let copy = null;
-  if (j.chorus !== "off") {
+  const chorus = panel ? JN_CHORUS_SEND[j.chorus] : 0;
+  if (panel && chorus) notes.push(`Chorus ${j.chorus}: the part's CHORUS send at ${Math.round(chorus * 100 / 127)} % as the sound loads (a JU-06 sound carries it; the chorus's rate and depth are the FM-1's, FX layer > Chorus)`);
+  else if (j.chorus !== "off") {
     const c = JN_CHORUS[j.chorus];
     if (main && free.length) {
       copy = { ...main, k: free.shift() };
@@ -309,7 +337,7 @@ export function junoToVa(patch) {
     p[JV_O(s.k, 1)] = lvl;
     if (s.noise) { p[JV_OMODE + s.k] = JM_NOISE; p[JV_O(s.k, 0)] = 0; p[JV_O(s.k, 5)] = 0; continue; }   // WHITE, no key tracking
     p[JV_O(s.k, 0)] = s.wave; p[JV_O(s.k, 2)] = s.co; p[JV_O(s.k, 4)] = Math.round(s.shape);
-    if (s.pwm) { useLfo(); mod(JS_LFO1, JD_SHP(s.k), pwmShape / 4, "PWM"); }
+    if (s.pwm) { useLfo(); if (!panel) mod(JS_LFO1, JD_SHP(s.k), pwmShape / 4, "PWM"); }   // (a copy's too)
   }
   if (copy) {
     const c = JN_CHORUS[j.chorus];
@@ -367,10 +395,10 @@ export function junoToVa(patch) {
     // decay and release shorter (log2 1/f), the attack longer (2 f), f the share of the Juno's span there
     const bU = jvCutOf(junoCutoffHz(j.cutoff)) + off, tU = jvCutOf(junoCutoffHz(envTop)) + off, top = cutAt(envTop);
     if (j.env && !j.envNeg && bU < p[JV_CUT] - 0.5 && top > p[JV_CUT] + 1) floorF = (p[JV_CUT] + (top - p[JV_CUT]) / 2 - bU) / (tU - bU);
-    if (j.vcfLfo) { useLfo(); mod(JS_LFO1, JD_CUT, (cutAt(j.cutoff + lfoReach) - cutAt(j.cutoff - lfoReach)) / 2, "VCF LFO"); }
+    if (j.vcfLfo) { useLfo(); route(1, (cutAt(j.cutoff + lfoReach) - cutAt(j.cutoff - lfoReach)) / 2, "VCF LFO"); }
   }
   // the DCO's LFO: FM-106 moves the pitch by DCO LFO / 2048 of itself at the LFO's top (fm106_engine.h)
-  if (j.dcoLfo && !pure) { useLfo(); mod(JS_LFO1, JD_PITCH, jvPitchAmt(1200 * Math.log2(1 + j.dcoLfo / 2048)), "DCO LFO"); }
+  if (j.dcoLfo && !pure) { useLfo(); route(0, jvPitchAmt(1200 * Math.log2(1 + j.dcoLfo / 2048)), "DCO LFO"); }
 
   // ---- the envelope: one ADSR on the Juno, the VCA's (or a gate) and the filter's: ENV 1 and ENV 2 of the VA
   const atk = jvTimeOf(jnAtkMs(j.A)), dms = 4.6 * jnTauMs(j.D), rms = 4.6 * jnTauMs(j.R);
@@ -391,7 +419,7 @@ export function junoToVa(patch) {
   if (patch.extra) notes.push("FM-106's own settings (arpeggio, tape, reverb, voice assign) are not part of a VA sound: left out");
   const blob = junoVaPack(p);
   const macros = [p[JV_CUT], p[JV_RES], p[JV_FENV], p[JV_DRIVE], p[JV_OMIX], p[JV_DTN], p[JV_E(0, 0)], p[JV_E(0, 4)]];
-  return { blob, values: p, macros, notes };
+  return { blob, values: p, macros, chorus, notes };
 }
 
 // ---- the sound
@@ -411,6 +439,7 @@ export function junoName(name, n = 1) {
   }
   return s.length > 12 ? s.slice(0, 12).trimEnd() : s;
 }
+const JN_P_CHOR = 34;                                     // (core.h P_CHOR: a record's value 34)
 const jnUnB64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 // a patch of parseJunoSyx's result (index 1..N) -> a VA sound as readSoundFile returns it, plus notes and the Juno
 // patch itself (juno: {name, program, sliders, sw1, sw2}: kept in the sound file, so nothing of the patch is lost):
@@ -423,11 +452,13 @@ export function soundFromJuno(parsed, index = 1, { engine = JU06_ENGINE } = {}) 
   if (!list) throw new Error("Not a parsed Juno-106 .syx");
   if (!Number.isInteger(index) || index < 1 || index > list.length) throw new Error(`Patch ${index} is not in the file (1..${list.length})`);
   if (engine !== JU06_ENGINE && engine !== 13) throw new Error("A Juno-106 patch becomes a JU-06 or a VA sound");
-  const patch = list[index - 1], conv = junoToVa(patch), record = jnUnB64(engine === 13 ? SOUND_TEMPLATES.va : SOUND_TEMPLATES.ju06);
+  const patch = list[index - 1], conv = junoToVa(patch, { panel: engine === JU06_ENGINE });
+  const record = jnUnB64(engine === 13 ? SOUND_TEMPLATES.va : SOUND_TEMPLATES.ju06);
   const name = junoName(patch.name, index), np = record[3];
   record.fill(0, 4, 16);
   for (let i = 0; i < name.length; i++) record[4 + i] = name.charCodeAt(i);
   conv.macros.forEach((v, k) => { record[16 + np - 8 + k] = v + 64; });
+  if (engine === JU06_ENGINE) record[16 + JN_P_CHOR] = conv.chorus + 64;   // (its chorus: the part's CHORUS send, cu_sends_load)
   record[175] = 0xA6; record[191] = 0;                    // the binding mark, bound to nothing: an added preset of its pool
   if (record[2] !== engine || !recordValid(record) || !nameValid(name)) throw new Error(`The ${ENGINE_NAMES[engine]} template record is not valid`);
   return { record, name, engine, engineName: ENGINE_NAMES[engine], kind: "va", patch: conv.blob, notes: conv.notes,

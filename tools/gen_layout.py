@@ -38,7 +38,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-BUILD = {"P5": "design/layouts/designs/p5-rows.json"}
+BUILD = {"P5": "design/layouts/designs/p5-rows.json",
+         "JU-06": "design/layouts/designs/ju06-panel.json"}   # (JU-06: the VA's pages as a Juno-106 panel, docs/VA.md)
 
 # web/fm1layout.js, in its order
 FORMAT, DESIGN_VERSION = "choralroot-layout", 2
@@ -695,17 +696,19 @@ def classic_c(built, L):
                      f"{{{', '.join(str(x) for x in cl['section'])}}}, {c_str(path.encode())}}},   /* {name} */")
         page0 += len(cl["pages"])
         screen0 += len(cl["screens"])
-    L += [f"#define CR_LAYC_NPAGES {page0}u", f"#define CR_LAYC_NSCREENS {screen0}u"]
+    L += [f"#define CR_LAYC_NPAGES {page0}u", f"#define CR_LAYC_NSCREENS {screen0}u",
+          "/* the sources, the screens and the value names in the second resource region on the FM-1 (CR_LAYC_RES,",
+          " * cr_layout.h: the app slot is full); without it cr_pages.c cp_lay_of serves no layout, the engines their own pages */"]
     for v, n in names.items():
-        L.append(f"static const char *const {n}[] = {{{', '.join(c_str(latin1(x)) for x in v)}, 0}};")
+        L.append(f"static const char *const {n}[] CR_LAYC_RES = {{{', '.join(c_str(latin1(x)) for x in v)}, 0}};")
     L += ["/* a page: its title (the lane's), its four columns: copies of the built-in descriptors (label fmt min max def",
           " * names unit; label 0: an empty column) */",
           f"static const eng_page_t CR_LAYC_PAGES[{page0}] = {{", *pages, "};",
           "/* each column's built-in (page, col) (255: an empty column) */",
-          f"static const uint8_t CR_LAYC_SRC[{page0}][4][2] = {{", *srcs, "};",
+          f"static const uint8_t CR_LAYC_SRC[{page0}][4][2] CR_LAYC_RES = {{", *srcs, "};",
           "/* the screens: the group, rows A and B (255: one row), the band, the letter, the title, the cells' styles and",
           " * labels (0: the editor's) */",
-          f"static const eng_screen_t CR_LAYC_SCREENS[{screen0}] = {{", *scrs, "};",
+          f"static const eng_screen_t CR_LAYC_SCREENS[{screen0}] CR_LAYC_RES = {{", *scrs, "};",
           "/* engine, pages, the first page, screens, the first screen, the sections, the design */",
           f"static const cr_layc_t CR_LAYC[{len(lays)}] = {{", *heads, "};"]
 

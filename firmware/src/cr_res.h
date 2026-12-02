@@ -36,6 +36,8 @@
  *                 WHEEL's too there, RES_PRESET_SMK, from its app slot)
  *   .res2.fm6     FM6's factory voices F1..F24 (FM6_FACTORY, FM6_ROM)
  *   .res2.drum    reserved for the drum kits that do not fit the first region (RES2_DRUM; 514 B a kit)
+ *   .res2.lay     the classic layouts' sources, screens and value names (P5's rows, JU-06's panel: cr_layout.h
+ *                 CR_LAYC_RES; refused, cr_pages.c cp_lay_of serves none and the engines show their own pages)
  * The package carries it as the entry res2.bin (type CR_RES2_TYPE, tools/fm1pkg_make.py --res2), the whole region (16 KB; the SMK-37's 12 KB):
  * this header (cr_res_hdr_t with CR_RES2_MAGIC, its ble fields 0), the data from FL_RES2_DATA, erased bytes after.
  * The update loader writes its sectors (four; the SMK-37's three) with the body, after the first region's and before the commit marker

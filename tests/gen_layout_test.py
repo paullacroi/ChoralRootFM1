@@ -78,7 +78,16 @@ osc_base = refusals(copy.deepcopy(osc))
 ok(osc_base == ['style "flat": the firmware draws the p5 style only (a built design is "style": "p5")'],
    f"p5-osc-panel: refused for the flat style only (its classic screens in FILT .. MOD: a plan) ({osc_base})")
 rows = json.loads((ROOT / "design/layouts/designs/p5-rows.json").read_text(encoding="utf-8"))   # (3y94: the p5 cell styles)
-ok(G.BUILD == {"P5": "design/layouts/designs/p5-rows.json"}, f"BUILD: P5's rows ({G.BUILD})")
+ok(G.BUILD == {"P5": "design/layouts/designs/p5-rows.json", "JU-06": "design/layouts/designs/ju06-panel.json"},
+   f"BUILD: P5's rows, JU-06's panel ({G.BUILD})")
+ju = json.loads((ROOT / "design/layouts/designs/ju06-panel.json").read_text(encoding="utf-8"))
+cj = G.compile_design(copy.deepcopy(ju), G.load_catalog("JU-06"))
+jl, jsrc = cj["classic"], [c["src"] for p in cj["classic"]["pages"] for c in p["cols"] if c]
+ok(not cj["screens"] and len(jl["pages"]) == 9 and len(jl["screens"]) == 5 and jl["section"] == [0, 2, 4, 6, 7, 255, 255, 255] and
+   len(jsrc) == 30 and len(set(jsrc)) == 30 and [s["band"] for s in jl["screens"]] == [0, 2, 1, 0, 0] and
+   jl["pages"][0]["cols"][2] == {"src": (4, 1), "label": "SUB", "style": 9} and jl["pages"][4]["cols"][0]["src"] == (12, 0) and
+   jl["pages"][5]["cols"][0]["src"] == (10, 0),
+   f"ju06-panel: a screen plan of 5 screens over 9 pages, 30 VA parameters once; SUB = OSC 3 LEVEL (a bar), ENV = ENV 2, VCA = ENV 1 ({G.cost(cj)})")
 cr = G.compile_design(copy.deepcopy(rows), cat)
 cl, nr = cr["classic"], G.cost(cr)
 srcs = [c["src"] for p in cl["pages"] for c in p["cols"] if c]
@@ -94,10 +103,12 @@ with tempfile.TemporaryDirectory() as tmp:
     out = Path(tmp) / "cr_layouts.h"
     r = subprocess.run([sys.executable, str(ROOT / "tools/gen_layout.py"), str(out)], capture_output=True, text=True)
     text = out.read_text(encoding="latin-1") if out.exists() else ""
-    ok(r.returncode == 0 and "a screen plan of 11 screens over 17 pages" in r.stdout and "#define CR_LAYOUTS_FREE 0" in text and
-       "static const eng_page_t CR_LAYC_PAGES[17]" in text and "static const eng_screen_t CR_LAYC_SCREENS[11]" in text and
-       '"ENV 2 \\267 filter"' in text and "#define CR_LAYC_N 1u" in text,
-       f"tools/gen_layout.py writes the header (P5's rows, no free layout) and its cost line ({r.stdout.strip() or r.stderr.strip()})")
+    ok(r.returncode == 0 and "a screen plan of 11 screens over 17 pages" in r.stdout and "a screen plan of 5 screens over 9 pages" in r.stdout and
+       "#define CR_LAYOUTS_FREE 0" in text and "static const eng_page_t CR_LAYC_PAGES[26]" in text and
+       "static const eng_screen_t CR_LAYC_SCREENS[16] CR_LAYC_RES" in text and "static const uint8_t CR_LAYC_SRC[26][4][2] CR_LAYC_RES" in text and
+       '"ENV 2 \\267 filter"' in text and "#define CR_LAYC_N 2u" in text,
+       f"tools/gen_layout.py writes the header (P5's rows, JU-06's panel, the sources and screens in CR_LAYC_RES, no free layout) "
+       f"and its cost lines ({r.stdout.strip() or r.stderr.strip()})")
     out2 = Path(tmp) / "free.h"
     r = subprocess.run([sys.executable, str(ROOT / "tools/gen_layout.py"), str(out2), "--design",
                         "P5=design/layouts/designs/p5-panel.json"], capture_output=True, text=True)

@@ -132,6 +132,10 @@ t ./build/host/cr_res2_test
 # its built-in address, edited, hot), empty slots inert, SELECT across lanes and screens
 par_build cc -std=gnu11 -O1 -w -Ibuild/gen -Ifirmware/src -Itests -o build/host/cr_p5rows_test tests/cr_p5rows_test.c -lm
 t logged_last cr_p5rows_test
+# JU-06 played as a Juno-106 (docs/VA.md "JU-06"): its panel served (copies of the VA's descriptors), its screens, every
+# cell turned, one envelope (ENV 2 sets ENV 1 but on the VCA's gate), RANGE, the chorus a JU-06 sound carries
+par_build cc -std=gnu11 -O1 -w -Ibuild/gen -Ifirmware/src -Itests -o build/host/cr_ju06_test tests/cr_ju06_test.c -lm
+t logged_last cr_ju06_test
 # MIDI CC on the sounds' parameters (3y269, docs/MANUAL.md section 15): the common CCs per engine, every block CC the cell
 # SELECT reaches, CCs in through the queue (coalesced, the editor's hot cell, the popup), out and the echo guard,
 # Options > MIDI CC. ./build/host/cr_cc_test --map prints the manual's tables

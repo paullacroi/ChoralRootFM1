@@ -364,9 +364,41 @@ whose flash has no room left; it needs P5's 16 before it).
   `fm1_install.py has_ju06`) and write a JU-06 sound as a VA sound where it is missing. **Before going back to a
   firmware without JU-06, move the JU-06 sounds to the VA** (Keep them, delete them, then Place them again on that
   firmware: they go in as VA sounds), or they are lost to it.
+- **Its editor is a Juno-106's panel** (2026-12-02; `design/layouts/designs/ju06-panel.json`, compiled by
+  `tools/gen_layout.py` as P5's rows are: docs/LAYOUT-TOOL.md "Step 4"; `cr_pages.c cp_deep` serves it, every cell
+  going through to its VA (page, col), so the patch, the blob, SysEx and the device manager see the VA's addresses).
+  Five screens, a slider (`bar`) a Juno slider:
+
+  | Group (button) | Screen | Lane 1 | Lane 2 |
+  | --- | --- | --- | --- |
+  | OSC (FX) | `DCO` | SAW PULSE SUB NOISE: OSC 1..4 LEVEL | LFO (MOD 1 AMT, LFO 1 to PITCH), PWM (OSC 2 SHAPE), PWM LFO (MOD 3 AMT, LFO 1 to SHP2), RANGE (OSC 1 COARSE) |
+  | FILT (SEL) | `VCF`, the filter's curve | FREQ RES ENV KYBD: CUT RES FENV, FILTER+ KTRK | LFO (MOD 2 AMT, LFO 1 to CUT), DRIVE |
+  | ENV (ENV) | `ENV`, the envelope | ATTACK DECAY SUSTAIN RELEASE: ENV 2 | VCA ATK .. VCA REL: ENV 1 |
+  | LFO (LFO) | `LFO` | RATE, DELAY (LFO 1 FADE) | - |
+  | MOD (SEQ) | `MOD`, then EXPR | MOD 4: SRC DST AMT | MOD 5 |
+
+  FX and MIX are every engine's. The Juno's behaviour, in `eng_va.c va_ju06_with` (JU-06 only, on every write of the
+  value: the editor, MIDI CC): **one envelope**, ENV 2's A D S R set ENV 1's too (and the macros ATK / REL), unless
+  ENV 1 is the VCA's gate (ATK 6, DEC 0, SUS 127, REL 16, the converter's VCA GATE), the VCA row setting ENV 1 alone;
+  **RANGE** (OSC 1's COARSE; OPT snaps octaves: 16' 8' 4') moves the other pitched oscillators as far (the pulse, the
+  sub; not the noise; each clamped to +-24). **The chorus**: a JU-06 sound carries the Juno's (off, I, II, I+II) as the
+  part's CHORUS send, 0 / 50 / 80 / 110 in its record's P_CHOR, set as it loads, its reverb and delay left (`cr_ui.c
+  cu_sends_own`, as an FM TONE sound with SENDS carries its three); saved, the part's amount (FX off too). The panel
+  binds fixed places, so the converter lays a JU-06 sound out for it (`web/fm1juno.js junoToVa` with `panel`: OSC 1 saw,
+  2 pulse, 3 sub, 4 noise always, a level 0 when off; LFO 1 the Juno's LFO; MOD 1 / 2 / 3 its three LFO routes, there at
+  0; no chorus copy on an oscillator); a VA sound keeps the VA's layout (the copy). Not on the panel (the patch keeps
+  them, the VA's pages do not show on JU-06): the waves and modes, ENV 3 / 4, LFO 2..4, MOD 6..8, the spread, HOLD,
+  VEL. **Its tables live in the second resource region** with P5's rows (`cr_layout.h CR_LAYC_RES`, `.res2.lay`: the
+  sources, the screens, the value names; the copied pages and the strings stay in the image): refused, no layout is
+  served, P5 shows its own pages and JU-06 the VA's (`tests/cr_res2_test.c`).
 - **Cost** (the device build 0.46-ju06.1, 2026-12-01, GitHub Actions on the fork): XIP 572 892 B of 573 440 (+528 B
   over 0.46's 572 364: one `engine_t`, the name, the edit list, the few lines; 548 B left), RES2 14 160 B (+24: the
   preset entry), RAM and POOL unchanged by it (no state of its own), the boot stub the locked one.
+- Tests of the panel: `tests/cr_ju06_test.c` (the served pages, copies of the VA's descriptors; the screens; every cell
+  turned; one envelope and the gate; RANGE; the chorus carried, saved and loaded; none of it on the VA),
+  `tests/cr_layout_test.c` (the compiled tables), `tests/gen_layout_test.py`, `tests/cr_res2_test.c`,
+  `tools/emu/scripts/ju06_panel.txt` (`test_cr.sh`: the screens, KNOB 1 on FREQ and ATTACK, a chord through the edit),
+  `web/test_juno.mjs` (the converter's panel layout, the chorus send).
 - Tests: `tests/cr_pool_test.c` (the picker, INIT JU-06, a sound saved on JU-06 back after a power cycle byte for byte,
   its header the VA's, in JU-06's pool and not the VA's, a switch from the VA), the engine counts of `cr_fm6_test`,
   `cr_prophet_test`, `cr_cz_test`, `tools/emu/scripts/ju06_chord.txt` (`test_cr.sh`: OPT + PRESETS -1 to JU-06, its

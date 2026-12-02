@@ -192,6 +192,8 @@ static void cr_sense_probe_hook(uint32_t col, uint32_t v, uint32_t pressed);
 #define RES2_FM6 __attribute__((section(".res2.fm6")))
 #define RES2_DRUM __attribute__((section(".res2.drum")))
 #define CRD_RES RES2_DRUM        /* the drums' six kits (cr_drum_kits.h) */
+#define CR_LAYC_RES __attribute__((section(".res2.lay")))   /* the classic layouts' sources, screens and value names
+                                                             * (cr_layout.h; P5's rows, JU-06's panel) */
 #endif
 
 /* ----------------------------------------------------- base, display --- */

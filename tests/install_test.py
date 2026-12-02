@@ -160,6 +160,7 @@ class BackupSide:
         self.version, self.ids, self.objs, self.busy = version, ids, dict(objs), busy
         self.log, self.staged, self.restarts = [], None, 0
         self.uid = uid                            # the unit's ID (3y66): INFO's tags 43 01 03 and 49 08 ID after 42
+        self.ju06 = False                         # a firmware with JU-06 (engine 17): has_ju06's probe answers 2
 
     def handle(self, cmd, a):
         if cmd == I.BK_INFO:
@@ -213,6 +214,8 @@ class BackupSide:
         if cmd == I.BK_SCREEN and self.version.startswith("ChoralRoot") and len(a) == 1 and a[0] <= 1:
             self.log.append(f"screen {a[0]}")
             return [0]
+        if cmd == I.BK_SELECT and self.version.startswith("ChoralRoot") and a == [0, I.JU06_ENGINE, 127, 127]:
+            return [2 if self.ju06 else 1]        # (has_ju06: engine 17 at a position no pool has: 2 known, 1 unknown)
         if cmd == I.BK_SELECT and self.version.startswith("ChoralRoot") and len(a) in (3, 4):
             self.log.append(f"select {a[0]} {a[1]} {a[2] | (a[3] << 7 if len(a) > 3 else 0)}")
             return [2 if a[2] > 60 else 0]
@@ -2352,8 +2355,68 @@ def units():
     ok(rc == 0, "one FM-1, no --unit: the install as before")
 
 
+def ju06_pack():
+    """after a ChoralRoot install, the JU-06 pack placed (docs/VA.md "JU-06", as web/index_pkg.html placeJu06): into the
+    free slots in its order, the user's sounds kept; installed again: nothing written; --no-ju06-pack; a firmware without
+    JU-06; a package that is not ChoralRoot's: not tried; install_pack's update in place and its left out"""
+    import json
+    pack = [I.read_sound_file(x) for x in json.loads((ROOT / "web/packs/ju-06.json").read_text(encoding="utf-8"))["sounds"]]
+    raw = package("FM-1_920")
+    image, p = I.logical_image(raw), pkgfile("cr.fwsc", raw)
+    pool = {i: b"" for i in I.POOL_IDS}
+    rec, _n, _e, patch = pack[5]
+    mine = (rec[:2] + bytes([13]) + rec[3:], pack[5][1], 13, patch)          # the user's own: a VA sound of a pack name
+    start = dict(I._imported(pool, 1, mine))
+
+    def run(side, *extra):
+        dev = FakeFM1(image, identity="FM-1_920", after_write="FM-1_920", name_after="FM-1",
+                      bk=lambda i: side if i == "FM-1_920" else None)
+        return cli([p, "--yes", *extra], dev)
+
+    side = BackupSide("ChoralRoot 0.46-ju06.2", I.CR_IDS + list(I.POOL_IDS), start.items())
+    side.ju06 = True
+    rc, out, err = run(side)
+    rows = I.parse_sound_objects(side.objs)
+    ju = [r for r in rows if r["used"] and r["engine"] == 17]
+    ok(rc == 0 and "JU-06 sounds: 64 placed (0 updated), 0 already there" in out and len(ju) == 64 and
+       rows[0]["engine"] == 13 and rows[0]["name"] == pack[5][1] and ju[0]["slot"] == 2 and ju[0]["name"] == pack[0][1] and
+       ju[63]["slot"] == 65, "JU-06 pack: after a ChoralRoot install, 64 JU-06 sounds in U002..U065 in the pack's order, "
+       "U001 (the user's VA sound) kept")
+    n0 = len(side.log)
+    rc, out, err = run(side)
+    ok(rc == 0 and "JU-06 sounds: 0 placed (0 updated), 64 already there" in out and len(side.log) == n0,
+       "JU-06 pack: installed again, the 64 found as they are, nothing written")
+    rc, out, err = run(side, "--no-ju06-pack")
+    ok(rc == 0 and "JU-06" not in out and len(side.log) == n0, "JU-06 pack: --no-ju06-pack, not asked")
+    old = BackupSide("ChoralRoot 0.46", I.CR_IDS + list(I.POOL_IDS), pool.items())
+    rc, out, err = run(old)
+    ok(rc == 0 and "JU-06 sounds not placed: ChoralRoot 0.46 has no JU-06 engine" in out and not old.log,
+       "JU-06 pack: a ChoralRoot without JU-06, not placed, the install done")
+    rc, out, err = run(side, "--ju06-pack", str(TMP / "missing.json"))
+    ok(rc == 0 and "JU-06 sounds not placed: the pack" in out, "JU-06 pack: a pack file that is not there, said, the install done")
+    dev = FakeFM1(I.logical_image(package()))
+    rc, out, err = cli([pkgfile("fel.fwsc", package()), "--yes"], dev)
+    ok(rc == 0 and "JU-06" not in out, "JU-06 pack: a package that is not ChoralRoot's (FM-1_900), not tried")
+    # install_pack: an older layout of a pack sound (its name, another patch) updated in its slot; 28 free slots
+    rec3, name3, eng3, (kind3, data3) = pack[3]
+    older = bytearray(data3)
+    older[40] ^= 1
+    objs = I._imported(pool, 10, (rec3, name3, eng3, (kind3, bytes(older))))
+    ch, placed, same, left = I.install_pack(objs, pack)
+    ok(len(placed) == 64 and sum(1 for _s, _n, u in placed if u) == 1 and next(s for s, n, _u in placed if n == name3) == 10 and
+       not left and ch, "install_pack: an older sound of a pack name (U010) updated in its slot, the rest in the free slots")
+    full = dict(pool)
+    for k in range(1, 101):
+        full = I._imported(full, k, (rec3[:4] + f"FILL {k}".encode().ljust(12, b"\0") + rec3[16:], f"FILL {k}", 17, (kind3, data3)))
+    ch, placed, same, left = I.install_pack(full, pack)
+    ok(len(placed) == 28 and len(left) == 36 and left[0] == pack[28][1], "install_pack: 28 free slots, 28 placed, 36 left out")
+    ch, placed, same, left = I.install_pack(pool, pack[:2], ju06=False)
+    ok(len(placed) == 2 and all(r["engine"] == 13 for r in I.parse_sound_objects({**pool, **dict(ch)})[:2]),
+       "install_pack: no JU-06, VA sounds")
+
+
 PHASES = [wire, exits, backups, screen, debug, uac, stub, stuck, midi_side, select, sounds, syx, bindings, favorites, installs,
-          errors, against_js, guard, smk, starrykey, against_js_guard, official, units]
+          errors, against_js, guard, smk, starrykey, against_js_guard, official, units, ju06_pack]
 
 
 def run_phases():

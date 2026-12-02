@@ -1835,7 +1835,8 @@ row changes the VCA's alone (set it to a gate, ATK 6, DEC 0, SUS 127, REL 16, an
 the Juno's VCA GATE). RANGE moves the pulse and the sub with the saw. A JU-06 sound carries the Juno's chorus: loading
 it sets the part's Chorus send (off, I, II, I+II: 0, 39, 63, 87 %), its reverb and delay stay. The web installer
 places the 64 JU-06 sounds of the Juno-106 bank in your free user slots right after it installs ChoralRoot (untick
-"Then place the 64 JU-06 sounds" to skip it); the device manager's JU-06 pack places them too. More: [VA.md](VA.md)
+"Then place the 64 JU-06 sounds" to skip it), as `tools/fm1_install.py` does after an install (`--no-ju06-pack` to
+skip it); the device manager's JU-06 pack places them too. More: [VA.md](VA.md)
 "JU-06".
 
 ### FM6

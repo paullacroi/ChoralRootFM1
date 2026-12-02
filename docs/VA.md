@@ -404,7 +404,10 @@ whose flash has no room left; it needs P5's 16 before it).
   placeJu06`, `fm1sounds.js installPack`): on a ChoralRoot with JU-06 (hasJu06), the pack beside the page
   (`packs/ju-06.json`) into the free user slots in its order, a JU-06 sound of a pack sound's name updated in its slot
   (installed again: nothing written; an older layout of the pack: updated), what does not fit left out and counted, the
-  user's other sounds untouched (the backup taken first holds them all); without JU-06, nothing.
+  user's other sounds untouched (the backup taken first holds them all); without JU-06, nothing. `tools/fm1_install.py`
+  does the same after a ChoralRoot package (`run_ju06_pack`, `install_pack`; `--no-ju06-pack` skips it, `--ju06-pack
+  FILE` places another pack; never fails the install: what goes wrong is printed), tested in `tests/install_test.py`
+  (`ju06_pack`).
 - Tests of the panel: `tests/cr_ju06_test.c` (the served pages, copies of the VA's descriptors; the screens; every cell
   turned; one envelope and the gate; RANGE; the chorus carried, saved and loaded; none of it on the VA),
   `tests/cr_layout_test.c` (the compiled tables), `tests/gen_layout_test.py`, `tests/cr_res2_test.c`,

@@ -81,9 +81,10 @@ int main(void)
     d = cp_deep(t);
 
     /* the served pages */
-    OK(CR_LAYC_N == 1u && L->engine == ENGI_PROPHET && L->npages == 17u && L->nscreens == 11u && !CR_LAYOUTS_FREE &&
+    OK(CR_LAYC_N == 1u + FELUCCA_JU06 && L->engine == ENGI_PROPHET && L->npages == 17u && L->nscreens == 11u && !CR_LAYOUTS_FREE &&
        !strcmp(L->design, "design/layouts/designs/p5-rows.json"),
-       "one compiled classic layout: P5's rows (17 pages, 11 screens, %s); no free layout (CR_LAYOUTS_FREE 0)", L->design);
+       "two compiled classic layouts, the first P5's rows (17 pages, 11 screens, %s; the second JU-06's panel); no free "
+       "layout (CR_LAYOUTS_FREE 0)", L->design);
     OK(d == &cp_lay_deep[0] && ce_deep(t) == d && d->npages == 17u && d->pages == CR_LAYC_PAGES && d->screens == CR_LAYC_SCREENS &&
        d->nscreens == 11u && d->get == cp_lay_get && d->set == cp_lay_set && d->desc == cp_lay_desc &&
        d->blob_size == b->blob_size && d->blob_get == b->blob_get && d->blob_set == b->blob_set &&

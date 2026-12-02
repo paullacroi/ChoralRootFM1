@@ -38,7 +38,11 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-BUILD = {"P5": "design/layouts/designs/p5-rows.json"}
+BUILD = {"P5": "design/layouts/designs/p5-rows.json",
+         "JU-06": "design/layouts/designs/ju06-panel.json"}   # (JU-06: the VA's pages as a Juno-106 panel, docs/VA.md)
+# an engine a build may leave out: its layout compiled only where the condition holds (the header has the classic
+# tables with it and, under #else, without it): JU-06 is not on the SMK-37 (core.h FELUCCA_JU06), whose app slot is full
+GUARD = {"JU-06": "defined(FELUCCA_JU06) && FELUCCA_JU06"}
 
 # web/fm1layout.js, in its order
 FORMAT, DESIGN_VERSION = "choralroot-layout", 2
@@ -656,8 +660,18 @@ def classic_c(built, L):
           f"#define CR_LAYC_N {len(lays)}u"]
     if not lays:
         return
-    names, pages, srcs, scrs, heads = {}, [], [], [], []
+    names, texts, pages, srcs, scrs, heads = {}, {}, [], [], [], []
     page0 = screen0 = 0
+
+    def text(t, limit=True):
+        """a layout's own text (a title, a label, the design's path) as a char array of the tables' region, 0 for none:
+        the built-in labels the copies carry stay literals (the image has them already)"""
+        if not t:
+            return "0"
+        lit = c_text(t) if limit else c_str(t.encode())
+        if lit not in texts:
+            texts[lit] = f"CR_LAYC_T{len(texts)}"
+        return texts[lit]
 
     def names_of(v):
         if not v:
@@ -681,33 +695,38 @@ def classic_c(built, L):
                 cols.append(f'{{{c_str(latin1(dc["short"]))}, F_{dc["fmt"].upper()}, {dc["min"]}, {dc["max"]}, {dc["def"]}, '
                             f'{names_of(dc.get("names"))}, {c_text(dc.get("unit") or "")}}}')
                 what.append(f'{src["title"]}:{dc["short"]}')
-            pages.append(f"    {{{c_text(p['title'])}, {{{', '.join(cols)}}}}},   /* {name} {i}: {note(' '.join(what))} */")
+            pages.append(f"    {{{text(p['title'])}, {{{', '.join(cols)}}}}},   /* {name} {i}: {note(' '.join(what))} */")
             srcs.append("    {" + ", ".join(f"{{{c['src'][0]}, {c['src'][1]}}}" if c else "{255, 0}" for c in p["cols"]) + "},")
         for s in cl["screens"]:
             rows = [cl["pages"][g] if g != 255 else None for g in s["pg"]]
             cell = "{" + ", ".join("{" + ", ".join(CELL_C[(x or {}).get("style", 0)] for x in (r["cols"] if r else [None] * 4)) + "}"
                                    for r in rows) + "}"
-            lab = "{" + ", ".join("{" + ", ".join(c_text((x or {}).get("label", "")) for x in (r["cols"] if r else [None] * 4)) + "}"
+            lab = "{" + ", ".join("{" + ", ".join(text((x or {}).get("label", "")) for x in (r["cols"] if r else [None] * 4)) + "}"
                                   for r in rows) + "}"
-            scrs.append(f"    {{{s['sec']}, {{{s['pg'][0]}, {s['pg'][1]}}}, {ENG_B[s['band']]}, 0, {c_text(s['title'])},\n"
+            scrs.append(f"    {{{s['sec']}, {{{s['pg'][0]}, {s['pg'][1]}}}, {ENG_B[s['band']]}, 0, {text(s['title'])},\n"
                         f"     {cell},\n     {lab}}},   /* {name} {note(s['title'])} */")
         heads.append(f"    {{{index}, {len(cl['pages'])}, {page0}, {len(cl['screens'])}, {screen0}, "
-                     f"{{{', '.join(str(x) for x in cl['section'])}}}, {c_str(path.encode())}}},   /* {name} */")
+                     f"{{{', '.join(str(x) for x in cl['section'])}}}, {text(path, False)}}},   /* {name} */")
         page0 += len(cl["pages"])
         screen0 += len(cl["screens"])
-    L += [f"#define CR_LAYC_NPAGES {page0}u", f"#define CR_LAYC_NSCREENS {screen0}u"]
+    L += [f"#define CR_LAYC_NPAGES {page0}u", f"#define CR_LAYC_NSCREENS {screen0}u",
+          "/* the sources, the screens, the layouts, their texts and the value names in the second resource region on the",
+          " * FM-1 (CR_LAYC_RES, cr_layout.h: the app slot is full); without it cr_pages.c cp_lay_of serves no layout, the",
+          " * engines their own pages. The texts: the titles, the labels, the designs' paths */"]
+    for lit, n in texts.items():
+        L.append(f"static const char {n}[] CR_LAYC_RES = {lit};")
     for v, n in names.items():
-        L.append(f"static const char *const {n}[] = {{{', '.join(c_str(latin1(x)) for x in v)}, 0}};")
+        L.append(f"static const char *const {n}[] CR_LAYC_RES = {{{', '.join(c_str(latin1(x)) for x in v)}, 0}};")
     L += ["/* a page: its title (the lane's), its four columns: copies of the built-in descriptors (label fmt min max def",
           " * names unit; label 0: an empty column) */",
           f"static const eng_page_t CR_LAYC_PAGES[{page0}] = {{", *pages, "};",
           "/* each column's built-in (page, col) (255: an empty column) */",
-          f"static const uint8_t CR_LAYC_SRC[{page0}][4][2] = {{", *srcs, "};",
+          f"static const uint8_t CR_LAYC_SRC[{page0}][4][2] CR_LAYC_RES = {{", *srcs, "};",
           "/* the screens: the group, rows A and B (255: one row), the band, the letter, the title, the cells' styles and",
           " * labels (0: the editor's) */",
-          f"static const eng_screen_t CR_LAYC_SCREENS[{screen0}] = {{", *scrs, "};",
+          f"static const eng_screen_t CR_LAYC_SCREENS[{screen0}] CR_LAYC_RES = {{", *scrs, "};",
           "/* engine, pages, the first page, screens, the first screen, the sections, the design */",
-          f"static const cr_layc_t CR_LAYC[{len(lays)}] = {{", *heads, "};"]
+          f"static const cr_layc_t CR_LAYC[{len(lays)}] CR_LAYC_RES = {{", *heads, "};"]
 
 
 CELL_C = ["ENG_C_RULE", "ENG_C_BIG", "ENG_C_RATIO", "ENG_C_HARM", "ENG_C_DETUNE", "ENG_C_NUM", "ENG_C_VAL", "ENG_C_TEXT",
@@ -767,7 +786,16 @@ def header(built):
         L.append('    ""')
     L[-1] += ";"
     L += ["_Static_assert(sizeof CR_LAY_POOL == CR_LAY_POOL_SIZE, \"the pool's size\");", "#endif"]
-    classic_c(built, L)
+    guarded = [b for b in built if b[0] in GUARD and b[3].get("classic")]
+    if guarded:
+        cond = " && ".join(f"({GUARD[b[0]]})" for b in guarded)
+        L += ["", f"#if {cond}   /* (gen_layout.py GUARD: the engines a build may leave out) */"]
+        classic_c(built, L)
+        L += ["#else"]
+        classic_c([b for b in built if b not in guarded], L)
+        L += ["#endif"]
+    else:
+        classic_c(built, L)
     return "\n".join(L) + "\n"
 
 

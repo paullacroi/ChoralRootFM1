@@ -2,12 +2,14 @@
  * Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca) */
 /* Host test of the compiled layouts (firmware/src/cr_layout.h, build/gen/cr_layouts.h by tools/gen_layout.py;
  * docs/LAYOUT-TOOL.md "Step 4, the firmware: what was built"): the header compiles as C after core.h; the build has
- * one layout, P5's rows (design/layouts/designs/p5-rows.json), a classic one: a screen plan of 11 screens over 17 pages
+ * two classic layouts. P5's rows (design/layouts/designs/p5-rows.json): a screen plan of 11 screens over 17 pages
  * of its own; no free layout (CR_LAYOUTS_FREE 0: the free-page editor and renderer are not in the unit). Every column
  * names a built-in (page, col) within P5's 19 pages, each of P5's 56 parameters exactly once, its copy's label set
  * exactly then; the sections are the groups' first pages; the screens in group order (OSC 2, FILT 3, ENV 2, LFO 2,
  * MOD 2), a screen under a band one lane, the others two or one without a band; the styles are the p5 cell styles where
- * a column is bound, the editor's rule where not; the labels the design's (15 characters at most):
+ * a column is bound, the editor's rule where not; the labels the design's (15 characters at most). JU-06's panel
+ * (design/layouts/designs/ju06-panel.json, docs/VA.md "JU-06"): 5 screens over 9 pages after P5's, one a group (DCO,
+ * VCF, ENV, LFO, MOD), every column a VA (page, col) at most once, the Juno's sliders where the panel puts them:
  *   python3 tools/gen_layout.py build/gen/cr_layouts.h
  *   cc -std=c11 -Wall -Wextra -Wno-unused-function -Werror -pedantic -Ibuild/gen -Ifirmware/src -o build/host/cr_layout_test tests/cr_layout_test.c
  * (tests/run_cr_tests.sh runs it; tests/cr_p5rows_test.c runs the editor on it, the copies against the engine's own.) */
@@ -19,6 +21,8 @@
 
 #define P5_ENGINE 16u
 #define P5_PAGES 19u            /* design/layouts/p5.json */
+#define JU06_ENGINE 17u
+#define VA_PAGES 32u            /* design/layouts/va.json, JU-06's (design/layouts/ju-06.json) */
 
 static int passed, failed;
 static void ok(int c, const char *n)
@@ -40,10 +44,10 @@ int main(void)
 #ifdef CR_LAY_NENGINES
     ok(0, "the free tables are not in a unit's header");
 #endif
-    ok(CR_LAYC_N == 1u && L->engine == P5_ENGINE && !strcmp(L->design, "design/layouts/designs/p5-rows.json"),
-       "one classic layout: P5's rows");
-    ok(L->npages == 17u && CR_LAYC_NPAGES == 17u && L->page0 == 0u, "P5: 17 pages of its own (a lane each)");
-    ok(L->nscreens == 11u && CR_LAYC_NSCREENS == 11u && L->screen0 == 0u, "P5: 11 screens");
+    ok(CR_LAYC_N == 1u + FELUCCA_JU06 && L->engine == P5_ENGINE && !strcmp(L->design, "design/layouts/designs/p5-rows.json"),
+       "the classic layouts: P5's rows first (then JU-06's panel where the build has JU-06; the SMK-37 has not)");
+    ok(L->npages == 17u && CR_LAYC_NPAGES == 17u + 9u * FELUCCA_JU06 && L->page0 == 0u, "P5: 17 pages of its own (a lane each)");
+    ok(L->nscreens == 11u && CR_LAYC_NSCREENS == 11u + 5u * FELUCCA_JU06 && L->screen0 == 0u, "P5: 11 screens");
     ok(!memcmp(L->section, SECT, 8), "the sections: OSC 0, FILT 4, ENV 7, LFO 9, MOD 13");
     for (p = 0; p < L->npages; p++)
         for (c = 0; c < 4u; c++) {
@@ -92,7 +96,64 @@ int main(void)
     ok(!strcmp(CR_LAYC_PAGES[CR_LAYC_SCREENS[4].pg[0]].col[2].label, "KTRK") && CR_LAYC_SCREENS[4].cell[0][2] == ENG_C_P5SWITCH &&
        CR_LAYC_PAGES[CR_LAYC_SCREENS[4].pg[0]].col[2].names && !strcmp(CR_LAYC_PAGES[CR_LAYC_SCREENS[4].pg[0]].col[2].names[1], "HALF"),
        "ENV 2 +: KNOB 3 KEY TRK, the lever, its copy's names OFF HALF FULL");
-    printf("cr_layout: P5's rows: %u screens over %u pages, %u lanes, %u bound columns; %d passed, %d failed\n",
-           L->nscreens, L->npages, lanes, n, passed, failed);
+    printf("cr_layout: P5's rows: %u screens over %u pages, %u lanes, %u bound columns\n", L->nscreens, L->npages, lanes, n);
+
+    /* JU-06's panel */
+#if FELUCCA_JU06
+    {
+        const cr_layc_t *J = &CR_LAYC[1];
+        static const uint8_t JSECT[8] = {0, 2, 4, 6, 7, 255, 255, 255};
+        static const char *const JT[5] = {"DCO", "VCF", "ENV", "LFO", "MOD"};
+        static const uint8_t BAND[5] = {ENG_B_NONE, ENG_B_FILTER, ENG_B_ENV, ENG_B_NONE, ENG_B_NONE};
+        /* each lane's four sources (page, col; 255: empty), the panel's order */
+        static const uint8_t SRC[9][4][2] = {
+            {{0, 1}, {2, 1}, {4, 1}, {6, 1}},            /* DCO: SAW PULSE SUB NOISE (OSC 1..4 LEVEL) */
+            {{24, 2}, {3, 1}, {26, 2}, {0, 2}},          /* DCO: LFO (MOD 1 AMT) PWM (OSC 2+ SHAPE) PWM LFO (MOD 3) RANGE */
+            {{8, 0}, {8, 1}, {8, 3}, {9, 0}},            /* VCF: FREQ RES ENV KYBD */
+            {{25, 2}, {9, 3}, {255, 0}, {255, 0}},       /* VCF: LFO (MOD 2 AMT) DRIVE */
+            {{12, 0}, {12, 1}, {12, 2}, {12, 3}},        /* ENV: ENV 2's A D S R */
+            {{10, 0}, {10, 1}, {10, 2}, {10, 3}},        /* VCA: ENV 1's */
+            {{18, 0}, {18, 3}, {255, 0}, {255, 0}},      /* LFO: RATE, DELAY (LFO 1 FADE) */
+            {{27, 0}, {27, 1}, {27, 2}, {255, 0}},       /* MOD 4 */
+            {{28, 0}, {28, 1}, {28, 2}, {255, 0}},       /* MOD 5 */
+        };
+        unsigned jseen[VA_PAGES][4] = {{0}}, jbad = 0, jn = 0, jcell = 0;
+        ok(J->engine == JU06_ENGINE && !strcmp(J->design, "design/layouts/designs/ju06-panel.json") && J->npages == 9u &&
+           J->page0 == 17u && J->nscreens == 5u && J->screen0 == 11u && !memcmp(J->section, JSECT, 8),
+           "JU-06: its panel, 9 pages and 5 screens after P5's, a group each (DCO 0, VCF 2, ENV 4, LFO 6, MOD 7)");
+        for (p = 0; p < J->npages; p++)
+            for (c = 0; c < 4u; c++) {
+                const uint8_t *x = CR_LAYC_SRC[J->page0 + p][c];
+                const param_desc_t *d = &CR_LAYC_PAGES[J->page0 + p].col[c];
+                if (x[0] != SRC[p][c][0] || (x[0] != 255u && x[1] != SRC[p][c][1])) jbad++;
+                if (x[0] == 255u) { if (d->label) jbad++; continue; }
+                if (x[0] >= VA_PAGES || x[1] >= 4u || !d->label || jseen[x[0]][x[1]]++) jbad++;
+                jn++;
+            }
+        ok(!jbad && jn == 30u, "JU-06: every column the VA (page, col) the panel puts there, each once, 30 in all");
+        for (s = 0; s < J->nscreens; s++) {
+            const eng_screen_t *h = &CR_LAYC_SCREENS[J->screen0 + s];
+            if (h->sec != s || h->pg[0] != J->section[s] || h->band != BAND[s] || strcmp(h->title, JT[s]) ||
+                (s != 3u && h->pg[1] != J->section[s] + 1u) || (s == 3u && h->pg[1] != 255u))
+                jcell++;
+            for (r = 0; r < 2u; r++)
+                for (c = 0; c < 4u; c++) {
+                    int bound = h->pg[r] != 255u && CR_LAYC_SRC[J->page0 + h->pg[r]][c][0] != 255u;
+                    if (bound ? !h->label[r][c] || strlen(h->label[r][c]) > 15u ||
+                                (h->cell[r][c] != ENG_C_BAR && h->cell[r][c] != ENG_C_NUM && h->cell[r][c] != ENG_C_TEXT)
+                              : h->cell[r][c] != ENG_C_RULE || h->label[r][c] != 0)
+                        jcell++;
+                }
+        }
+        ok(!jcell, "JU-06: the screens DCO VCF ENV LFO MOD in group order, two lanes but LFO's, VCF under the filter's "
+           "curve and ENV under the envelope; bound cells a slider (bar), a number or a text, labelled");
+        ok(!strcmp(CR_LAYC_SCREENS[11].label[0][2], "SUB") && !strcmp(CR_LAYC_SCREENS[11].label[1][3], "RANGE") &&
+           CR_LAYC_SCREENS[11].cell[1][3] == ENG_C_NUM && !strcmp(CR_LAYC_SCREENS[12].label[0][0], "FREQ") &&
+           !strcmp(CR_LAYC_SCREENS[13].label[0][0], "ATTACK") && !strcmp(CR_LAYC_SCREENS[13].label[1][3], "VCA REL") &&
+           !strcmp(CR_LAYC_SCREENS[14].label[0][1], "DELAY") && !strcmp(CR_LAYC_PAGES[J->page0 + 7].col[1].names[14], "CUT"),
+           "JU-06: SUB, RANGE (a number), FREQ, ATTACK .. VCA REL, DELAY where the Juno has them; MOD's DST names copied");
+    }
+#endif
+    printf("cr_layout: %d passed, %d failed\n", passed, failed);
     return failed != 0;
 }

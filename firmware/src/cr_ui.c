@@ -790,17 +790,33 @@ static void cu_drive_load(track_t *t, uint32_t e, int32_t d)     /* (declared at
  * PART's three sends when it loads (a user slot or a pool entry, cu_load_user): the chord part's cs.fx_amt[] (FX on or
  * off stays as it is), the bass part's track values; Drive as ever (cu_drive_load). Nothing else changes them: the next
  * sound without SENDS leaves them where this one put them. A save of such a sound writes the part's amounts into the
- * record (cu_store), so it loads them again */
-static void cu_sends_load(track_t *t, const int16_t *v)
+ * record (cu_store), so it loads them again.
+ * A JU-06 SOUND CARRIES ITS CHORUS (2026-12-02, docs/VA.md "JU-06"): the Juno-106's chorus (off, I, II, I+II) is the
+ * part's CHORUS send (web/fm1juno.js writes it into the record's P_CHOR), set as the sound loads; its reverb and delay
+ * stay the part's */
+static uint32_t cu_sends_own(const track_t *t)    /* 0 none, 1 FM TONE's three sends, 2 JU-06's chorus */
 {
 #if FELUCCA_QUAD
-    uint32_t i;
-    if (!quad_sends_own(t))
+    if (quad_sends_own(t))
+        return 1;
+#endif
+#if defined(FELUCCA_JU06) && FELUCCA_JU06
+    if (t->eng_req == ENGI_JU06)
+        return 2;
+#endif
+    (void)t;
+    return 0;
+}
+static void cu_sends_load(track_t *t, const int16_t *v)
+{
+#if FELUCCA_QUAD || (defined(FELUCCA_JU06) && FELUCCA_JU06)
+    uint32_t i, own = cu_sends_own(t);
+    if (!own)
         return;
     for (i = 0; i < CU_NFX; i++) {
         uint32_t id = CU_FX[i].send;
         int16_t x = (int16_t)clamp(v[id], 0, 127);
-        if (id == P_DIST)
+        if (id == P_DIST || (own == 2u && id != P_CHOR))
             continue;
         if (t == &trk[CR_PART_CHORD]) {
             cs.fx_amt[i] = (uint8_t)x;
@@ -813,20 +829,20 @@ static void cu_sends_load(track_t *t, const int16_t *v)
     if (t == &trk[CR_PART_CHORD])
         cu_fx_apply();
 #if defined(CR_TRACE) && CR_TRACE
-    printf("load: part %u FM TONE sends: reverb %d delay %d chorus %d\n", t == &trk[CR_PART_CHORD] ? 0u : 1u,
-           (int)v[P_REV], (int)v[P_DLY], (int)v[P_CHOR]);
+    printf("load: part %u %s sends: reverb %d delay %d chorus %d\n", t == &trk[CR_PART_CHORD] ? 0u : 1u,
+           own == 2u ? "JU-06 (its chorus)" : "FM TONE", (int)v[P_REV], (int)v[P_DLY], (int)v[P_CHOR]);
 #endif
 #else
     (void)t;
     (void)v;
 #endif
 }
-/* cr_bank.c cb_store for the part's sound: a chord-part sound with SENDS stores the part's amounts (cs.fx_amt), not the
- * track's (0 with FX off) */
+/* cr_bank.c cb_store for the part's sound: a chord-part sound with SENDS (or a JU-06 sound) stores the part's amounts
+ * (cs.fx_amt), not the track's (0 with FX off) */
 static int cu_store(const track_t *t, uint32_t part, uint32_t k, const char *name, uint32_t bind)
 {
-#if FELUCCA_QUAD
-    if (!part && quad_sends_own(t)) {
+#if FELUCCA_QUAD || (defined(FELUCCA_JU06) && FELUCCA_JU06)
+    if (!part && cu_sends_own(t)) {
         int16_t s[3];
         uint32_t i;
         for (i = 0; i < CU_NFX; i++)

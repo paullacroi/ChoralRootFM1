@@ -88,3 +88,10 @@ typedef struct {
     uint8_t section[8];
     const char *design;         /* the design file it was compiled from */
 } cr_layc_t;
+/* where the classic layouts' sources, screens and value names live: the FM-1's second resource region (choralroot.c,
+ * .res2.lay: the app slot has no room for P5's rows and JU-06's panel together, 2026-12-02); elsewhere the image. Only
+ * the editor reads them (the main loop); when the region is refused (cr_res.h CR_RES2_GONE) cr_pages.c cp_lay_of serves
+ * no layout and every engine shows its own pages */
+#ifndef CR_LAYC_RES
+#define CR_LAYC_RES
+#endif

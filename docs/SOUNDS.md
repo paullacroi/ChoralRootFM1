@@ -668,7 +668,10 @@ FM106/firmware/src/fm106_tables.h` writes them between the file's markers and `-
 gains at the sliders' DAC codes, the envelope's attack and decay / release tables, the sub's, noise's and VCA's tapers,
 the VCA's response).
 
-**The conversion** (`junoToVa`; each law in the code is named where FM-106 has it):
+**The conversion** (`junoToVa`; each law in the code is named where FM-106 has it). A JU-06 sound is laid out for
+JU-06's panel on the device (`panel`, docs/VA.md "JU-06"): OSC 1 saw, 2 pulse, 3 sub, 4 noise always (a level 0 when
+off), LFO 1 the Juno's LFO always, MOD 1 / 2 / 3 the DCO, VCF and PWM routes (there at 0), the chorus the part's send
+(below); a VA sound as follows, in turn:
 
 | Juno-106 | VA |
 | --- | --- |
@@ -681,7 +684,7 @@ the VCA's response).
 | LFO RATE, DELAY | RATE by FM-106's Hz (0.12 Hz a step); RATE 0, where FM-106 holds its LFO, the Juno's slowest, 0.1 Hz (a note); DELAY: FADE, half-way when FM-106's delay + 250 ms fade-in is |
 | ENV A D S R, VCA ENV / GATE | ENV 1 (the VCA; S by FM-106's VCA response) and ENV 2 (the filter's): the attack's whole ticks, the decay and release by their time constants (the VA's time is 99 %: 4.6 of them), the longest 10 s (a note past 12.5 s); GATE: ENV 1 a gate with the VCA's RC (ATK 6, REL 16) |
 | HPF | 1: flat. 0 (bass boost): played flat (a note). 2 / 3 (236 / 754 Hz): the sub and the level lowered (a note) |
-| Chorus I / II / I+II | The FM-1's chorus is the part's send (cr_ui.c, the 0.18 rule): a VA sound cannot carry it. A copy of the saw (or the pulse) on a free oscillator, its pitch swung by LFO 2 as FM-106's delay line moves it (I: +-6.6 ct at 0.514 Hz, II: +-10.2 ct at 0.863 Hz, square; I+II: +-20 ct at 9.75 Hz, sine), the two at 0.7 each; a note says to turn the part's CHORUS send up for the stereo chorus |
+| Chorus I / II / I+II | **A JU-06 sound carries it**: the part's CHORUS send, I 50, II 80, I+II 110 (39, 63, 87 %) in the record's P_CHOR, set as the sound loads (cr_ui.c cu_sends_own; its reverb and delay left; the chorus's rate and depth are the FM-1's, FX layer > Chorus). A VA sound: the FM-1's chorus is the part's send (cr_ui.c, the 0.18 rule): a VA sound cannot carry it. A copy of the saw (or the pulse) on a free oscillator, its pitch swung by LFO 2 as FM-106's delay line moves it (I: +-6.6 ct at 0.514 Hz, II: +-10.2 ct at 0.863 Hz, square; I+II: +-20 ct at 9.75 Hz, sine), the two at 0.7 each; a note says to turn the part's CHORUS send up for the stereo chorus |
 | no oscillator, RES above 80 | The Juno's filter sings alone (FM-106 seeds it): a SIN on OSC 1 at the cutoff's frequency (+-2 octaves of C4 at most), keyed when KYBD tracks half or more, ENV 2 and LFO 1 on its pitch; the filter open |
 | the name | 12 characters: a longer name loses the vowels of its longest words first ("Palmer String" -> "Palmer Strng"); the sound file keeps the full name and the patch (`juno`: name, program, sliders, sw1, sw2, notes) |
 | resonance and level | The ladder's passband thins as RES rises, the SVF's does not: the levels are lowered by the fourth root of the SVF's Q (up to 4.3 dB) |

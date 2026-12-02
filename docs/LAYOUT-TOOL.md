@@ -713,6 +713,24 @@ text in editor. We are good to build and get into the firmware." Eleven edit8 sc
   `design/choralroot-fm1-p5-rows-screens.png` (the design) and `design/choralroot-fm1-p5-rows-emulator.png` (the
   unit's editor on the browser emulator).
 
+### JU-06's panel: a second classic design (2026-12-02, GitHub issue 81)
+
+`BUILD` has `"JU-06": "design/layouts/designs/ju06-panel.json"`: JU-06 (engine 17, the VA's voice, docs/VA.md "JU-06")
+edited as a Juno-106, five screens over nine pages of the VA's parameters (DCO, VCF, ENV, LFO, MOD; `bar` cells for the
+Juno's sliders), 30 parameters once. Its catalog `design/layouts/ju-06.json` (JU-06 is an engine the unit shows: the VA's
+pages, its own name, index, EDIT defaults and so its own `params_hash` 11d4c2bfe2a76f05) was written without the
+Emscripten module, by a stand-in of `lay_catalog` checked to give `va.json` back byte for byte and the hash
+reproduced from `va.json`'s: **`node tools/layout/dump_catalogs.mjs --check` (after `sh tools/layout/build_layout.sh`)
+is still to run**. **The tables moved**: P5's rows and the panel together do not fit the app slot (0.46 left 1 KB), so
+`classic_c` writes `CR_LAYC_SRC`, `CR_LAYC_SCREENS`, `CR_LAYC`, the value-name lists and the layouts' own texts (the
+titles, the labels, the designs' paths: `CR_LAYC_Tn`) with `CR_LAYC_RES` (`cr_layout.h`; the FM-1's `.res2.lay`,
+`choralroot.c`): read by the editor only, in the main loop; when the region is refused `cp_lay_of` serves no layout.
+The copied pages (`CR_LAYC_PAGES`, their built-in labels the image's own literals) stay in the image. The first device
+build with the sources and screens alone moved overflowed the app slot by 60 B; with the texts and the heads too it fits. The cost line: 9 x 92 + 5 x 52 +
+20 + strings about 178 = about 1286 B. **Not on the SMK-37** (no JU-06 there, its app slot full): `GUARD` makes the
+header's classic tables `#if defined(FELUCCA_JU06) && FELUCCA_JU06` (both layouts) `#else` (P5's alone, as before), so
+the SMK-37's image is unchanged; `tests/cr_layout_test.c` compiles and passes for both boards.
+
 ### The owner's panel: free screens compiled (3y85 .. 3y87, lay-5)
 
 The owner, 2026-10-15, signing off his P5 panel: "I made my final changes and reviewed all the knob lanes and updated

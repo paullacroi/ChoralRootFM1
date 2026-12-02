@@ -679,5 +679,31 @@ const QUAD_FX_V1 = "UQEBAwMjGgoAP2RkZGQAUBhIAC4ALAABAQEAAQFkACgAQAAofwAAQAAAAH8A
      "JU-06: hasJu06 asks SELECT engine 17 at position 16383: 2 (a bad position: the engine is there) yes, 1 (a bad engine) or no answer no");
 }
 
+/* ---- installPack (the installer places the JU-06 pack after an install, docs/VA.md "JU-06") ---- */
+{
+  const { installPack } = await import("./fm1sounds.js");
+  const pack = JSON.parse(readFileSync(new URL("./packs/ju-06.json", import.meta.url), "utf8")).sounds;
+  const empty = new Map(POOL_IDS.map((id) => [id, new Uint8Array(0)]));
+  const a = installPack(empty, pack), sa = parseSoundObjects(a.objs).slots;
+  ok(a.placed.length === 64 && !a.same && !a.left.length && sa.slice(0, 64).every((x, i) => x.used && x.engine === 17 && x.name === readSoundFile(pack[i]).name) &&
+     !sa[64].used && a.placed.every((x, i) => x.slot === i + 1 && !x.update), "installPack: an empty pool -> the 64 in U001..U064, the pack's order");
+  // an older layout of a pack sound (another patch, its name) in U010, a user's sound in U001: the first updated in place
+  const s3 = readSoundFile(pack[3]), olderPatch = s3.patch.slice(); olderPatch[40] ^= 1;
+  let m = importSound(empty, 10, { ...s3, patch: olderPatch }).objs;
+  m = importSound(m, 1, readSoundFile(pack[9])).objs;
+  m = importSound(m, 1, { ...readSoundFile(pack[9]), name: "MY OWN" }).objs;
+  const b = installPack(m, pack), sb = parseSoundObjects(b.objs).slots;
+  ok(b.placed.length === 64 && b.placed.filter((x) => x.update).length === 1 && b.placed.find((x) => x.name === s3.name).slot === 10 &&
+     sb[0].name === "MY OWN" && sb.filter((x) => x.used).length === 65,
+     "installPack: an older sound of the pack's name updated in its slot (U010), the user's own (U001) kept, the rest in the free slots");
+  // 100 slots taken: 28 free, 36 left out
+  let full = empty;
+  for (let k = 1; k <= 100; k++) full = importSound(full, k, { ...readSoundFile(pack[0]), name: `FILL ${k}` }).objs;
+  const c = installPack(full, pack);
+  ok(c.placed.length === 28 && c.left.length === 36 && c.left[0] === readSoundFile(pack[28]).name, "installPack: 28 free slots -> 28 placed, 36 left out (named)");
+  const d = installPack(empty, pack.slice(0, 2), { ju06: false });
+  ok(parseSoundObjects(d.objs).slots.slice(0, 2).every((x) => x.engine === 13) && d.notes.length === 1, "installPack: no JU-06 -> VA sounds, the note once");
+}
+
 console.log(fails ? `SOUNDS TESTS FAILED (${fails})` : "sounds tests passed");
 process.exit(fails ? 1 : 0);

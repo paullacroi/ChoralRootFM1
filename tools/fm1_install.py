@@ -25,6 +25,9 @@ the FM-1 restarts and the installed identity is checked.
   fm1_install.py --backup FILE        (save what is stored on the FM-1: settings, user sounds, loops, samples ...)
   fm1_install.py --restore FILE       (write a backup back; ChoralRoot restarts afterwards)
   fm1_install.py PACKAGE.fwsc --backup FILE [--restore FILE]   (back up, install, restore onto the new firmware)
+                                      (after a ChoralRoot install with JU-06, its 64 sounds are placed in the free
+                                       user slots, those already there updated: web/packs/ju-06.json, as the web
+                                       installer; --no-ju06-pack skips it, --ju06-pack FILE places another pack)
   fm1_install.py --sounds             (ChoralRoot: list the 32 user sounds U01..U32)
   fm1_install.py --restore-favorites FILE [--yes]   (0.22 on: a --favorites text's marks back into object 23)
   fm1_install.py --favorites          (ChoralRoot 0.22 on: the sounds marked as favorites, read-only; P5's programs as
@@ -2220,9 +2223,8 @@ def ju06_as_va(sound):
     return (rec[:2] + bytes([13]) + rec[3:], name, 13, patch), True
 
 
-def import_sound(objs, slot, sound):
-    """sound: read_sound_file's result -> [(id, bytes)] to write. The patch goes into its store at slot (bit set);
-    the other kinds' blobs of that slot are cleared (as the FM-1 does when a sound is saved)."""
+def _imported(objs, slot, sound):
+    """import_sound's objects after the write: {id: bytes}"""
     rec, _name, _engine, patch = sound
     new = dict(objs)
     if is_pool(new):                               # (the pool: from an empty slot, no byte of the last sound kept)
@@ -2230,7 +2232,39 @@ def import_sound(objs, slot, sound):
     for kind in PATCH_KINDS:
         _set_blob(new, kind, slot, patch[1] if patch and patch[0] == kind else None)
     _set_record(new, slot, rec)
-    return _changes(objs, new)
+    return new
+
+
+def import_sound(objs, slot, sound):
+    """sound: read_sound_file's result -> [(id, bytes)] to write. The patch goes into its store at slot (bit set);
+    the other kinds' blobs of that slot are cleared (as the FM-1 does when a sound is saved)."""
+    return _changes(objs, _imported(objs, slot, sound))
+
+
+def install_pack(objs, sounds, ju06=True):
+    """a pack's sounds onto the FM-1 (web/fm1sounds.js installPack; the JU-06 pack after an install, docs/VA.md
+    "JU-06"): in the pack's order, each into the slot of a sound of its engine and its name already there (an update, in
+    its place), else the first free slot; what finds no slot is left out; every other sound stays. sounds:
+    read_sound_file's results; ju06: the FM-1 has JU-06 (else its sounds go as VA sounds: ju06_as_va). -> (changes
+    [(id, bytes)], placed [(slot, name, updated)], same: the sounds already there as they are, left: the names left out)"""
+    new, placed, same, left = dict(objs), [], 0, []
+    for sound in sounds:
+        if not ju06 or not is_pool(new):
+            sound, _conv = ju06_as_va(sound)
+        _rec, name, engine, _patch = sound
+        rows = parse_sound_objects(new)
+        at = next((r for r in rows if r["used"] and r["engine"] == engine and r["name"] == name), None) or \
+            next((r for r in rows if not r["used"]), None)
+        if not at:
+            left.append(name)
+            continue
+        nxt = _imported(new, at["slot"], sound)
+        if _changes(new, nxt):
+            placed.append((at["slot"], name, at["used"]))
+        else:
+            same += 1
+        new = nxt
+    return _changes(objs, new), placed, same, left
 
 
 def rename_sound(objs, slot, name):
@@ -2544,6 +2578,51 @@ def write_sounds(bl, changed, progress=lambda done, total: None, busy=lambda: No
             more = f"; not written: {', '.join(rest)}" if rest else ""
             raise BackupError(f"writing {object_name(i)}: {e}" + (" (the FM-1 refused the content)" if e.rc == 2 else "")
                               + more, e.rc)
+
+
+JU06_PACK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "web", "packs", "ju-06.json")
+
+
+def run_ju06_pack(up, out, path=JU06_PACK):
+    """after an install (the web installer's "Then place the 64 JU-06 sounds", docs/VA.md "JU-06"): on a ChoralRoot that
+    has JU-06 (has_ju06), the JU-06 pack (web/packs/ju-06.json, or --ju06-pack FILE) placed by install_pack. Never fails
+    the install: what goes wrong is said, and the sounds can be placed later (the device manager's Place all) -> the
+    number placed"""
+    import json
+    try:
+        bl, (version, fam) = open_backup(up)
+    except InstallError as e:
+        print(f"JU-06 sounds not placed: {e}", file=out)
+        return 0
+    try:
+        if fam != "choralroot" or not has_ju06(bl):
+            print(f"JU-06 sounds not placed: {version} has no JU-06 engine", file=out)
+            return 0
+        try:
+            pack = json.loads(open(path, encoding="utf-8").read())
+            sounds = [read_sound_file(x) for x in pack["sounds"]]
+        except (OSError, ValueError, KeyError, TypeError, InstallError) as e:
+            print(f"JU-06 sounds not placed: the pack {path}: {getattr(e, 'strerror', None) or e}", file=out)
+            return 0
+        prog = Progress(out)
+        try:
+            objs = read_sounds(bl, lambda d, t: prog.put(f"reading the sounds {d * 100 // max(1, t):3d}%"))
+            changes, placed, same, left = install_pack(objs, sounds)
+            if changes:
+                write_sounds(bl, changes, lambda d, t: prog.put(f"placing the JU-06 sounds {d * 100 // max(1, t):3d}%"),
+                             lambda: prog.put("busy: stop the loop on the FM-1"))
+        finally:
+            prog.end()
+    except InstallError as e:
+        print(f"JU-06 sounds not placed: {e} (the device manager's Place all places them later)", file=out)
+        return 0
+    finally:
+        bl.link.close()
+    updated = sum(1 for _s, _n, u in placed if u)
+    print(f"JU-06 sounds: {len(placed)} placed ({updated} updated), {same} already there" +
+          (f"; {len(left)} left out, no free user slot: free some and use the device manager's Place all" if left else ""),
+          file=out)
+    return len(placed)
 
 
 def run_sounds(up, a, out, ask):
@@ -3346,10 +3425,16 @@ def run(a, backend, out, ask):
         up.install(dev, image, product, prog)
     finally:
         prog.end()
+    rc = 0
     if a.restore:                                 # the backup onto the firmware just installed
         time.sleep(DELAY["start"])
-        return run_restore(up, a.restore, out, ask, True)
-    return 0
+        rc = run_restore(up, a.restore, out, ask, True)
+    # the JU-06 sounds (as the web installer, docs/VA.md "JU-06"): after a ChoralRoot package (its identity _920; the
+    # firmware's INFO tells, run_ju06_pack), unless --no-ju06-pack; after a restore, once the FM-1 is back
+    if not rc and not official and product.endswith("_920") and not getattr(a, "no_ju06_pack", False):
+        time.sleep(DELAY["reboot"] if a.restore else DELAY["start"])
+        run_ju06_pack(up, out, getattr(a, "ju06_pack", None) or JU06_PACK)
+    return rc
 
 
 # ------------------------------------------------------------- favourites ---
@@ -3661,6 +3746,11 @@ def main(argv=None, backend=None, out=sys.stdout, ask=ask_tty):
     ap.add_argument("--backup", metavar="FILE", help="save a backup of the FM-1 to FILE (a directory: a dated name) "
                                                      "before the install, or alone")
     ap.add_argument("--restore", metavar="FILE", help="restore a backup FILE onto the FM-1 (after the install, or alone)")
+    ap.add_argument("--no-ju06-pack", action="store_true",
+                    help="after a ChoralRoot install, do not place the 64 JU-06 sounds (by default they go into the free "
+                         "user slots on a firmware with JU-06; those already there are updated)")
+    ap.add_argument("--ju06-pack", metavar="FILE", help="the JU-06 pack placed after an install (default: "
+                                                        "web/packs/ju-06.json beside this tool)")
     ap.add_argument("--sounds", action="store_true", help="list the 32 user sounds (ChoralRoot): 'over FM6 02 FM BELL' "
                                                           "for one saved over a factory preset, '+' for one added")
     ap.add_argument("--favorites", action="store_true",

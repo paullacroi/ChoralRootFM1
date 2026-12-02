@@ -1818,6 +1818,27 @@ matrix has eight slots (`matrix full`); a parameter that cannot be modulated say
 
 More: [VA.md](VA.md).
 
+### JU-06
+
+JU-06 plays the VA's voice, but its editor is laid out as a Juno-106's panel, its sliders as bars:
+
+| Group | Screens |
+| --- | --- |
+| OSC | `DCO`: SAW · PULSE · SUB · NOISE (the four sources' levels), and LFO (vibrato) · PWM · PWM LFO · RANGE (in semitones; hold OPT for octaves: 16', 8', 4') |
+| FILT | `VCF`, over the filter curve: FREQ · RES · ENV · KYBD, and LFO · DRIVE |
+| ENV | `ENV`, over the envelope: ATTACK · DECAY · SUSTAIN · RELEASE, and VCA ATK · VCA DEC · VCA SUS · VCA REL |
+| LFO | `LFO`: RATE · DELAY |
+| MOD | `MOD`: two free modulation slots (Source · Dest · Amount), then EXPR |
+
+As on the Juno there is one envelope: ATTACK .. RELEASE move the filter's envelope and the VCA's together. The VCA
+row changes the VCA's alone (set it to a gate, ATK 6, DEC 0, SUS 127, REL 16, and the envelope moves the filter only,
+the Juno's VCA GATE). RANGE moves the pulse and the sub with the saw. A JU-06 sound carries the Juno's chorus: loading
+it sets the part's Chorus send (off, I, II, I+II: 0, 39, 63, 87 %), its reverb and delay stay. The web installer
+places the 64 JU-06 sounds of the Juno-106 bank in your free user slots right after it installs ChoralRoot (untick
+"Then place the 64 JU-06 sounds" to skip it), as `tools/fm1_install.py` does after an install (`--no-ju06-pack` to
+skip it); the device manager's JU-06 pack places them too. More: [VA.md](VA.md)
+"JU-06".
+
 ### FM6
 
 | Group | Screens |

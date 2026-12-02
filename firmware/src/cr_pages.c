@@ -50,11 +50,12 @@ static uint8_t cp_lay_on = 1;   /* (the layout tool's lay_layouts: the compiled 
 #else
 #define cp_lay_on 1
 #endif
-/* engine e's classic layout: its CR_LAYC index + 1, 0 none */
+/* engine e's classic layout: its CR_LAYC index + 1, 0 none (none at all when the second resource region that holds
+ * the layouts' tables is refused: cr_layout.h CR_LAYC_RES) */
 static uint32_t cp_lay_of(uint32_t e)
 {
     uint32_t i;
-    for (i = 0; cp_lay_on && i < CR_LAYC_N; i++)
+    for (i = 0; cp_lay_on && !CR_RES2_GONE(CR_LAYC_SCREENS) && i < CR_LAYC_N; i++)
         if (CR_LAYC[i].engine == e)
             return i + 1u;
     return 0;

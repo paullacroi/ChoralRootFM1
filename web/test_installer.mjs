@@ -32,7 +32,7 @@ import vm from "node:vm";
 import { logicalImage, productOf, STOCK_V15_SIZE } from "./fm1pkg.js";
 import { pack7, unpack7, pairOutput } from "./fm1ota.js";
 import { bkU32, bkR32, bkPack, bkUnpack, bkCrc, CR_BACKUP_IDS, BACKUP_IDS } from "./fm1backup.js";
-import { readSoundFile, parseSoundObjects, parseSyx, fm6BlobToVced, fm6VcedSyx } from "./fm1sounds.js";
+import { readSoundFile, parseSoundObjects, parseSyx, fm6BlobToVced, fm6VcedSyx, POOL_IDS } from "./fm1sounds.js";
 
 let failed = 0;
 const ok = (cond, what) => { console.log(`${what.padEnd(72)} ${cond ? "ok" : "FAIL"}`); if (!cond) failed++; };
@@ -272,6 +272,8 @@ function backupSide(version, ids, objs = [], uid = null) {   // uid: the unit's 
     }
     if (cmd >= 11 && cmd <= 14) { if (cmd >= 13) b.log.push(32 + a[0]); return cmd === 12 ? [a[0], a[1], a[2], a[3], 0] : [a[0], 0]; }
     if (cmd === 72 && /^ChoralRoot/.test(version)) { b.restarts++; return [0]; }
+    if (cmd === 76 && /^ChoralRoot/.test(version) && a.length === 4)   // (fm1sounds.js hasJu06's probe: engine 17 at a
+      return [b.ju06 && a[1] === 17 ? 2 : 1];                          // position no pool has: rc 2 known, 1 unknown)
     if (cmd === 76 && /^ChoralRoot/.test(version)) { b.selected = a.slice(0, 3); return a.length === 3 && a[0] <= 1 ? [0] : null; }   // SELECT (part, engine, position)
     return null;
   };
@@ -340,6 +342,47 @@ if (existsSync(built920)) ok(productOf(readFileSync(built920)) === META.product,
     "over Felucca: its settings, banks, FM6 bank restored on ChoralRoot (no samples: all-synth), then RESTART");
   ok(p.$.status.textContent.startsWith(en.restored) && p.$.status.textContent.includes("current music") && p.$.status.textContent.includes("project 1"),
     `over Felucca: the status lists what was restored and what stays in the file`);
+}
+// the JU-06 sounds after an install (docs/VA.md "JU-06"): "Then place the 64 JU-06 sounds" ticked, ChoralRoot with JU-06:
+// the pack (packs/ju-06.json) into the free slots, the user's sound kept; installed again: nothing written twice; a
+// firmware without JU-06: nothing placed, the install done all the same
+{
+  const pack = JSON.parse(readFileSync(join(HERE, "packs/ju-06.json"), "utf8"));
+  const mine = readSoundFile(pack.sounds[5]);
+  const run = async (side, tick = true) => {
+    const dev = new FakeFM1(image, { identity: "FM-1_920", bk: (id) => (id === "FM-1_920" ? side : null) });
+    const fetched = [];
+    const p = runPage({ navigator: midiOf(dev), fetch: async (url) => (fetched.push(url), url === "packs/ju-06.json"
+      ? { ok: true, status: 200, json: async () => pack } : pkgFetch(raw)(url)) });
+    await settle();
+    p.$["skip-backup"].checked = true;
+    p.$["ju06-pack"].checked = tick;
+    await p.$.go.fire("click");
+    return { p, dev, fetched };
+  };
+  const pool0 = new Map(POOL_IDS.map((id) => [id, new Uint8Array(0)]));
+  const cr = backupSide("ChoralRoot 0.46-ju06.2", [...CR_BACKUP_IDS, ...POOL_IDS], [...pool0]);
+  cr.ju06 = true;
+  {   // the user's own sound in U001 first (a VA sound named as a pack's: not the pack's, it stays)
+    const { importSound } = await import("./fm1sounds.js");
+    const r = importSound(pool0, 1, { ...mine, record: (() => { const x = mine.record.slice(); x[2] = 13; return x; })(), engine: 13 });
+    for (const c of r.changed) cr.objs.set(c.id, c.bytes);
+  }
+  const a = await run(cr);
+  const slots = parseSoundObjects(cr.objs).slots, ju = slots.filter((x) => x.used && x.engine === 17);
+  ok(a.dev.bad === 0 && ju.length === 64 && slots[0].engine === 13 && slots[0].name === mine.name && ju[0].label === "U002" &&
+     ju[0].name === readSoundFile(pack.sounds[0]).name && ju[63].label === "U065" && a.fetched.includes("packs/ju-06.json") &&
+     a.p.$.status.textContent === "Installed. JU-06 sounds: 64 placed (0 updated), 0 already there" && !a.p.$.done.hidden,
+     `JU-06 pack: after the install, 64 JU-06 sounds in U002..U065 in the pack's order, U001 (the user's) kept (${a.p.$.status.textContent})`);
+  const n0 = cr.log.length, b = await run(cr);
+  ok(cr.log.length === n0 && b.p.$.status.textContent === "Installed. JU-06 sounds: 0 placed (0 updated), 64 already there",
+     "JU-06 pack: installed again, the 64 found as they are, nothing written");
+  const old = backupSide("ChoralRoot 0.46", [...CR_BACKUP_IDS, ...POOL_IDS], [...pool0]);
+  const c = await run(old);
+  ok(!old.log.length && c.p.$.status.textContent === "Installed. This firmware has no JU-06 engine: the JU-06 sounds were not placed" &&
+     !c.fetched.includes("packs/ju-06.json") && !c.p.$.done.hidden, "JU-06 pack: on a firmware without JU-06, not placed (no fetch, nothing written), the install done");
+  const d = await run(cr, false);
+  ok(!d.fetched.includes("packs/ju-06.json") && d.p.$.status.textContent === en.done, "JU-06 pack: unticked, nothing asked of it");
 }
 // Skip backup: no backup request at all
 {
@@ -928,8 +971,10 @@ ok(html.includes('data-t="darkRescue"') && /hold OCT- alone and switch it on/.te
   ok(/\[hidden\]\s*\{\s*display:\s*none\s*!important/.test(html), "page: [hidden] wins over a class that sets display (the override box)");
   const src = scriptOf(html);
   ok(count(src, "requestMIDIAccess({") === 1 && count(src, "await midiAccess()") === 6 && /if \(DEMO\) throw new Error/.test(src) &&
-     count(src, "fetch(") === 1 && src.includes("await fetch(rel.pkg)") && !/XMLHttpRequest|sendBeacon|WebSocket|EventSource|importScripts|import\(/.test(src),
-     "page: one way to the browser's MIDI (refused in demo mode), one fetch (the chosen version's package)");
+     count(src, "fetch(") === 2 && src.includes("await fetch(rel.pkg)") && src.includes("await fetch(JU06_PACK)") &&
+     src.includes('const JU06_PACK = "packs/ju-06.json"') && !/XMLHttpRequest|sendBeacon|WebSocket|EventSource|importScripts|import\(/.test(src),
+     "page: one way to the browser's MIDI (refused in demo mode), two fetches (the chosen version's package; after an install, the JU-06 pack beside the page)");
+  ok(html.includes('<input id="ju06-pack" type="checkbox" checked>'), "page: \"Then place the 64 JU-06 sounds\" ticked unless untouched");
   const tvKeys = [...src.matchAll(/\btv\(([^)]*?)[,)]/g)].flatMap((m) => [...m[1].matchAll(/"([A-Za-z0-9]+)"/g)].map((x) => x[1]));
   ok(tvKeys.length >= 12 && tvKeys.every((k) => typeof en[k] === "string"), `texts: every key tv() fills has a text (${tvKeys.length}${tvKeys.filter((k) => typeof en[k] !== "string")})`);
   const used = new Set([...dataT, ...sayKeys, ...tfKeys, ...tvKeys, ...codes, "restoreSkipped", "noBackup", "install"]);

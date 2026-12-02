@@ -10,6 +10,8 @@
  *     pool's places as before; QUAD and GRAIN (in the image) as before
  *   - FM6's factory voices F1..F24: the init voice
  *   - the kerning of M and CRB: none (S's, the fallback font's, as before)
+ *   - the classic layouts (cr_layout.h CR_LAYC_RES: their sources, screens, value names): none served, P5 and JU-06
+ *     edited on their own pages (JU-06 the VA's)
  * The power-on runs through it, and a sound saved before still loads as it was. */
 #include <os/lock.h>
 #include <pthread.h>
@@ -39,7 +41,7 @@ static int t_res2_in(const void *p)
     return p == (const void *)VA_PRESETS || p == (const void *)FM6_PRESETS || p == (const void *)CZ_PRESETS ||
            p == (const void *)P5_TEST_PRESETS || p == (const void *)FM6_FACTORY || p == (const void *)FM6_ROM ||
            p == (const void *)AF_M_KB || p == (const void *)AF_M_KD || p == (const void *)AF_CRB_KB ||
-           p == (const void *)AF_CRB_KD;
+           p == (const void *)AF_CRB_KD || p == (const void *)CR_LAYC_SCREENS || p == (const void *)CR_LAYC_SRC;
 }
 
 static int fails, checks;
@@ -100,6 +102,13 @@ int main(void)
     fm6_slot_get(0, pk);
     fm6_factory(0, pk0);
     OK(!memcmp(pk, pk0, FM6_PACKED) && memcmp(pk, FM6_INIT, FM6_PACKED), "region in place: FM6's F1 is its factory voice");
+    t->eng_req = ENGI_PROPHET;
+    OK(cp_deep(t) == &cp_lay_deep[0] && cp_deep(t)->npages == 17u, "region in place: P5's editor its rows (cr_pages.c cp_deep)");
+#if FELUCCA_JU06
+    t->eng_req = ENGI_JU06;
+    OK(cp_deep(t) == &cp_lay_deep[1] && cp_deep(t)->npages == 9u, "region in place: JU-06's editor its panel");
+#endif
+    t->eng_req = ENGI_VA;
 
     /* ---- refused: the power-on, then every reader ---- */
     cr_res2_ok = 0;
@@ -170,6 +179,13 @@ int main(void)
     cu_pool_load(0, ENGI_VA, pool_pos_slot(ENGI_VA, 0));
     OK(!strcmp(psnd[0].name, "MY PAD") && !memcmp(&t->p[P_E0], &saved[P_E0], 8 * sizeof saved[0]),
        "refused: U001 saved before loads as it was (MY PAD)");
+    t->eng_req = ENGI_PROPHET;
+    OK(cp_deep(t) == ENGINES[ENGI_PROPHET]->deep, "refused: P5 edited on its own pages (no layout served)");
+#if FELUCCA_JU06
+    t->eng_req = ENGI_JU06;
+    OK(cp_deep(t) == &VA_DEEP, "refused: JU-06 edited on the VA's pages");
+#endif
+    cu_pool_load(0, ENGI_VA, pool_pos_slot(ENGI_VA, 0));
 
     /* ---- this build's again: the tables back ---- */
     cr_res2_ok = 1;

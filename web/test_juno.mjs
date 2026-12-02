@@ -180,9 +180,11 @@ const amtOf = (m) => (m ? (m.fine ? m.amt / 10 : m.amt) : 0);
   ok(recordValid(r) && r[2] === 17 && s.engine === 17 && s.engineName === "JU-06" && s.kind === "va" && s.patch.length === PATCH_SIZE.va && s.name === "Palmer Strng" &&
      String.fromCharCode(...r.subarray(4, 16)).replace(/\0+$/, "") === "Palmer Strng" && r[175] === 0xA6 && r[191] === 0,
      "the sound: a valid JU-06 record (engine 17, the template's), its name, added to the pool (binding mark, flags 0)");
-  const sv = soundFromJuno(parsed, 1, { engine: 13 });
-  ok(sv.record[2] === 13 && sv.engine === 13 && sv.record.every((b, i) => i === 2 || b === r[i]) && sv.patch.every((b, i) => b === s.patch[i]) &&
-     throws(() => soundFromJuno(parsed, 1, { engine: 12 }), /JU-06 or a VA sound/), "the sound as a VA sound (engine 13) on request: the same record and patch");
+  const sv = soundFromJuno(parsed, 1, { engine: 13 }), pj = parsed.patches[0], eq = (a, b) => Buffer.from(a).equals(Buffer.from(b));
+  ok(sv.record[2] === 13 && sv.engine === 13 && sv.record.every((b, i) => i === 2 || i === 16 + 34 || b === r[i]) &&
+     eq(sv.patch, junoToVa(pj).blob) && eq(s.patch, junoToVa(pj, { panel: true }).blob) &&
+     throws(() => soundFromJuno(parsed, 1, { engine: 12 }), /JU-06 or a VA sound/),
+     "the sound as a VA sound (engine 13) on request: the same record (its engine and chorus aside), the VA's layout; a JU-06 sound the panel's");
   const mac = junoToVa(parsed.patches[0]).macros;
   ok(mac.every((v, k) => r[16 + np - 8 + k] === v + 64) && mac[0] === junoToVa(parsed.patches[0]).values[CUT],
      "the sound: the record's macros (P_E0..P_E7) are the patch's CUT RES FENV DRIVE MIX DTN ATK REL");
@@ -207,6 +209,39 @@ const amtOf = (m) => (m ? (m.fine ? m.amt / 10 : m.amt) : 0);
      "the library: a DX7 .syx still goes to FM6");
 }
 
+/* ------------------------------------------------------------------ JU-06's panel (a JU-06 sound) --- */
+{
+  const ju = (set, w1, w2, opts) => junoToVa(one(set, w1, w2, opts), { panel: true });
+  const s = ju({}, { saw: true });
+  ok(s.values[O(0, "WAVE")] === 0 && s.values[O(1, "WAVE")] === 1 && s.values[O(2, "WAVE")] === 1 && s.values[O(2, "COARSE")] === -12 &&
+     s.values[OMODE + 3] === 2 && s.values[O(3, "KTRK")] === 0 && [1, 2, 3].every((k) => s.values[O(k, "LEVEL")] === 0) &&
+     s.values[O(0, "LEVEL")] === va({}, { saw: true }).values[O(0, "LEVEL")] && s.blob.length === PATCH_SIZE.va,
+     "panel: OSC 1 saw, 2 pulse, 3 sub an octave down, 4 noise, always there, the ones off at LEVEL 0; the saw's level the VA sound's");
+  const set = { "DCO LFO": 40, "VCF LFO": 50, "DCO PWM": 80 }, r = ju(set, { pulse: true, saw: false }), rv = va(set, { pulse: true, saw: false });
+  const m = mods(r.values);
+  ok(m[0].src === 5 && m[0].dst === 1 && m[1].src === 5 && m[1].dst === 14 && m[2].src === 5 && m[2].dst === 11 &&
+     amtOf(m[0]) === amtOf(has(rv.values, 5, 1)) && amtOf(m[1]) === amtOf(has(rv.values, 5, 14)) && amtOf(m[2]) === amtOf(has(rv.values, 5, 11)) &&
+     amtOf(m[0]) > 0 && amtOf(m[1]) > 0 && amtOf(m[2]) > 0 && r.values[O(1, "SHAPE")] === rv.values[O(1, "SHAPE")],
+     `panel: MOD 1 the DCO LFO (${amtOf(m[0])}), MOD 2 the VCF LFO (${amtOf(m[1])}), MOD 3 the PWM LFO (${amtOf(m[2])}): the VA sound's amounts in fixed slots`);
+  const z = mods(s.values);
+  ok(z.slice(0, 3).every((x, k) => x.src === 5 && x.dst === [1, 14, 11][k] && x.amt === 0 && !x.fine) && z.slice(3).every((x) => !x.src) &&
+     s.values[L(0, "WAVE")] === 1 && s.values[L(0, "DEPTH")] === 127 && s.values[L(0, "RATE")] === va({ "DCO LFO": 10 }).values[L(0, "RATE")] &&
+     !/LFO RATE 0/.test(ju({ "LFO RATE": 0 }).notes.join()),
+     "panel: the three routes there at 0 when off, LFO 1 the Juno's LFO all the same (the panel's sliders bring them in)");
+  const c = ju({}, { chorus: "II" });
+  ok(c.chorus === 80 && ju({}, { chorus: "I" }).chorus === 50 && ju({}, { chorus: "I+II" }).chorus === 110 && ju({}, { chorus: "off" }).chorus === 0 &&
+     va({}, { chorus: "II" }).chorus === 0 && !has(c.values, 6, 5) && c.values[O(3, "LEVEL")] === 0 && c.values[O(0, "LEVEL")] === s.values[O(0, "LEVEL")] &&
+     /CHORUS send at 63 % as the sound loads/.test(c.notes.join()),
+     "panel: the chorus is the part's CHORUS send the sound carries (I 50, II 80, I+II 110), no copy on an oscillator");
+  const sing = ju({ "VCF RES": 127, "VCF ENV": 60, "VCF LFO": 40 }, { saw: false, pulse: false });
+  const ms = mods(sing.values), ie = ms.findIndex((x) => x.src === 2 && x.dst === 2), il = ms.findIndex((x) => x.src === 5 && x.dst === 2);
+  ok(sing.values[O(0, "WAVE")] === 3 && ie >= 3 && il >= 3 && ms[1].dst === 14 && ms[1].amt === 0,
+     "panel: the singing filter's sine on OSC 1, its ENV 2 and LFO 1 routes after the panel's three (MOD 2 left at 0)");
+  const parsed = parseJunoSyx(frame(sliders(), sw1({ chorus: "I+II" }), sw2(), { name: "Wide" }));
+  ok(soundFromJuno(parsed, 1).record[16 + 34] === 110 + 64 && soundFromJuno(parsed, 1, { engine: 13 }).record[16 + 34] === 64,
+     "panel: a JU-06 record carries the chorus in its P_CHOR (110); a VA record keeps the template's 0");
+}
+
 /* ------------------------------------------------------------------ the JU-06 pack --- */
 const packPath = new URL("./packs/ju-06.json", import.meta.url), index = JSON.parse(readFileSync(new URL("./packs/index.json", import.meta.url), "utf8"));
 const pack = JSON.parse(readFileSync(packPath, "utf8")), files = readPack(pack);
@@ -216,7 +251,7 @@ ok(files.length === 64 && entry && entry.count === 64 && entry.engine === 17 && 
    "JU-06 pack: 64 JU-06 sounds (engine 17, a VA patch each), listed in index.json, each with its Juno patch");
 const again = files.map((f) => {
   const p = { sliders: Uint8Array.from(f.juno.sliders), sw1: f.juno.sw1, sw2: f.juno.sw2, name: f.juno.name, program: f.juno.program };
-  return Buffer.from(junoToVa(p).blob).toString("base64") === f.patch.data && junoName(f.juno.name) === f.name;
+  return Buffer.from(junoToVa(p, { panel: true }).blob).toString("base64") === f.patch.data && junoName(f.juno.name) === f.name;
 });
 ok(again.every(Boolean), `JU-06 pack: made by today's converter (${again.filter((x) => !x).length} differ: tools/juno/make_juno_pack.mjs makes it again)`);
 

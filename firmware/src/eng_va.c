@@ -629,9 +629,40 @@ static const param_desc_t *va_desc(const track_t *t, uint32_t page, uint32_t col
     return &VA_D_SHAPE[3];
 }
 
+/* JU-06 played as a Juno-106 (its panel, design/layouts/designs/ju06-panel.json; docs/VA.md "JU-06"), value i of
+ * patch p just set (old: before): the Juno has one envelope, so ENV 2's A D S R (the panel's ENV) set ENV 1's (the
+ * VCA's) too, unless ENV 1 is the VCA's GATE (web/fm1juno.js: ATK 6, DEC 0, SUS 127, REL 16; the panel's VCA row sets
+ * ENV 1 alone); OSC 1's COARSE (RANGE) moves the other pitched oscillators (the pulse, the sub) as far. Returns the
+ * value set with it (VA_X: none) */
+static uint32_t va_ju06_with(const track_t *t, int8_t *p, uint32_t i, int32_t old)
+{
+#if defined(FELUCCA_JU06) && FELUCCA_JU06
+    uint32_t k;
+    if (t->eng_req != ENGI_JU06)
+        return VA_X;
+    if (i == VA_OSC(0, VO_COARSE)) {
+        for (k = 1; k < 4u; k++)
+            if (p[VA_OMODE0 + k] != VOM_NOISE)
+                p[VA_OSC(k, VO_COARSE)] = (int8_t)clamp(p[VA_OSC(k, VO_COARSE)] + p[i] - old, -24, 24);
+        return VA_X;
+    }
+    if (i < VA_ENV(1, VE_ATK) || i > VA_ENV(1, VE_REL) || i == VA_ENV(1, VE_HOLD) ||
+        (p[VA_ENV(0, VE_ATK)] == 6 && !p[VA_ENV(0, VE_DEC)] && p[VA_ENV(0, VE_SUS)] == 127 && p[VA_ENV(0, VE_REL)] == 16))
+        return VA_X;
+    p[i - VE_N] = p[i];
+    return i - VE_N;
+#else
+    (void)t;
+    (void)p;
+    (void)i;
+    (void)old;
+    return VA_X;
+#endif
+}
+
 static void va_set(track_t *t, uint32_t page, uint32_t col, int32_t v)
 {
-    uint32_t tr = va_tr(t), i, k;
+    uint32_t tr = va_tr(t), i, j, k;
     int32_t old;
     if (tr >= VA_NPART || (i = va_index(tr, page, col)) == VA_X)
         return;
@@ -665,11 +696,12 @@ static void va_set(track_t *t, uint32_t page, uint32_t col, int32_t v)
             va_patch[tr][VA_OSC(k, VO_WAVE)] = VN_WHITE;
         va_patch[tr][VA_OSC(k, VO_KTRK)] = 0;
     }
+    j = va_ju06_with(t, va_patch[tr], i, old);  /* (JU-06: ENV 1 with ENV 2, RANGE) */
     for (k = 0; k < 8u; k++)                     /* a macro's value: the track's P_E too (va_block sees no change) */
-        if (VA_MACRO[k] == i) {
-            t->p[P_E0 + k] = va_patch[tr][i];
+        if (VA_MACRO[k] == i || VA_MACRO[k] == j) {
+            t->p[P_E0 + k] = va_patch[tr][VA_MACRO[k]];
             RING_PUBLISH();
-            va_mlast[tr][k] = va_patch[tr][i];
+            va_mlast[tr][k] = va_patch[tr][VA_MACRO[k]];
         }
 }
 

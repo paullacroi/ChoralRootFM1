@@ -201,6 +201,7 @@
         <p class="unit" id="unit" role="status" hidden></p>
       </div>
       <label class="check"><input id="skip-backup" type="checkbox"><span data-t="skipBackup"></span></label>
+      <label class="check"><input id="ju06-pack" type="checkbox" checked><span data-t="ju06Pack"></span></label>
       <label class="check" id="force-box" hidden><input id="force-risk" type="checkbox"><span data-t="forceRisk"></span></label>
       <pre id="log"></pre>
     </div>
@@ -309,6 +310,12 @@ const TEXT = {
     over: "Installing over the stock firmware, Felucca 1.0 or later, Melodee or ChoralRoot replaces it; the FM-1 reports FM-1_920 afterwards. Over Sloop, Bubba Machine, the Felucca 0.x betas and other firmwares the installer stops: switch with M-Flasher and the M-Bootloader instead (github.com/jvitkauskas/m-flasher), which install any firmware's package, ChoralRoot's included. An interrupted install is resumed by pressing Install again.",
     backupFirst: "Install first saves a backup of what is stored on the FM-1 (user sounds, loops, settings, FM6 patches) to a file on this computer. Felucca and ChoralRoot can be backed up; the stock firmware cannot.",
     skipBackup: "Skip the backup (I already saved one, or the FM-1 runs the stock firmware)",
+    ju06Pack: "Then place the 64 JU-06 sounds (the Juno-106 bank) in the free user slots; those already there are updated",
+    ju06Placing: "Placing the JU-06 sounds ",
+    ju06Done: "Installed. JU-06 sounds: {placed} placed ({updated} updated), {same} already there",
+    ju06Left: "; {n} left out, no free user slot: free some and use the device manager's Place all",
+    ju06NoEngine: "Installed. This firmware has no JU-06 engine: the JU-06 sounds were not placed",
+    ju06Failed: "Installed, but the JU-06 sounds were not placed: ",
     bkTitle: "Back up and restore",
     bkText: "A backup is one .json file holding everything stored on the FM-1: the settings, the 32 user sounds with their VA, FM6 and CZ-1 patches, the 10 loops, the FM6 patch bank and the CZ-1 banks. Restore writes it back; each part is checked before anything is written, and the FM-1 restarts at the end. Stop any loop first. Each flash write holds the sound for about 45 ms.",
     bkAcross: "Across firmwares: a Felucca backup restores its settings, user sounds and FM6 patches on ChoralRoot; a ChoralRoot backup restores the same on Felucca. What the other firmware cannot use (Felucca's songs and samples, ChoralRoot's VA patches and loops) stays in the file.",
@@ -482,7 +489,7 @@ const midiAccess = async () => {
 };
 const lockInstaller = (on) => {
   writing = on; $("go").disabled = on || (DEMO ? !canMidi : !image); $("stock-go").disabled = on || !stock; $("stock-file").disabled = on;
-  $("stock-recovery").disabled = on; $("skip-backup").disabled = on; $("force-risk").disabled = on; $("backup-go").disabled = on || !canMidi;
+  $("stock-recovery").disabled = on; $("skip-backup").disabled = on; $("ju06-pack").disabled = on; $("force-risk").disabled = on; $("backup-go").disabled = on || !canMidi;
   $("restore-go").disabled = on || !canMidi || !restoreArc; $("restore-file").disabled = on;
   $("snd-read").disabled = on || !canMidi; $("snd-file").disabled = on; $("check-go").disabled = on || !canMidi;
   renderSounds(); renderChips();
@@ -534,6 +541,31 @@ async function restoreArchive(up, archive) {
     const names = (ids) => ids.map(objectName).join(", ");
     sayK("restored", names(r.restored) + (r.skipped.length ? t("restoreSkipped") + names(r.skipped) + ")" : ""));
     log(`restored ${r.restored.join(" ")}; skipped ${r.skipped.join(" ") || "none"}`);
+  } finally { link.close(); }
+}
+// the JU-06 sounds after an install (docs/VA.md "JU-06"; "Then place the 64 JU-06 sounds", ticked unless untouched):
+// the device manager's JU-06 pack (packs/ju-06.json, beside this page) placed by fm1sounds.js installPack, on a
+// ChoralRoot that has JU-06 (hasJu06): a sound of the pack already there (JU-06, its name) updated in its slot, the others
+// into the free slots in the pack's order, what does not fit left out; the user's other sounds untouched (the backup
+// taken before the install holds them all)
+const JU06_PACK = "packs/ju-06.json";
+async function placeJu06(up) {
+  const link = await openBackup(up);
+  try {
+    const req = (r, o) => link.request(r, o), info = await deviceInfo(req);
+    if (!info || info.family !== "choralroot" || !(await hasJu06(req))) {
+      sayK("ju06NoEngine"); log(`ju06 pack: ${info ? info.version : "no INFO answer"}: no JU-06, not placed`); return;
+    }
+    const res0 = await fetch(JU06_PACK);
+    if (!res0.ok) throw new Error(`${JU06_PACK}: ${res0.status}`);
+    const pack = await res0.json(), objs = (await readSounds(req, (d, n) => sayK("sndReading", pct(d, n)))).objs;
+    const r = installPack(objs, pack.sounds, { quadV6: quadV6Of(info.version), ju06: true });
+    if (r.changed.length)
+      await writeSounds(req, r.changed, { onProgress: (d, n) => sayK("ju06Placing", pct(d, n)), onBusy: () => sayK("sndBusy") });
+    const updated = r.placed.filter((x) => x.update).length;
+    say(tf("ju06Done", { placed: r.placed.length, updated, same: r.same }) + (r.left.length ? tf("ju06Left", { n: r.left.length }) : ""));
+    log(`ju06 pack: ${r.placed.length} placed (${updated} updated), ${r.same} already there, ${r.left.length} left out` +
+        (r.notes.length ? `; ${r.notes.join("; ")}` : ""));
   } finally { link.close(); }
 }
 // the running firmware (handshake identity + INFO version) -> fm1ota.js classifyFirmware, or null (no FM-1 or another
@@ -1011,6 +1043,8 @@ $("go").addEventListener("click", async () => {
       okDone = true;
       // over another firmware: offer its data back (an update of ChoralRoot keeps its own flash)
       if (saved && backupFamily(saved.firmware) !== "choralroot" && confirm(t("restoreOffer"))) await restoreArchive(up, saved);
+      if ($("ju06-pack").checked)               // (a failure here leaves the install done: the sounds can be placed later)
+        await placeJu06(up).catch((e) => { sayK("ju06Failed", e.message); log(`ju06 pack: ${e.stack || e}`); });
     }
   } catch (e) { failSay(e); halted = began && !okDone && e.code !== "mismatch"; }
   lockInstaller(false);

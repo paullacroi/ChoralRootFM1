@@ -393,7 +393,13 @@ whose flash has no room left; it needs P5's 16 before it).
   served, P5 shows its own pages and JU-06 the VA's (`tests/cr_res2_test.c`).
 - **Cost** (the device build 0.46-ju06.1, 2026-12-01, GitHub Actions on the fork): XIP 572 892 B of 573 440 (+528 B
   over 0.46's 572 364: one `engine_t`, the name, the edit list, the few lines; 548 B left), RES2 14 160 B (+24: the
-  preset entry), RAM and POOL unchanged by it (no state of its own), the boot stub the locked one.
+  preset entry), RAM and POOL unchanged by it (no state of its own), the boot stub the locked one. **With the panel**
+  (the device build 0.46-ju06.2, 2026-12-02, GitHub Actions run 46851403075 on the fork): XIP 573 212 B of 573 440 (+320
+  over 0.46-ju06.1: the panel's copied pages, `va_ju06_with`, `cu_sends_own`; 228 B left; one core 569 484), RES2
+  15 992 B of 16 320 (+1 832: both layouts' sources, screens, texts and heads; 328 B left), RAM 95 360 B (+64: the
+  served `eng_deep_t`). The first build, with the sources and screens alone in the region, overflowed XIP by 60 B. The
+  64 sounds as factory presets would take about 4.5 KB (each about 17 values from the bank's common ones, its entry
+  and name): no region has it, so they stay the pack's.
 - Tests of the panel: `tests/cr_ju06_test.c` (the served pages, copies of the VA's descriptors; the screens; every cell
   turned; one envelope and the gate; RANGE; the chorus carried, saved and loaded; none of it on the VA),
   `tests/cr_layout_test.c` (the compiled tables), `tests/gen_layout_test.py`, `tests/cr_res2_test.c`,

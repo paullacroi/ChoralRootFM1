@@ -9,7 +9,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { isJunoSyx, parseJunoSyx, junoDecode, junoToVa, junoCutoffHz, junoName, soundFromJuno, JUNO_SLIDERS, JUNO_INIT } from "./fm1juno.js";
+import { isJunoSyx, parseJunoSyx, junoDecode, junoToVa, junoVaPack, junoCutoffHz, junoName, soundFromJuno, JUNO_SLIDERS, JUNO_INIT } from "./fm1juno.js";
 import { readSoundFile, recordValid, placeSound, parseSoundObjects, POOL_IDS, parseSyx, PATCH_SIZE } from "./fm1sounds.js";
 import { libraryItemsFromFile, importNotes, readPack } from "./fm1manager.js";
 
@@ -45,6 +45,15 @@ const mods = (v) => Array.from({ length: 8 }, (_, k) => ({ src: v[73 + 3 * k], d
   .filter((m) => m.src);
 const has = (v, src, dst) => mods(v).find((m) => m.src === src && m.dst === dst);
 const amtOf = (m) => (m ? (m.fine ? m.amt / 10 : m.amt) : 0);
+// the mod wheel's two slots (MODW -> DEP3, LFO3 -> PITCH) and the others
+const WHEEL = (m) => (m.src === 12 && m.dst === 28) || (m.src === 7 && m.dst === 1);
+const own = (v) => mods(v).filter((m) => !WHEEL(m));
+// the wheel at slots k, k + 1 of v, LFO 3 the Juno's LFO (LFO 1's when it is set) at DEPTH 0
+const wheelAt = (v, k) => {
+  const m = Array.from({ length: 2 }, (_, i) => ({ src: v[73 + 3 * (k + i)], dst: v[74 + 3 * (k + i)], amt: v[75 + 3 * (k + i)], fine: (v[MFINE0] >> (k + i)) & 1 }));
+  return m[0].src === 12 && m[0].dst === 28 && m[0].amt === 63 && !m[0].fine && m[1].src === 7 && m[1].dst === 1 && m[1].fine &&
+    Math.abs(amtOf(m[1]) * 18.75 - 1200 * Math.log2(1 + 127 / 2048)) < 1 && v[L(2, "DEPTH")] === 0 && v[L(2, "WAVE")] === 1;
+};
 
 {
   const a = frame(sliders(), sw1(), sw2()), b = frame(sliders({ "LFO RATE": 9 }), sw1(), sw2(), { pp: 5, ch: 0x30, name: "Named Patch" });
@@ -97,7 +106,7 @@ const amtOf = (m) => (m ? (m.fine ? m.amt / 10 : m.amt) : 0);
   ok(lv(all) <= 0.701 && lv(saw) < lv(va({ "DCO SUB": 64 }, { pulse: true })) && lv(va({ "VCA LEVEL": 20 })) < lv(saw),
      `levels: at most 0.7 in all (${lv(all).toFixed(2)}); more oscillators louder; VCA LEVEL lowers them`);
   const pw = (n, manual) => va({ "DCO PWM": n }, { pulse: true, saw: false }, { manual }).values;
-  ok(pw(0, true)[O(1, "SHAPE")] === 0 && pw(105, true)[O(1, "SHAPE")] === 127 && pw(127, true)[O(1, "SHAPE")] === 127 && !mods(pw(60, true)).length,
+  ok(pw(0, true)[O(1, "SHAPE")] === 0 && pw(105, true)[O(1, "SHAPE")] === 127 && pw(127, true)[O(1, "SHAPE")] === 127 && !own(pw(60, true)).length,
      "PWM MAN: the width itself (0: a square, 105 and up: FM-106's 95 %, the VA's narrowest)");
   const pl = pw(80, false), m = has(pl, 5, 11);
   ok(Math.abs(pl[O(1, "SHAPE")] - 48) <= 1 && m && Math.abs(amtOf(m) - 24) <= 1 && pl[L(0, "WAVE")] === 1 && pl[L(0, "DEPTH")] === 127,
@@ -124,7 +133,14 @@ const amtOf = (m) => (m ? (m.fine ? m.amt / 10 : m.amt) : 0);
   // pitch, the LFO
   const dl = va({ "DCO LFO": 127, "LFO RATE": 100 }).values, pm = has(dl, 5, 1);
   ok(pm && pm.fine && Math.abs(amtOf(pm) - 5.5) <= 0.1 && dl[MFINE0], `DCO LFO 127: LFO 1 on PITCH, +-${(amtOf(pm) * 18.75).toFixed(0)} ct (FM-106's 104), a fine amount (version 5)`);
-  ok(junoToVa(one({ "DCO LFO": 127 })).blob[1] === 5 && junoToVa(one({})).blob[1] === 4, "the blob: version 5 with a fine amount, else 4");
+  const unfine = junoToVa(one({})).values.slice();
+  unfine[MFINE0] = unfine[107] = 0;
+  ok(junoToVa(one({})).blob[1] === 5 && junoVaPack(unfine)[1] === 4, "the blob: version 5 with a fine amount (the wheel's: every sound), else 4");
+  // the mod wheel
+  const wv = va({ "DCO LFO": 40, "LFO RATE": 90, "LFO DELAY": 50 }, { pulse: true }).values, wn = mods(wv).length;
+  ok(wheelAt(wv, wn - 2) && own(wv).length === wn - 2 && wv[L(2, "RATE")] === wv[L(0, "RATE")] && wv[L(2, "FADE")] === wv[L(0, "FADE")] &&
+     wv[L(2, "FADE")] > 0 && wheelAt(va({}).values, 0) && va({ "LFO RATE": 30 }).values[L(2, "RATE")] < va({ "LFO RATE": 90 }).values[L(2, "RATE")],
+     `the mod wheel (CC 1): MODW opens LFO 3 (DEP3 63), LFO 3 on PITCH +-${(5.6 * 18.75).toFixed(0)} ct at the top (FM-106's CC 1 at 127), the Juno's LFO RATE and DELAY, the VA sound's last two slots`);
   const rate = (r) => va({ "DCO LFO": 20, "LFO RATE": r }).values[L(0, "RATE")];
   const hzOf = (v) => 0.05 * 800 ** (v / 127);
   ok(Math.abs(Math.log2(hzOf(rate(127)) / 15.65)) < 0.06 && Math.abs(Math.log2(hzOf(rate(64)) / (64 * 0.12322))) < 0.06 && rate(0) === 13,
@@ -224,10 +240,14 @@ const amtOf = (m) => (m ? (m.fine ? m.amt / 10 : m.amt) : 0);
      amtOf(m[0]) > 0 && amtOf(m[1]) > 0 && amtOf(m[2]) > 0 && r.values[O(1, "SHAPE")] === rv.values[O(1, "SHAPE")],
      `panel: MOD 1 the DCO LFO (${amtOf(m[0])}), MOD 2 the VCF LFO (${amtOf(m[1])}), MOD 3 the PWM LFO (${amtOf(m[2])}): the VA sound's amounts in fixed slots`);
   const z = mods(s.values);
-  ok(z.slice(0, 3).every((x, k) => x.src === 5 && x.dst === [1, 14, 11][k] && x.amt === 0 && !x.fine) && z.slice(3).every((x) => !x.src) &&
+  ok(z.slice(0, 3).every((x, k) => x.src === 5 && x.dst === [1, 14, 11][k] && x.amt === 0 && !x.fine) && z.length === 5 &&
      s.values[L(0, "WAVE")] === 1 && s.values[L(0, "DEPTH")] === 127 && s.values[L(0, "RATE")] === va({ "DCO LFO": 10 }).values[L(0, "RATE")] &&
      !/LFO RATE 0/.test(ju({ "LFO RATE": 0 }).notes.join()),
      "panel: the three routes there at 0 when off, LFO 1 the Juno's LFO all the same (the panel's sliders bring them in)");
+  const wd = ju({ "LFO RATE": 90, "LFO DELAY": 50 }).values;
+  ok(wheelAt(s.values, 3) && wheelAt(wd, 3) && wd[L(2, "RATE")] === wd[L(0, "RATE")] && wd[L(2, "FADE")] === wd[L(0, "FADE")] && wd[L(2, "FADE")] > 0 &&
+     wheelAt(ju(set, { pulse: true, saw: false }).values, 3),
+     "panel: MOD 4 and MOD 5 the mod wheel's vibrato on every sound (MODW -> DEP3, LFO3 -> PITCH), LFO 3 at LFO 1's RATE and DELAY");
   const c = ju({}, { chorus: "II" });
   ok(c.chorus === 80 && ju({}, { chorus: "I" }).chorus === 50 && ju({}, { chorus: "I+II" }).chorus === 110 && ju({}, { chorus: "off" }).chorus === 0 &&
      va({}, { chorus: "II" }).chorus === 0 && !has(c.values, 6, 5) && c.values[O(3, "LEVEL")] === 0 && c.values[O(0, "LEVEL")] === s.values[O(0, "LEVEL")] &&
@@ -235,8 +255,8 @@ const amtOf = (m) => (m ? (m.fine ? m.amt / 10 : m.amt) : 0);
      "panel: the chorus is the part's CHORUS send the sound carries (I 50, II 80, I+II 110), no copy on an oscillator");
   const sing = ju({ "VCF RES": 127, "VCF ENV": 60, "VCF LFO": 40 }, { saw: false, pulse: false });
   const ms = mods(sing.values), ie = ms.findIndex((x) => x.src === 2 && x.dst === 2), il = ms.findIndex((x) => x.src === 5 && x.dst === 2);
-  ok(sing.values[O(0, "WAVE")] === 3 && ie >= 3 && il >= 3 && ms[1].dst === 14 && ms[1].amt === 0,
-     "panel: the singing filter's sine on OSC 1, its ENV 2 and LFO 1 routes after the panel's three (MOD 2 left at 0)");
+  ok(sing.values[O(0, "WAVE")] === 3 && ie >= 5 && il >= 5 && ms[1].dst === 14 && ms[1].amt === 0 && wheelAt(sing.values, 3),
+     "panel: the singing filter's sine on OSC 1, its ENV 2 and LFO 1 routes after the panel's three and the wheel's two (MOD 2 left at 0)");
   const parsed = parseJunoSyx(frame(sliders(), sw1({ chorus: "I+II" }), sw2(), { name: "Wide" }));
   ok(soundFromJuno(parsed, 1).record[16 + 34] === 110 + 64 && soundFromJuno(parsed, 1, { engine: 13 }).record[16 + 34] === 64,
      "panel: a JU-06 record carries the chorus in its P_CHOR (110); a VA record keeps the template's 0");
@@ -265,9 +285,9 @@ if (existsSync(bin)) {
   const res = check(made.map((m) => m.blob));
   ok(res.length === made.length && res.every((x, i) => x === `ok ${made[i].macros.join(" ")}`),
      `firmware: va_blob_ok takes ${made.length} made-up patches, its macros = ours`);
-  const init = execFileSync(bin, ["--ju06-init"]).toString().trim().split(" "), ij = junoToVa(JUNO_INIT);
+  const init = execFileSync(bin, ["--ju06-init"]).toString().trim().split(" "), ij = junoToVa(JUNO_INIT, { panel: true });
   ok(init[0] === Buffer.from(ij.blob).toString("hex") && init.slice(1, 4).join(" ") === "INIT JU-06 " + ij.macros[0] &&
-     init.slice(3).map(Number).join() === ij.macros.join(), "firmware: INIT JU-06 (eng_va.c JUP_INIT) is the conversion of JUNO_INIT, its macros too");
+     init.slice(3).map(Number).join() === ij.macros.join(), "firmware: INIT JU-06 (eng_va.c JUP_INIT) is the panel's conversion of JUNO_INIT, its macros too");
   const pres = check(files.map((f) => Uint8Array.from(Buffer.from(f.patch.data, "base64"))));
   ok(pres.every((x, i) => { const r = Uint8Array.from(Buffer.from(files[i].record, "base64")); return x === "ok " + Array.from(r.subarray(16 + r[3] - 8, 16 + r[3]), (v) => v - 64).join(" "); }),
      "firmware: the JU-06 pack's 64 patches taken, their macros = their records'");

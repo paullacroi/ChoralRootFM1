@@ -499,12 +499,17 @@ _Static_assert(NELEM(VA_PRESETS) == NELEM(VA_PRESET_EDITS) && NELEM(VA_PRESETS) 
 #define VA_NPRESETS ((uint32_t)NELEM(VA_PRESETS))
 #if defined(FELUCCA_JU06) && FELUCCA_JU06
 /* JU-06's one preset, INIT JU-06 (its pool's INIT, as the CZ-1's INIT TONE: cr_bank.c pool_f0): a Juno-106's starting
- * panel as web/fm1juno.js converts it (JUNO_INIT: the saw at 8', VCF FREQ 127, VCA 64, ENV 0 / 0 / 127 / 30, no
- * modulation, the chorus off); web/test_juno.mjs compares this patch with that conversion (sound_templates
- * --ju06-init). The sounds themselves are user sounds (the device manager's JU-06 pack): the flash has no room left for
- * them as presets (docs/FLASH.md) */
-static const uint8_t JUP_INIT[] = {O_(0, LEVEL), 70, VA_CUT, 120, VA_FKTRK, 0, ENV1(20, 27, 127, 88), ENV2(20, 27, 127, 88),
-    VA_VEL, 0, 0xFF};
+ * panel as web/fm1juno.js converts it for JU-06's panel (JUNO_INIT: the saw at 8', VCF FREQ 127, VCA 64, ENV 0 / 0 /
+ * 127 / 30, no modulation, the chorus off; the pulse, the sub and the noise on OSC 2 3 4 at LEVEL 0, LFO 1 the Juno's
+ * LFO, MOD 1 2 3 its routes at 0, MOD 4 5 the mod wheel's vibrato on LFO 3); web/test_juno.mjs compares this patch with
+ * that conversion (sound_templates --ju06-init). The sounds themselves are user sounds (the device manager's JU-06
+ * pack): the flash has no room left for them as presets (docs/FLASH.md) */
+static const uint8_t JUP_INIT[] = {O_(0, LEVEL), 70, O_(1, WAVE), VW_SQR, O_(2, WAVE), VW_SQR, O_(2, COARSE), S8(-12),
+    MODE(3, NOISE), O_(3, KTRK), 0, VA_CUT, 120, VA_FKTRK, 0, ENV1(20, 27, 127, 88), ENV2(20, 27, 127, 88), VA_VEL, 0,
+    L_(0, RATE), 96, L_(0, WAVE), 1, L_(2, RATE), 96, L_(2, WAVE), 1, L_(2, DEPTH), 0,
+    VA_MOD(0, VM_SRC), VS_LFO1, VA_MOD(0, VM_DST), VD_PITCH, VA_MOD(1, VM_SRC), VS_LFO1, VA_MOD(1, VM_DST), VD_CUT,
+    VA_MOD(2, VM_SRC), VS_LFO1, VA_MOD(2, VM_DST), VD_SHP1 + 1, M_(3, VS_MODW, VD_DEP1 + 2, 63),
+    M_(4, VS_LFO1 + 2, VD_PITCH, 56), VA_MFINE0, 1u << 4, 0xFF};
 static const preset_t JU06_PRESETS[] RES_PRESET_VA = {
     {"INIT JU-06", {120, 0, 0, 0, 64, 0, 20, 88}, {20, 27, 127, 88}, 0, 0, {0, 0, 0, 0}, 0},
 };
@@ -632,14 +637,19 @@ static const param_desc_t *va_desc(const track_t *t, uint32_t page, uint32_t col
 /* JU-06 played as a Juno-106 (its panel, design/layouts/designs/ju06-panel.json; docs/VA.md "JU-06"), value i of
  * patch p just set (old: before): the Juno has one envelope, so ENV 2's A D S R (the panel's ENV) set ENV 1's (the
  * VCA's) too, unless ENV 1 is the VCA's GATE (web/fm1juno.js: ATK 6, DEC 0, SUS 127, REL 16; the panel's VCA row sets
- * ENV 1 alone); OSC 1's COARSE (RANGE) moves the other pitched oscillators (the pulse, the sub) as far. Returns the
- * value set with it (VA_X: none) */
+ * ENV 1 alone); OSC 1's COARSE (RANGE) moves the other pitched oscillators (the pulse, the sub) as far; LFO 1's RATE
+ * and FADE (the panel's LFO RATE and DELAY) set LFO 3's, the mod wheel's vibrato (web/fm1juno.js: MODW -> DEP3, LFO3 ->
+ * PITCH), so the wheel's vibrato runs with the Juno's LFO. Returns the value set with it (VA_X: none) */
 static uint32_t va_ju06_with(const track_t *t, int8_t *p, uint32_t i, int32_t old)
 {
 #if defined(FELUCCA_JU06) && FELUCCA_JU06
     uint32_t k;
     if (t->eng_req != ENGI_JU06)
         return VA_X;
+    if (i == VA_LFO(0, VL_RATE) || i == VA_LFO(0, VL_FADE)) {
+        p[i + 2 * VL_N] = p[i];
+        return VA_X;
+    }
     if (i == VA_OSC(0, VO_COARSE)) {
         for (k = 1; k < 4u; k++)
             if (p[VA_OMODE0 + k] != VOM_NOISE)

@@ -9,6 +9,7 @@
  * - every cell turned through KNOB 1..4: its VA parameter moves, the sound is edited, the cell hot with its label;
  * - one envelope: the panel's ENV (ENV 2) sets ENV 1 (the VCA's) too, and its macros, unless ENV 1 is the VCA's gate;
  *   the VCA row sets ENV 1 alone; RANGE (OSC 1's COARSE, OPT snaps octaves) moves the pulse and the sub, not the noise;
+ *   LFO 1's RATE and DELAY set LFO 3's (the mod wheel's vibrato: INIT JU-06's MOD 4 MODW -> DEP3, MOD 5 LFO3 -> PITCH);
  *   none of this on the VA;
  * - the chorus a JU-06 sound carries: saved, the part's CHORUS amount in its record (FX off too); loaded, the part's
  *   CHORUS send, its reverb and delay left; a VA sound leaves the sends (the 0.18 rule). */
@@ -217,12 +218,29 @@ int main(void)
     OK(b->get(t, 0, 2) == -12 && b->get(t, 2, 2) == -12 && b->get(t, 4, 2) == -24, "RANGE two octaves down (16'): the "
        "sub at -24");
 
+    /* the mod wheel's vibrato (web/fm1juno.js): MOD 4 MODW -> DEP3, MOD 5 LFO3 -> PITCH; LFO 3 at LFO 1's RATE, DELAY */
+    cu_pool_load(0, ENGI_JU06, 0);
+    OK(b->get(t, 27, 0) == VS_MODW && b->get(t, 27, 1) == VD_DEP1 + 2 && b->get(t, 27, 2) == 6300 &&
+       b->get(t, 28, 0) == VS_LFO1 + 2 && b->get(t, 28, 1) == VD_PITCH && b->get(t, 28, 2) == 560 &&
+       b->get(t, 20, 2) == 0 && b->get(t, 20, 0) == b->get(t, 18, 0),
+       "INIT JU-06: MOD 4 MODW -> DEP3 63, MOD 5 LFO3 -> PITCH 5.6, LFO 3 at DEPTH 0 and LFO 1's RATE");
+    at(CE_LFO, 0, 0);
+    ce_knob(0, -9, 0);                               /* RATE */
+    ce_knob(1, 12, 0);                               /* DELAY */
+    OK(b->get(t, 18, 0) < 96 && b->get(t, 20, 0) == b->get(t, 18, 0) && b->get(t, 18, 3) > 0 &&
+       b->get(t, 20, 3) == b->get(t, 18, 3) && b->get(t, 20, 2) == 0,
+       "the panel's LFO RATE and DELAY set LFO 3's too (RATE %d, FADE %d), its DEPTH left at 0", (int)b->get(t, 20, 0),
+       (int)b->get(t, 20, 3));
+
     /* none of this on the VA */
     cu_pool_load(0, ENGI_VA, 0);
     a0 = VA_DEEP.get(t, 10, 0);
+    bp = (uint32_t)VA_DEEP.get(t, 20, 0);
     VA_DEEP.set(t, 12, 0, a0 + 9);
     VA_DEEP.set(t, 0, 2, 12);
-    OK(VA_DEEP.get(t, 10, 0) == a0 && VA_DEEP.get(t, 2, 2) == 0, "the VA: ENV 2 and OSC 1's COARSE move nothing else");
+    VA_DEEP.set(t, 18, 0, VA_DEEP.get(t, 18, 0) + 9);
+    OK(VA_DEEP.get(t, 10, 0) == a0 && VA_DEEP.get(t, 2, 2) == 0 && VA_DEEP.get(t, 20, 0) == (int32_t)bp,
+       "the VA: ENV 2, OSC 1's COARSE and LFO 1's RATE move nothing else");
 
     /* the chorus a JU-06 sound carries */
     {

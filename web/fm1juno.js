@@ -199,8 +199,10 @@ const JV_M = (k, f) => 73 + k * 3 + f;                      // MOD k: SRC DST AM
 const JV_CUT = 27, JV_RES = 28, JV_DRIVE = 29, JV_FKTRK = 30, JV_FENV = 31, JV_VEL = 52, JV_OMIX = 97, JV_DTN = 98;
 const JV_OMODE = 99, JV_FENVF = 103, JV_MFINE0 = 106, JV_MFINE1 = 107;
 const JW_SAW = 0, JW_SQR = 1, JW_SIN = 3, JL_TRI = 1, JM_NOISE = 2;
-const JS_ENV2 = 2, JS_LFO1 = 5, JS_LFO2 = 6;
-const JD_PITCH = 1, JD_PIT = (k) => 2 + k, JD_SHP = (k) => 10 + k, JD_CUT = 14;
+const JS_ENV2 = 2, JS_LFO1 = 5, JS_LFO2 = 6, JS_LFO3 = 7, JS_MODW = 12;
+const JD_PITCH = 1, JD_PIT = (k) => 2 + k, JD_SHP = (k) => 10 + k, JD_CUT = 14, JD_DEP = (k) => 26 + k;
+// the mod wheel's vibrato at its top: FM-106's DCO LFO slider at 127 (DCO LFO / 2048 of the pitch, fm106_engine.h)
+const JN_WHEEL_CT = 1200 * Math.log2(1 + 127 / 2048);
 // each value's range (eng_va.c va_range) and the init patch (va_init_patch)
 function jvRange(i) {
   if (i < 24) {
@@ -239,9 +241,10 @@ const jnSecs = (ms) => (ms >= 10000 ? `${Math.round(ms / 1000)} s` : `${(ms / 10
 // MIX DTN ATK REL), chorus: the CHORUS send a JU-06 sound carries (0 .. 127; panel only), notes: what is approximated or
 // left out, one line each}. panel: a JU-06 sound, laid out for JU-06's panel on the device (design/layouts/designs/
 // ju06-panel.json): OSC 1 saw, 2 pulse, 3 sub, 4 noise always (a level 0 when off, so the panel's sliders bring them
-// in), LFO 1 the Juno's LFO always, MOD 1 / 2 / 3 its DCO, VCF and PWM routes always (AMT 0 when off), the chorus the
-// part's CHORUS send (the sound carries it, cr_ui.c cu_sends_load). Else (a VA sound): the oscillators and slots in
-// turn, the chorus a drifting copy of the main wave on a free oscillator
+// in), LFO 1 the Juno's LFO always, MOD 1 / 2 / 3 its DCO, VCF and PWM routes always (AMT 0 when off), MOD 4 / 5 the
+// mod wheel's vibrato (LFO 3), the chorus the part's CHORUS send (the sound carries it, cr_ui.c cu_sends_load). Else (a
+// VA sound): the oscillators and slots in turn, the wheel's two last, the chorus a drifting copy of the main wave on a
+// free oscillator
 export function junoToVa(patch, { panel = false } = {}) {
   const j = junoDecode(patch), p = jvInit(), notes = [];
   for (let k = 0; k < 4; k++) p[JV_O(k, 1)] = 0;
@@ -261,8 +264,8 @@ export function junoToVa(patch, { panel = false } = {}) {
       if (tenths) { if (k < 7) p[JV_MFINE0] |= 1 << k; else p[JV_MFINE1] = 1; }
     } else p[JV_M(k, 2)] = jnClamp(Math.round(a), -64, 63);
   };
-  // .. in slot order (the panel's: after its three routes); nothing for an amount of 0
-  let slot = panel ? 3 : 0;
+  // .. in slot order (the panel's: after its three routes and the wheel's two); nothing for an amount of 0
+  let slot = panel ? 5 : 0;
   const mod = (src, dst, amt, what) => {
     if (!Math.round(amt * 10)) return;
     if (slot >= 8) { notes.push(`${what}: no matrix slot left, left out`); return; }
@@ -273,13 +276,24 @@ export function junoToVa(patch, { panel = false } = {}) {
   const JN_ROUTE = [JD_PITCH, JD_CUT, JD_SHP(1)];
   if (panel) JN_ROUTE.forEach((d, k) => put(k, JS_LFO1, d, 0, ""));
   const route = (k, amt, what) => (panel ? put(k, JS_LFO1, JN_ROUTE[k], amt, what) : mod(JS_LFO1, JN_ROUTE[k], amt, what));
-  const setLfo = () => {
-    p[JV_L(0, 0)] = jvLfoOf(lfoHz); p[JV_L(0, 1)] = JL_TRI; p[JV_L(0, 2)] = 127;
+  const setLfo = (k = 0, depth = 127) => {                 // (LFO k as the Juno's LFO)
+    p[JV_L(k, 0)] = jvLfoOf(lfoHz); p[JV_L(k, 1)] = JL_TRI; p[JV_L(k, 2)] = depth;
     // DELAY: FM-106 waits delay x 520 samples, then fades the LFO in over 250 ms; the VA's FADE is one linear fade
     // from the note: its time is set so both are half-way at the same moment
-    p[JV_L(0, 3)] = j.lfoDelay ? jvTimeOf(2 * (j.lfoDelay * 520 / JN_FS * 1000) + 250) : 0;
+    p[JV_L(k, 3)] = j.lfoDelay ? jvTimeOf(2 * (j.lfoDelay * 520 / JN_FS * 1000) + 250) : 0;
   };
   if (panel) setLfo();                                     // (the panel's LFO: the Juno's RATE and DELAY, used or not)
+  // the mod wheel (CC 1): FM-106 takes it as its DCO LFO slider (fm106.c CC_ENTRIES: CC 1 "DCO LFO DEPTH"), a Juno's
+  // lever as more of the LFO on the pitch. Here it opens LFO 3 (the Juno's LFO again, its DEPTH 0: MODW -> DEP3) and
+  // LFO 3 moves the pitch (LFO3 -> PITCH), +-104 ct with the wheel at its top (FM-106's DCO LFO at 127), on top of the
+  // patch's own DCO LFO. Slots k and k + 1: the panel's MOD 4 and MOD 5 (LFO 3 there follows the panel's RATE and
+  // DELAY, eng_va.c va_ju06_with), a VA sound's last two
+  const wheel = (k) => {
+    setLfo(2, 0);
+    put(k, JS_MODW, JD_DEP(2), 63, "");
+    put(k + 1, JS_LFO3, JD_PITCH, jvPitchAmt(JN_WHEEL_CT), "");
+  };
+  if (panel) wheel(3);
   let lfoUsed = false;
   const useLfo = () => {
     if (lfoUsed) return;
@@ -415,6 +429,9 @@ export function junoToVa(patch, { panel = false } = {}) {
     [atk, 0, dec, sus, rel].forEach((v, f) => { p[JV_E(0, f)] = v; });
   }
   p[JV_VEL] = 0;                                            // (the Juno-106 has no velocity)
+  if (!panel) {                                             // (a VA sound: the wheel in the last two slots free)
+    if (slot <= 6) { wheel(slot); slot += 2; } else notes.push("The mod wheel's vibrato: no matrix slot left, left out");
+  }
   if (patch.manual) notes.push("A manual-mode message (F0 41 31): the panel as it was sent");
   if (patch.extra) notes.push("FM-106's own settings (arpeggio, tape, reverb, voice assign) are not part of a VA sound: left out");
   const blob = junoVaPack(p);

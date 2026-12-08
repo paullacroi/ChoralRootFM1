@@ -679,10 +679,10 @@ const QUAD_FX_V1 = "UQEBAwMjGgoAP2RkZGQAUBhIAC4ALAABAQEAAQFkACgAQAAofwAAQAAAAH8A
      "JU-06: hasJu06 asks SELECT engine 17 at position 16383: 2 (a bad position: the engine is there) yes, 1 (a bad engine) or no answer no");
 }
 
-/* ---- installPack (the installer places the JU-06 pack after an install, docs/VA.md "JU-06") ---- */
+/* ---- installPack (the installer places the JU-06 packs after an install, docs/VA.md "JU-06") ---- */
 {
   const { installPack } = await import("./fm1sounds.js");
-  const pack = JSON.parse(readFileSync(new URL("./packs/ju-06.json", import.meta.url), "utf8")).sounds;
+  const pack = JSON.parse(readFileSync(new URL("./packs/ju-06-factory-a.json", import.meta.url), "utf8")).sounds;
   const empty = new Map(POOL_IDS.map((id) => [id, new Uint8Array(0)]));
   const a = installPack(empty, pack), sa = parseSoundObjects(a.objs).slots;
   ok(a.placed.length === 64 && !a.same && !a.left.length && sa.slice(0, 64).every((x, i) => x.used && x.engine === 17 && x.name === readSoundFile(pack[i]).name) &&
@@ -703,6 +703,50 @@ const QUAD_FX_V1 = "UQEBAwMjGgoAP2RkZGQAUBhIAC4ALAABAQEAAQFkACgAQAAofwAAQAAAAH8A
   ok(c.placed.length === 28 && c.left.length === 36 && c.left[0] === readSoundFile(pack[28]).name, "installPack: 28 free slots -> 28 placed, 36 left out (named)");
   const d = installPack(empty, pack.slice(0, 2), { ju06: false });
   ok(parseSoundObjects(d.objs).slots.slice(0, 2).every((x) => x.engine === 13) && d.notes.length === 1, "installPack: no JU-06 -> VA sounds, the note once");
+
+  // slotDigest: a slot's 384 bytes; a sound placed anywhere has the same, an edit, a rename or a VA copy another
+  const { slotDigest } = await import("./fm1sounds.js");
+  const fc = JSON.parse(readFileSync(new URL("./packs/ju-06-future-classic.json", import.meta.url), "utf8")).sounds;
+  const f0 = readSoundFile(fc[0]), at7 = importSound(empty, 7, f0).objs, at77 = importSound(empty, 77, f0).objs;
+  const tweak = f0.patch.slice(); tweak[30] ^= 1;
+  const dg = slotDigest(at7, 7);
+  ok(/^[0-9a-f]{16}$/.test(dg) && slotDigest(at77, 77) === dg && slotDigest(at7, 8) === null &&
+     slotDigest(importSound(empty, 7, { ...f0, patch: tweak }).objs, 7) !== dg && slotDigest(importSound(empty, 7, { ...f0, name: "MINE" }).objs, 7) !== dg &&
+     slotDigest(importSound(empty, 7, f0, { ju06: false }).objs, 7) !== dg,
+     "slotDigest: the same sound in U007 and U077 the same; an empty slot null; an edited patch, a new name, the VA copy another");
+  // the factory banks A + B (128) onto a pool with the 64 Future Classic sounds (U001..U064; U010's patch edited since)
+  // and the user's own sound (U065): 63 free slots, then the 63 untouched Future Classic slots; 2 left out
+  const fb = JSON.parse(readFileSync(new URL("./packs/ju-06-factory-b.json", import.meta.url), "utf8")).sounds;
+  let fcPool = empty;
+  fc.forEach((x, k) => { fcPool = importSound(fcPool, k + 1, k === 9 ? { ...readSoundFile(x), patch: tweak } : x).objs; });
+  fcPool = importSound(fcPool, 65, { ...readSoundFile(pack[9]), name: "MY OWN" }).objs;
+  const replaces = fc.map((x) => slotDigest(importSound(empty, 1, x).objs, 1));
+  const e = installPack(fcPool, [...pack, ...fb], { replaces }), se = parseSoundObjects(e.objs).slots;
+  const rep = e.placed.filter((x) => x.replaced);
+  ok(e.placed.length === 126 && rep.length === 63 && e.left.length === 2 && e.left[1] === readSoundFile(fb[63]).name &&
+     e.placed.slice(0, 63).every((x, k) => x.slot === 66 + k && !x.replaced) && rep[0].slot === 1 && rep[0].replaced === f0.name &&
+     !rep.some((x) => x.slot === 10 || x.update) && se[9].name === readSoundFile(fc[9]).name && se[64].name === "MY OWN" &&
+     se.filter((x) => x.used).length === 128,
+     "installPack replaces: A + B into the 63 free slots, then the 63 untouched Future Classic slots (U001 first); U010 (edited) and U065 (the user's) kept, 2 left out");
+  const e2 = installPack(e.objs, [...pack, ...fb], { replaces });
+  ok(!e2.changed.length && e2.same === 126 && e2.left.length === 2 && !e2.placed.length, "installPack replaces: placed again, nothing changes");
+  const e3 = installPack(fcPool, pack);
+  ok(e3.placed.length === 63 && e3.left.length === 1 && !e3.placed.some((x) => x.replaced), "installPack: without replaces, the Future Classic sounds stay");
+}
+
+/* ---- packs/ju-06-install.json: what the installers place (tools/juno/make_ju06_install.mjs) ---- */
+{
+  const plan = JSON.parse(readFileSync(new URL("./packs/ju-06-install.json", import.meta.url), "utf8"));
+  const { slotDigest } = await import("./fm1sounds.js");
+  const empty = new Map(POOL_IDS.map((id) => [id, new Uint8Array(0)]));
+  const fc = JSON.parse(readFileSync(new URL("./packs/ju-06-future-classic.json", import.meta.url), "utf8")).sounds;
+  // the Future Classic pack as 0.46-ju06.3 placed it: today's, one name shortened another way since ("LFO Lft Up F")
+  const as3 = fc.map((x) => (x.name === "LFO Lf Up FX" ? { ...x, name: "LFO Lft Up F" } : x));
+  const set = new Set(plan.replaces.digests);
+  ok(plan.format === "choralroot-ju06-install" && plan.packs.join() === "ju-06-factory-a.json,ju-06-factory-b.json" &&
+     plan.replaces.digests.length === 192 && set.size === 192 && as3.every((x) => set.has(slotDigest(importSound(empty, 1, x).objs, 1))) &&
+     !set.has(slotDigest(importSound(empty, 1, fc.find((x) => x.name === "LFO Lf Up FX")).objs, 1)),
+     "ju-06-install.json: factory A then B; replaces the 3 x 64 Future Classic versions placed until now, 0.46-ju06.3's among them");
 }
 
 console.log(fails ? `SOUNDS TESTS FAILED (${fails})` : "sounds tests passed");

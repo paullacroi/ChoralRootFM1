@@ -38,8 +38,29 @@
    "patches": 0
   },
   {
-   "file": "ju-06.json",
+   "file": "ju-06-factory-a.json",
+   "name": "JU-06: Juno-106 factory bank A",
+   "engine": 17,
+   "count": 64,
+   "patches": 64
+  },
+  {
+   "file": "ju-06-factory-b.json",
+   "name": "JU-06: Juno-106 factory bank B",
+   "engine": 17,
+   "count": 64,
+   "patches": 64
+  },
+  {
+   "file": "ju-06-future-classic.json",
    "name": "JU-06: Future Classic bank",
+   "engine": 17,
+   "count": 64,
+   "patches": 64
+  },
+  {
+   "file": "ju-06-lixor.json",
+   "name": "JU-06: Lixor bank",
    "engine": 17,
    "count": 64,
    "patches": 64

@@ -1837,9 +1837,11 @@ a vibrato, as a Juno's lever does: up to about a semitone either way at the top,
 of the sound's own LFO. It is the MOD screen's two slots (MODW opens LFO 3, LFO 3 moves the pitch): turn MOD 5's Amount
 for a deeper or lighter vibrato, or route them to something else. A JU-06 sound carries the Juno's chorus: loading
 it sets the part's Chorus send (off, I, II, I+II: 0, 39, 63, 87 %), its reverb and delay stay. The web installer
-places the 64 JU-06 sounds of the Juno-106 bank in your free user slots right after it installs ChoralRoot (untick
-"Then place the 64 JU-06 sounds" to skip it), as `tools/fm1_install.py` does after an install (`--no-ju06-pack` to
-skip it); the device manager's JU-06 pack places them too. More: [VA.md](VA.md)
+places the Juno-106's 128 factory sounds (banks A and B, A11 to B88) in your user slots right after it installs
+ChoralRoot (untick "Then place the Juno-106's 128 factory sounds" to skip it), as `tools/fm1_install.py` does after an
+install (`--no-ju06-pack` to skip it). They fill the 128 slots, so they take the place of the Future Classic sounds an
+earlier install placed, unless you edited one; your own sounds stay, and what does not fit is left out. The device
+manager's JU-06 packs place any of the four banks (factory A, factory B, Future Classic, Lixor) where you have room. More: [VA.md](VA.md)
 "JU-06".
 
 ### FM6

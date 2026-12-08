@@ -354,9 +354,15 @@ whose flash has no room left; it needs P5's 16 before it).
   slider of the panel works from INIT; `web/test_juno.mjs` compares `sound_templates --ju06-init` with the JS). JU-06's macros' defaults are that preset's (CUT 120, ATK 20, REL 88), so its INIT loads it
   (`va_track_loaded` takes a preset's patch when the macros are the preset's). An engine with no preset is not in the
   picker (`cu_engine_melodic`): JU-06 needs this one.
-- **No other factory preset: the flash has no room** for the 64 Future Classic sounds (about 9 KB as presets: 0.46 left
-  about 1 KB of app space and 2 KB in the second resource region). They are user sounds: the device manager's JU-06
-  pack places them in JU-06's pool (64 of the 128 slots); a sound saved on JU-06 stays there.
+- **No other factory preset: the flash has no room** for 64 sounds (about 4.5 KB as presets: 0.46 left about 1 KB of
+  app space and 2 KB in the second resource region), let alone the Juno-106's 128 (measured 2026-12-08: about 6.4 KB as
+  edit lists, 17.6 of 108 values from the 128's common ones each, plus entry and name; 15.6 KB as patches, 7 KB in LZ4).
+  The only room is 0xE5000..0xE6FFF (8 KB after the update staging; Melodee reads 0xE7000), as a third resource region
+  the update loader would write like RES2's res2.bin (docs/BOOT-SAFETY.md): not done, as the loader is the risky part
+  and the pool's 128 slots stay shared by every engine anyway. They are user sounds: the installers
+  place the Juno-106's factory banks A and B in JU-06's pool after an install (below), and the device manager's JU-06
+  packs (factory A, factory B, Future Classic, Lixor: docs/DEVICE-MANAGER.md) place any of them; a sound saved on JU-06
+  stays there.
 - **Its records** are engine 17 with the VA's patch, and the slot's patch header names the VA (14: `upool.c
   up_patch_hdr`), so the VA's reader (`up_read_va`), `cr_backup.c crb_bank_ok` and the clients (a "va" patch, header
   14) take them unchanged; the record's engine says JU-06. A firmware without JU-06 (0.46 and older) reads a JU-06
@@ -416,14 +422,20 @@ whose flash has no room left; it needs P5's 16 before it).
   in the region, overflowed XIP by 60 B. The
   64 sounds as factory presets would take about 4.5 KB (each about 17 values from the bank's common ones, its entry
   and name; measured: a build with them overflowed RES2 by 6 392 B): no region has it, so they stay the pack's. **The
-  installer places them**: "Then place the 64 JU-06 sounds" (ticked) runs after an install (`web/index_pkg.html
-  placeJu06`, `fm1sounds.js installPack`): on a ChoralRoot with JU-06 (hasJu06), the pack beside the page
-  (`packs/ju-06.json`) into the free user slots in its order, a JU-06 sound of a pack sound's name updated in its slot
-  (installed again: nothing written; an older layout of the pack: updated), what does not fit left out and counted, the
-  user's other sounds untouched (the backup taken first holds them all); without JU-06, nothing. `tools/fm1_install.py`
-  does the same after a ChoralRoot package (`run_ju06_pack`, `install_pack`; `--no-ju06-pack` skips it, `--ju06-pack
-  FILE` places another pack; never fails the install: what goes wrong is printed), tested in `tests/install_test.py`
-  (`ju06_pack`).
+  installers place the factory sounds** (2026-12-08; until then the 64 Future Classic sounds): "Then place the
+  Juno-106's 128 factory sounds" (ticked) runs after an install (`web/index_pkg.html placeJu06`, `fm1sounds.js
+  installPack`): on a ChoralRoot with JU-06 (hasJu06), the packs `packs/ju-06-install.json` names (factory bank A,
+  then B) into the free user slots in their order, a JU-06 sound of a pack sound's name updated in its slot (installed
+  again: nothing written; an older layout of the pack: updated). The 128 fill the whole pool, so when no slot is free a
+  factory sound takes the slot of a Future Classic sound the installer (or the manager's Place all) placed before and
+  nobody touched since: `ju-06-install.json`'s `replaces` holds the digests of those sounds (`fm1sounds.js
+  slotDigest`: FNV-1a 64 of the slot's 384 bytes; the three versions of the Future Classic pack, 0.46-ju06.1 .. .3,
+  `tools/juno/make_ju06_install.mjs` from git), so a Future Classic sound edited, renamed or saved over has another
+  digest and stays. What does not fit is left out and counted; the user's other sounds untouched (the backup taken
+  first holds them all); without JU-06, nothing. Future Classic and Lixor stay the manager's packs.
+  `tools/fm1_install.py` does the same after a ChoralRoot package (`run_ju06_pack`, `install_pack`, `slot_digest`;
+  `--no-ju06-pack` skips it, `--ju06-pack FILE` places that pack instead; never fails the install: what goes wrong is
+  printed), tested in `tests/install_test.py` (`ju06_pack`, its digests checked against the JS's).
 - Tests of the panel: `tests/cr_ju06_test.c` (the served pages, copies of the VA's descriptors; the screens; every cell
   turned; one envelope and the gate; RANGE; INIT JU-06's wheel slots and LFO 3 following the panel's RATE and DELAY;
   the chorus carried, saved and loaded; none of it on the VA), `tests/cr_va_test.c` (MODW -> DEP3: the wheel down the

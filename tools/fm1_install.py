@@ -25,9 +25,11 @@ the FM-1 restarts and the installed identity is checked.
   fm1_install.py --backup FILE        (save what is stored on the FM-1: settings, user sounds, loops, samples ...)
   fm1_install.py --restore FILE       (write a backup back; ChoralRoot restarts afterwards)
   fm1_install.py PACKAGE.fwsc --backup FILE [--restore FILE]   (back up, install, restore onto the new firmware)
-                                      (after a ChoralRoot install with JU-06, its 64 sounds are placed in the free
-                                       user slots, those already there updated: web/packs/ju-06.json, as the web
-                                       installer; --no-ju06-pack skips it, --ju06-pack FILE places another pack)
+                                      (after a ChoralRoot install with JU-06, the Juno-106's 128 factory sounds are
+                                       placed in the free user slots, those already there updated, the untouched
+                                       Future Classic sounds placed before making room: web/packs/ju-06-install.json,
+                                       as the web installer; --no-ju06-pack skips it, --ju06-pack FILE places another
+                                       pack)
   fm1_install.py --sounds             (ChoralRoot: list the 32 user sounds U01..U32)
   fm1_install.py --restore-favorites FILE [--yes]   (0.22 on: a --favorites text's marks back into object 23)
   fm1_install.py --favorites          (ChoralRoot 0.22 on: the sounds marked as favorites, read-only; P5's programs as
@@ -2241,13 +2243,33 @@ def import_sound(objs, slot, sound):
     return _changes(objs, _imported(objs, slot, sound))
 
 
-def install_pack(objs, sounds, ju06=True):
-    """a pack's sounds onto the FM-1 (web/fm1sounds.js installPack; the JU-06 pack after an install, docs/VA.md
+def slot_digest(objs, slot):
+    """a pool slot's 384 bytes as one 16-hex-digit FNV-1a 64 (web/fm1sounds.js slotDigest, the same): a sound placed by
+    a pack and never touched since has the digest of its pack's sound written into an empty slot. None: not the pool,
+    or an empty slot"""
+    if not is_pool(objs):
+        return None
+    i, off = _pool_at(slot)
+    b = objs.get(i, b"")
+    if len(b) != POOL_BANK or not sound_record_valid(bytes(b[off:off + SOUND_REC])):
+        return None
+    h = 0xcbf29ce484222325
+    for x in b[off:off + POOL_SLOT]:
+        h = ((h ^ x) * 0x100000001b3) & 0xFFFFFFFFFFFFFFFF
+    return f"{h:016x}"
+
+
+def install_pack(objs, sounds, ju06=True, replaces=()):
+    """a pack's sounds onto the FM-1 (web/fm1sounds.js installPack; the JU-06 packs after an install, docs/VA.md
     "JU-06"): in the pack's order, each into the slot of a sound of its engine and its name already there (an update, in
-    its place), else the first free slot; what finds no slot is left out; every other sound stays. sounds:
-    read_sound_file's results; ju06: the FM-1 has JU-06 (else its sounds go as VA sounds: ju06_as_va). -> (changes
-    [(id, bytes)], placed [(slot, name, updated)], same: the sounds already there as they are, left: the names left out)"""
-    new, placed, same, left = dict(objs), [], 0, []
+    its place), else the first free slot, else (replaces: slot digests, slot_digest's) the first slot whose sound is
+    one of those, untouched (the Juno-106 factory sounds taking the place of the Future Classic sounds the installer
+    placed before); what finds no slot is left out; every other sound stays. sounds: read_sound_file's results; ju06:
+    the FM-1 has JU-06 (else its sounds go as VA sounds: ju06_as_va). -> (changes [(id, bytes)], placed [(slot, name,
+    updated, replaced: the name of the sound it took the place of, or None)], same: the sounds already there as they
+    are, left: the names left out)"""
+    new, placed, same, left, replaces = dict(objs), [], 0, [], set(replaces)
+    spare = [r for r in parse_sound_objects(new) if r["used"] and slot_digest(new, r["slot"]) in replaces] if replaces else []
     for sound in sounds:
         if not ju06 or not is_pool(new):
             sound, _conv = ju06_as_va(sound)
@@ -2255,12 +2277,18 @@ def install_pack(objs, sounds, ju06=True):
         rows = parse_sound_objects(new)
         at = next((r for r in rows if r["used"] and r["engine"] == engine and r["name"] == name), None) or \
             next((r for r in rows if not r["used"]), None)
+        was = None
+        if not at and spare:
+            was = spare.pop(0)
+            at = rows[was["slot"] - 1]
+        elif at:
+            spare = [r for r in spare if r["slot"] != at["slot"]]
         if not at:
             left.append(name)
             continue
         nxt = _imported(new, at["slot"], sound)
         if _changes(new, nxt):
-            placed.append((at["slot"], name, at["used"]))
+            placed.append((at["slot"], name, at["used"] and not was, was["name"] if was else None))
         else:
             same += 1
         new = nxt
@@ -2580,14 +2608,31 @@ def write_sounds(bl, changed, progress=lambda done, total: None, busy=lambda: No
                               + more, e.rc)
 
 
-JU06_PACK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "web", "packs", "ju-06.json")
+JU06_INSTALL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "web", "packs", "ju-06-install.json")
 
 
-def run_ju06_pack(up, out, path=JU06_PACK):
-    """after an install (the web installer's "Then place the 64 JU-06 sounds", docs/VA.md "JU-06"): on a ChoralRoot that
-    has JU-06 (has_ju06), the JU-06 pack (web/packs/ju-06.json, or --ju06-pack FILE) placed by install_pack. Never fails
-    the install: what goes wrong is said, and the sounds can be placed later (the device manager's Place all) -> the
-    number placed"""
+def ju06_install_plan(path=None, manifest=JU06_INSTALL):
+    """what run_ju06_pack places (web/packs/ju-06-install.json, as the web installer: tools/juno/make_ju06_install.mjs)
+    -> (the pack files in order, the slot digests their sounds may take the place of). path (--ju06-pack FILE): that
+    pack instead of the manifest's; the manifest's replaces still apply where it is there"""
+    import json
+    try:
+        plan = json.loads(open(manifest, encoding="utf-8").read())
+        packs = [os.path.join(os.path.dirname(manifest), f) for f in plan["packs"]]
+        replaces = frozenset(plan["replaces"]["digests"])
+    except (OSError, ValueError, KeyError, TypeError):
+        if not path:
+            raise
+        packs, replaces = [], frozenset()
+    return ([path] if path else packs), replaces
+
+
+def run_ju06_pack(up, out, path=None):
+    """after an install (the web installer's "Then place the Juno-106's 128 factory sounds", docs/VA.md "JU-06"): on a
+    ChoralRoot that has JU-06 (has_ju06), the packs of web/packs/ju-06-install.json (the Juno-106's factory banks A and
+    B; or --ju06-pack FILE) placed by install_pack, the Future Classic sounds placed before and never touched making
+    room (its replaces). Never fails the install: what goes wrong is said, and the sounds can be placed later (the
+    device manager's Place all) -> the number placed"""
     import json
     try:
         bl, (version, fam) = open_backup(up)
@@ -2598,16 +2643,19 @@ def run_ju06_pack(up, out, path=JU06_PACK):
         if fam != "choralroot" or not has_ju06(bl):
             print(f"JU-06 sounds not placed: {version} has no JU-06 engine", file=out)
             return 0
+        f = path or JU06_INSTALL
         try:
-            pack = json.loads(open(path, encoding="utf-8").read())
-            sounds = [read_sound_file(x) for x in pack["sounds"]]
+            packs, replaces = ju06_install_plan(path)
+            sounds = []
+            for f in packs:
+                sounds += [read_sound_file(x) for x in json.loads(open(f, encoding="utf-8").read())["sounds"]]
         except (OSError, ValueError, KeyError, TypeError, InstallError) as e:
-            print(f"JU-06 sounds not placed: the pack {path}: {getattr(e, 'strerror', None) or e}", file=out)
+            print(f"JU-06 sounds not placed: {f}: {getattr(e, 'strerror', None) or e}", file=out)
             return 0
         prog = Progress(out)
         try:
             objs = read_sounds(bl, lambda d, t: prog.put(f"reading the sounds {d * 100 // max(1, t):3d}%"))
-            changes, placed, same, left = install_pack(objs, sounds)
+            changes, placed, same, left = install_pack(objs, sounds, replaces=replaces)
             if changes:
                 write_sounds(bl, changes, lambda d, t: prog.put(f"placing the JU-06 sounds {d * 100 // max(1, t):3d}%"),
                              lambda: prog.put("busy: stop the loop on the FM-1"))
@@ -2618,8 +2666,10 @@ def run_ju06_pack(up, out, path=JU06_PACK):
         return 0
     finally:
         bl.link.close()
-    updated = sum(1 for _s, _n, u in placed if u)
-    print(f"JU-06 sounds: {len(placed)} placed ({updated} updated), {same} already there" +
+    updated = sum(1 for _s, _n, u, _r in placed if u)
+    replaced = sum(1 for _s, _n, _u, r in placed if r)
+    print(f"JU-06 sounds: {len(placed)} placed ({updated} updated, {replaced} in place of Future Classic sounds), "
+          f"{same} already there" +
           (f"; {len(left)} left out, no free user slot: free some and use the device manager's Place all" if left else ""),
           file=out)
     return len(placed)
@@ -3433,7 +3483,7 @@ def run(a, backend, out, ask):
     # firmware's INFO tells, run_ju06_pack), unless --no-ju06-pack; after a restore, once the FM-1 is back
     if not rc and not official and product.endswith("_920") and not getattr(a, "no_ju06_pack", False):
         time.sleep(DELAY["reboot"] if a.restore else DELAY["start"])
-        run_ju06_pack(up, out, getattr(a, "ju06_pack", None) or JU06_PACK)
+        run_ju06_pack(up, out, getattr(a, "ju06_pack", None))
     return rc
 
 
@@ -3747,10 +3797,11 @@ def main(argv=None, backend=None, out=sys.stdout, ask=ask_tty):
                                                      "before the install, or alone")
     ap.add_argument("--restore", metavar="FILE", help="restore a backup FILE onto the FM-1 (after the install, or alone)")
     ap.add_argument("--no-ju06-pack", action="store_true",
-                    help="after a ChoralRoot install, do not place the 64 JU-06 sounds (by default they go into the free "
-                         "user slots on a firmware with JU-06; those already there are updated)")
-    ap.add_argument("--ju06-pack", metavar="FILE", help="the JU-06 pack placed after an install (default: "
-                                                        "web/packs/ju-06.json beside this tool)")
+                    help="after a ChoralRoot install, do not place the Juno-106's 128 factory sounds (by default they "
+                         "go into the free user slots on a firmware with JU-06, those already there updated, the "
+                         "Future Classic sounds placed before and never edited making room)")
+    ap.add_argument("--ju06-pack", metavar="FILE", help="the JU-06 pack placed after an install instead of the factory "
+                                                        "banks A and B (web/packs/ju-06-install.json beside this tool)")
     ap.add_argument("--sounds", action="store_true", help="list the 32 user sounds (ChoralRoot): 'over FM6 02 FM BELL' "
                                                           "for one saved over a factory preset, '+' for one added")
     ap.add_argument("--favorites", action="store_true",

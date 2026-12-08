@@ -1836,12 +1836,22 @@ the Juno's VCA GATE). RANGE moves the pulse and the sub with the saw. The mod wh
 a vibrato, as a Juno's lever does: up to about a semitone either way at the top, at the LFO's RATE and DELAY, on top
 of the sound's own LFO. It is the MOD screen's two slots (MODW opens LFO 3, LFO 3 moves the pitch): turn MOD 5's Amount
 for a deeper or lighter vibrato, or route them to something else. A JU-06 sound carries the Juno's chorus: loading
-it sets the part's Chorus send (off, I, II, I+II: 0, 39, 63, 87 %), its reverb and delay stay. The web installer
-places the Juno-106's 128 factory sounds (banks A and B, A11 to B88) in your user slots right after it installs
-ChoralRoot (untick "Then place the Juno-106's 128 factory sounds" to skip it), as `tools/fm1_install.py` does after an
-install (`--no-ju06-pack` to skip it). They fill the 128 slots, so they take the place of the Future Classic sounds an
-earlier install placed, unless you edited one; your own sounds stay, and what does not fit is left out. The device
-manager's JU-06 packs place any of the four banks (factory A, factory B, Future Classic, Lixor) where you have room. More: [VA.md](VA.md)
+it sets the part's Chorus send (off, I, II, I+II: 0, 39, 63, 87 %), its reverb and delay stay.
+
+JU-06's factory presets are the Juno-106's factory sounds (from 0.46-ju06.4): after INIT JU-06, BRASS (A11) to OWGAN
+(B88) in the Juno's order, without its 11 drums, percussion and effects (Steel Drums, Snare Drum, Tom Toms, Timpani,
+Shaker, Gong, Drum Booms, Dust Storm, Hand Claps, Helicopter, Thunder), with Roland's names shortened to 12
+characters (MOVING STRGS, E. PIANO I; a name Roland used twice gets a 2: BRASS 2). Each sets the part's Chorus send
+to its chorus, as a JU-06 sound does. Your own JU-06 sounds follow them in the list. After an install of ChoralRoot
+the web installer ("Then sort out the JU-06 sounds") removes the copies of these sounds that an earlier install put
+in your user slots, unless you edited one, so those slots are free again; `tools/fm1_install.py` does the same
+(`--no-ju06-pack` to skip it). On 0.46-ju06.3 and before, JU-06 has INIT JU-06 alone and the installer places the
+Juno-106's 128 factory sounds (banks A and B) in your user slots instead. A MIDI program change reaches the first 128
+places of a list, so JU-06's own sounds after your 10th are chosen on the unit or from the device manager; JU-06's
+factory presets cannot be marked as favourites; a JU-06 sound you chose as the power-on sound before the update must
+be chosen again. If the screen says PRESETS MISSING (an install cut short, another tool's flashing), install
+ChoralRoot again with its own installer. The device manager's JU-06 packs place any of the four banks (factory A,
+factory B, Future Classic, Lixor) where you have room. More: [VA.md](VA.md)
 "JU-06".
 
 ### FM6

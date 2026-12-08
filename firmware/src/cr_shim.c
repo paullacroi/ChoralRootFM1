@@ -41,33 +41,27 @@ static void apply_preset_to(track_t *t, uint32_t pi) { cu_load(t, t->eng_req, pi
 static uint32_t steps_sig(const track_t *t) { (void)t; return 0; }
 
 #if CR_RES
-/* the resource region (cr_res.h): this build's? Once, after fl_plain_window_init; cr_res_ok stays 0 otherwise (a cut
- * install the stub did not catch, a region another firmware erased, a unit whose flash is not the expected part) */
+/* a resource region (cr_res.h): this build's? Once, after fl_plain_window_init; its cr_res*_ok stays 0 otherwise (a cut
+ * install the stub did not catch, a region another firmware erased, a unit whose flash is not the expected part). The
+ * header at flash lo: its magic, format, own CRC, the data's length (this build's section a..z, at lo + 64) and CRC-32,
+ * and the body's CRC-32, which must be the one in this build's commit marker: a region of another build is refused.
+ * The first region (.res), the second (.res2, HISTORY 3y296) and the third (.res3, 2026-12-08) under their magics */
 extern const uint8_t _res_start[], _res_end[];   /* firmware/app.ld .res: XIP FL_RES_DATA .. */
-static void cr_res_boot(void)
+static uint8_t cr_resn_boot(uint32_t lo, uint32_t hi, uint32_t magic, const uint8_t *a, const uint8_t *z)
 {
-    const cr_res_hdr_t *h = (const cr_res_hdr_t *)fm1_xip_ptr(FL_RES_LO);
-    uint32_t n = (uint32_t)(_res_end - _res_start);
-    cr_res_ok = (uint8_t)((uint32_t)(uintptr_t)_res_start == FM1_XIP(FL_RES_DATA) && n <= FL_RES_HI - FL_RES_DATA &&
-                          h->magic == CR_RES_MAGIC && h->format == CR_RES_FORMAT && h->hcrc == st_crc32(h, 60u) &&
-                          h->len == n && fm1_xip_rd32(CR_RES_MARK_OFF) == CR_RES_MARK_MAGIC &&   /* (the app area:
-                                                                                                  * read decrypted) */
-                          h->body_crc == fm1_xip_rd32(CR_RES_MARK_OFF + 12u) && st_crc32(_res_start, n) == h->crc);
+    const cr_res_hdr_t *h = (const cr_res_hdr_t *)fm1_xip_ptr(lo);
+    uint32_t n = (uint32_t)(z - a);
+    return (uint8_t)((uint32_t)(uintptr_t)a == FM1_XIP(lo + 0x40u) && n <= hi - lo - 0x40u && h->magic == magic &&
+                     h->format == CR_RES_FORMAT && h->hcrc == st_crc32(h, 60u) && h->len == n &&
+                     fm1_xip_rd32(CR_RES_MARK_OFF) == CR_RES_MARK_MAGIC &&   /* (the app area: read decrypted) */
+                     h->body_crc == fm1_xip_rd32(CR_RES_MARK_OFF + 12u) && st_crc32(a, n) == h->crc);
 }
 #endif
 #if CR_RES2
-/* the second region (cr_res.h CR_RES2, HISTORY 3y296): the same checks under its own magic; its data is this build's
- * .res2 (firmware/app.ld) */
 extern const uint8_t _res2_start[], _res2_end[];   /* XIP FL_RES2_DATA .. */
-static void cr_res2_boot(void)
-{
-    const cr_res_hdr_t *h = (const cr_res_hdr_t *)fm1_xip_ptr(FL_RES2_LO);
-    uint32_t n = (uint32_t)(_res2_end - _res2_start);
-    cr_res2_ok = (uint8_t)((uint32_t)(uintptr_t)_res2_start == FM1_XIP(FL_RES2_DATA) && n <= FL_RES2_HI - FL_RES2_DATA &&
-                           h->magic == CR_RES2_MAGIC && h->format == CR_RES_FORMAT && h->hcrc == st_crc32(h, 60u) &&
-                           h->len == n && fm1_xip_rd32(CR_RES_MARK_OFF) == CR_RES_MARK_MAGIC &&
-                           h->body_crc == fm1_xip_rd32(CR_RES_MARK_OFF + 12u) && st_crc32(_res2_start, n) == h->crc);
-}
+#endif
+#if CR_RES3
+extern const uint8_t _res3_start[], _res3_end[];   /* XIP FL_RES3_DATA .. */
 #endif
 
 static void persist_boot(void)         /* before settings_init / panel_init (project.c's, without the stores) */
@@ -89,11 +83,14 @@ static void persist_boot(void)         /* before settings_init / panel_init (pro
         cr_unit_id_set(uid);
     fl_plain_window_init();                                /* the data region reads as plaintext through XIP */
 #if CR_RES
-    cr_res_boot();                                         /* the resource region: this build's? (cr_res.h) */
+    cr_res_ok = cr_resn_boot(FL_RES_LO, FL_RES_HI, CR_RES_MAGIC, _res_start, _res_end);   /* this build's? (cr_res.h) */
 #endif
-#if CR_RES2
-    cr_res2_boot();                                        /* the second region: this build's? (before cr_bank_boot:
-                                                            * the pool's names are the presets') */
+#if CR_RES2                                                /* the second and third: before cr_bank_boot (the pool's
+                                                            * names are the presets') */
+    cr_res2_ok = cr_resn_boot(FL_RES2_LO, FL_RES2_HI, CR_RES2_MAGIC, _res2_start, _res2_end);
+#endif
+#if CR_RES3
+    cr_res3_ok = cr_resn_boot(FL_RES3_LO, FL_RES3_HI, CR_RES3_MAGIC, _res3_start, _res3_end);
 #endif
 #if BOARD_SMK37
     if (!cr_safe)
@@ -171,9 +168,9 @@ static void cr_splash(void)
     cr_draw(s, CR_ANIM_SETTLED);
     cu_intro_played = 1;
 #if CR_RES
-    if (!cr_res_ok || !cr_res2_ok) {               /* a region is not this build's: the screens lack their big type
-                                                    * (cr_res.h), or the factory presets their lists (the second);
-                                                    * say so in S, which is in the image, for 3 s */
+    if (!cr_res_ok || !cr_res2_ok || !cr_res3_ok) {   /* a region is not this build's: the screens lack their big
+                                                    * type (cr_res.h), or the factory presets their lists (the second,
+                                                    * JU-06's the third); say so in S, which is in the image, for 3 s */
         uint32_t w;
         lcd_fill(0, 196, 240, 44, T_BG);
         draw_text_box(0, 200, 240, &AF_S, !cr_res_ok ? "FONTS MISSING" : "PRESETS MISSING", T_THEME, 1);

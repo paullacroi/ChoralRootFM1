@@ -25,11 +25,13 @@ the FM-1 restarts and the installed identity is checked.
   fm1_install.py --backup FILE        (save what is stored on the FM-1: settings, user sounds, loops, samples ...)
   fm1_install.py --restore FILE       (write a backup back; ChoralRoot restarts afterwards)
   fm1_install.py PACKAGE.fwsc --backup FILE [--restore FILE]   (back up, install, restore onto the new firmware)
-                                      (after a ChoralRoot install with JU-06, the Juno-106's 128 factory sounds are
-                                       placed in the free user slots in their order (A11 first), those already there
-                                       updated and put in order, the untouched
-                                       Future Classic sounds placed before making room: web/packs/ju-06-install.json,
-                                       as the web installer; --no-ju06-pack skips it, --ju06-pack FILE places another
+                                      (after a ChoralRoot install with JU-06, the JU-06 sounds sorted out as the web
+                                       installer does, web/packs/ju-06-install.json: from 0.46-ju06.4 the Juno-106's
+                                       factory sounds are JU-06's factory presets and their untouched copies placed in
+                                       the user slots before are removed; on an earlier version its 128 factory sounds
+                                       are placed in the free user slots in their order (A11 first), those already
+                                       there updated and put in order, the untouched Future Classic sounds placed
+                                       before making room; --no-ju06-pack skips it, --ju06-pack FILE places another
                                        pack)
   fm1_install.py --sounds             (ChoralRoot: list the 32 user sounds U01..U32)
   fm1_install.py --restore-favorites FILE [--yes]   (0.22 on: a --favorites text's marks back into object 23)
@@ -1850,7 +1852,7 @@ SOUND_FORMAT = "choralroot-sound"
 # Sequential program number, the device manager's marks): tests/sound_templates.c prints the three from the firmware
 # built as the unit is, and its --check fails until the three lines below hold its strings verbatim (docs/SOUNDS.md
 # "The binding")
-FACTORY_PRESETS = {"7":["FULL ORGAN","JAZZ PERC","GOSPEL","SOFT FLUTE","ROCK DRIVE"],"8":["CLOUD PAD","SHIMMER","BREATH PAD","FROZEN","STRUM","SWARM","ACID DUST","GLITCH"],"12":["TINE EP","FM BELL","FM BASS","BRASS","FM PAD","MARIMBA","FM ORGAN","FM PLUCK","DX TINE","BRASS SECT","SOLID BASS","BELLS","DX MARIMBA","CLAVINET","DRAWBARS","STRINGS","GLASS PAD","SYNC LEAD","HARP","KALIMBA","FLUTE","STEEL DRUM","SAW BASS","TUBULAR","PIANO"],"13":["LUSH PAD","WARM PAD","GLASS PAD","SLOW STRINGS","ENSEMBLE STR","SYNTH BRASS","SOFT BRASS","POLY KEYS","PWM KEYS","CLAV","SOFT LEAD","HOLLOW","BELLS","SWEEP PAD","SOFT AAH","ORGANISH","DEEP SUB","PUNCH BASS","RUBBER BASS","SYNC BASS","MORPH PAD","VINYL KEYS","WIDE STRINGS","CLOUD PAD","SHIMMER"],"14":["INIT TONE","BRASS 1","BRASS 2","BRASS 3","STRINGS 1","STRINGS 2","STRINGS 3","STRINGS 4","ORCHESTRA","ACO.GUITAR","JAZZ GUITAR","ELEC.GUITAR","SLAP BASS","SYNTH.BASS","ELEC.BASS 1","ELEC.BASS 2","HARP","BRASS 4","SAXOPHONE","CELLO","FLUTE","WHISTLE","HARMONICA","RECORDER","KOTO","PIANO 1","PIANO 2","PIANO 3","ELEC.PIANO","HONKY-TONK","FUNKY CLAV 1","FUNKY CLAV 2","HARPSICHORD","JAZZ ORGAN 1","JAZZ ORGAN 2","PIPE ORGAN 1","PIPE ORGAN 2","ACCORDION","VOICE 1","VOICE 2","VOICE 3","MUSIC BOX","VIBRAPHONE","XYLOPHONE","MARIMBA","MALLET LOG","AFRO PERC","BELLS","METALLIC","SYN STRINGS","FAT ENSEMBLE","SITAR","SYNTH.LEAD 1","SYNTH.LEAD 2","SYNTH.LEAD 3","SYNTH.LEAD 4","SWEEP 1","SYN DRUMS 1","SYN DRUMS 2","CONGA","STEEL DRUM","SWEEP 2","JET ROAR","MOTORCYCLE","TYPHOON"],"15":["EP","BELL","BASS","PLUCK","BRASS","GLASS PAD","HOLLOW","SQUARE LEAD","METAL","WOBBLE","CLAV","STRINGS","MARIMBA","DRONE","FEEDBACK","NOISE-ISH"],"16":["INIT P5","ITS PROPHET5","AFTER RINGER","FOREVER KEYS","STABBY BRASS","NO WHINING","FANTASTIC 5","PDG ORGAN","CLAVICLE","BLOW BY BLOW","TAARICHOIR","REEDY STRPAD","CANNED HAPPY","SYNCHROTRILL","BORN IN 80S","STICKY PLUCK","WATERY PLUCK","BASS FACE","WHINY OPENER","SYNCTINK","TREMBL ORGAN","SCI-FI ECHO","UNICORN DRMS","COCKTAIL HR","NICE SMOOTH","TUMESC BASS","INTERNALIZED","BLINKR BELLS","UWATER TRILL","POLY MCFAT","REED EP","PIPE ORGANIS","FAT POLYBASS","CHORAL VOICE","HUM-ALONG","AFTRBLW HORN","MIDNIGHT PWM","RIPPLES","RADIO TOWERS","HARPSI-VIBE","INSTABIL PAD","VINTAGE WRLY","PRESSURE PTS","80S HORROR","NURSERYCOMP","HOUSE MOVER","VOCAL PAD","SQUARECLIFF","UNDER ICE","MARIMBA","UNISAWYER","RECORDER","GHOSTLY GLOW","UPTIGHT BASS","RAVECAVE","CELTIC MOON","MOUSE BLASTR","KYOTO","ORGAN PERC","DRM ORGONON","PLUCK HOLLOW","VELO RES LD2","REGAL MOVMNT","LOOSE SQUARE","RUBBR BUMPER","GALV BUCKET","SOFT SWELL","REVERB STRGS","LAGOON BASS","PLUCKTY DUCK","BELL TREE","RISER CHORD","TIMPANALLY","TUNED PERC","FUNKY BELLS","FEDBACK","NYLON FINGRS","FAINT MEMORY","FULL HEXAGON","ICONIC BRASS","SYNC SWELLPD","PRETTY PLUCK","FEATURE BASS","CHORUSLAYER","BETTER WAYS","BASSMENT","DENOUEMENT","SYNCWAVE","ORGANIZER","BULL BY HORN","NAIVE MELODY","POLY MORGUE","SWITCHBACK","PLUCKYNESS","CYBERIAN WND","METAL DRONE","LOW STRINGS","PERC E PIANO","FLUTES","PERC ORGAN","UNISON GLIDE","ORGAN W RES","TOY PIANO","TRUMPT FLUTE","ELEC PIANO I","OCTAVE SAWS","DELAYED HARM","ECHO REPEAT","PULSE W MOD","4THS W RES","SWEEP HARMS","SLOW SYNC","NOISE SWEEP","RES BELLS","HOLLOW SOUND","CAT"],"17":["INIT JU-06"]}
+FACTORY_PRESETS = {"7":["FULL ORGAN","JAZZ PERC","GOSPEL","SOFT FLUTE","ROCK DRIVE"],"8":["CLOUD PAD","SHIMMER","BREATH PAD","FROZEN","STRUM","SWARM","ACID DUST","GLITCH"],"12":["TINE EP","FM BELL","FM BASS","BRASS","FM PAD","MARIMBA","FM ORGAN","FM PLUCK","DX TINE","BRASS SECT","SOLID BASS","BELLS","DX MARIMBA","CLAVINET","DRAWBARS","STRINGS","GLASS PAD","SYNC LEAD","HARP","KALIMBA","FLUTE","STEEL DRUM","SAW BASS","TUBULAR","PIANO"],"13":["LUSH PAD","WARM PAD","GLASS PAD","SLOW STRINGS","ENSEMBLE STR","SYNTH BRASS","SOFT BRASS","POLY KEYS","PWM KEYS","CLAV","SOFT LEAD","HOLLOW","BELLS","SWEEP PAD","SOFT AAH","ORGANISH","DEEP SUB","PUNCH BASS","RUBBER BASS","SYNC BASS","MORPH PAD","VINYL KEYS","WIDE STRINGS","CLOUD PAD","SHIMMER"],"14":["INIT TONE","BRASS 1","BRASS 2","BRASS 3","STRINGS 1","STRINGS 2","STRINGS 3","STRINGS 4","ORCHESTRA","ACO.GUITAR","JAZZ GUITAR","ELEC.GUITAR","SLAP BASS","SYNTH.BASS","ELEC.BASS 1","ELEC.BASS 2","HARP","BRASS 4","SAXOPHONE","CELLO","FLUTE","WHISTLE","HARMONICA","RECORDER","KOTO","PIANO 1","PIANO 2","PIANO 3","ELEC.PIANO","HONKY-TONK","FUNKY CLAV 1","FUNKY CLAV 2","HARPSICHORD","JAZZ ORGAN 1","JAZZ ORGAN 2","PIPE ORGAN 1","PIPE ORGAN 2","ACCORDION","VOICE 1","VOICE 2","VOICE 3","MUSIC BOX","VIBRAPHONE","XYLOPHONE","MARIMBA","MALLET LOG","AFRO PERC","BELLS","METALLIC","SYN STRINGS","FAT ENSEMBLE","SITAR","SYNTH.LEAD 1","SYNTH.LEAD 2","SYNTH.LEAD 3","SYNTH.LEAD 4","SWEEP 1","SYN DRUMS 1","SYN DRUMS 2","CONGA","STEEL DRUM","SWEEP 2","JET ROAR","MOTORCYCLE","TYPHOON"],"15":["EP","BELL","BASS","PLUCK","BRASS","GLASS PAD","HOLLOW","SQUARE LEAD","METAL","WOBBLE","CLAV","STRINGS","MARIMBA","DRONE","FEEDBACK","NOISE-ISH"],"16":["INIT P5","ITS PROPHET5","AFTER RINGER","FOREVER KEYS","STABBY BRASS","NO WHINING","FANTASTIC 5","PDG ORGAN","CLAVICLE","BLOW BY BLOW","TAARICHOIR","REEDY STRPAD","CANNED HAPPY","SYNCHROTRILL","BORN IN 80S","STICKY PLUCK","WATERY PLUCK","BASS FACE","WHINY OPENER","SYNCTINK","TREMBL ORGAN","SCI-FI ECHO","UNICORN DRMS","COCKTAIL HR","NICE SMOOTH","TUMESC BASS","INTERNALIZED","BLINKR BELLS","UWATER TRILL","POLY MCFAT","REED EP","PIPE ORGANIS","FAT POLYBASS","CHORAL VOICE","HUM-ALONG","AFTRBLW HORN","MIDNIGHT PWM","RIPPLES","RADIO TOWERS","HARPSI-VIBE","INSTABIL PAD","VINTAGE WRLY","PRESSURE PTS","80S HORROR","NURSERYCOMP","HOUSE MOVER","VOCAL PAD","SQUARECLIFF","UNDER ICE","MARIMBA","UNISAWYER","RECORDER","GHOSTLY GLOW","UPTIGHT BASS","RAVECAVE","CELTIC MOON","MOUSE BLASTR","KYOTO","ORGAN PERC","DRM ORGONON","PLUCK HOLLOW","VELO RES LD2","REGAL MOVMNT","LOOSE SQUARE","RUBBR BUMPER","GALV BUCKET","SOFT SWELL","REVERB STRGS","LAGOON BASS","PLUCKTY DUCK","BELL TREE","RISER CHORD","TIMPANALLY","TUNED PERC","FUNKY BELLS","FEDBACK","NYLON FINGRS","FAINT MEMORY","FULL HEXAGON","ICONIC BRASS","SYNC SWELLPD","PRETTY PLUCK","FEATURE BASS","CHORUSLAYER","BETTER WAYS","BASSMENT","DENOUEMENT","SYNCWAVE","ORGANIZER","BULL BY HORN","NAIVE MELODY","POLY MORGUE","SWITCHBACK","PLUCKYNESS","CYBERIAN WND","METAL DRONE","LOW STRINGS","PERC E PIANO","FLUTES","PERC ORGAN","UNISON GLIDE","ORGAN W RES","TOY PIANO","TRUMPT FLUTE","ELEC PIANO I","OCTAVE SAWS","DELAYED HARM","ECHO REPEAT","PULSE W MOD","4THS W RES","SWEEP HARMS","SLOW SYNC","NOISE SWEEP","RES BELLS","HOLLOW SOUND","CAT"],"17":["INIT JU-06","BRASS","BRASS SWELL","TRUMPET","FLUTES","MOVING STRGS","BRASS+STRGS","CHOIR","PIANO I","ORGAN I","ORGAN II","COMBO ORGAN","CALLIOPE","DONALD PLUCK","CELESTE","E. PIANO I","E. PIANO II","CLOCK CHIMES","XYLOPHONE","BRASS III","FANFARE","STRINGS III","PIZZICATO","HIGH STRINGS","BASS CLARNET","ENGLISH HORN","BRASS ENSMBL","GUITAR","KOTO","DARK PLUCK","FUNKY I","SYNTH BASS I","LEAD I","LEAD II","LEAD III","FUNKY II","SYN BASS II","FUNKY III","THUD WAH","GOING UP","PIANO II","CLAV.","FRONTIER ORG","SYNTH PAD","SWEEP I","PLUCK SWEEP","REPEATER","SWEEP II","PLUCK BELL","DARK SYN PNO","SUSTAINER","WAH RELEASE","RES FUNK","ROCKET MEN","FX SWEEP","CAVERNS","STRINGS","VIOLIN","CHORUS VIBES","ORGAN I 2","HARPSICHRD I","RECORDER","PERC. PLUCK","NOISE SWEEP","SPACE CHIMES","NYLON GUITAR","ORCHSTRL PAD","BRIGHT PLUCK","ORGAN BELL","ACCORDION","FX RISE 1","FX RISE 2","BRASS 2","LUTE","CHORUS FUNK","TOMITA","FX SWEEP 1","SHARP REED","BASS PLUCK","RES RISE","HARPSICHRD 2","DARK ENSMBL","CONTACT WAH","NOISE SWP 2","GLASSY WAH","PHASE ENSMBL","CHORUSD BELL","CLAV","ORGAN 2","BASSOON","AUTO REL SWP","BRASS ENS 2","ETHEREAL","CHORS BELL 2","BLIZZARD","E. PIANO TRM","CLARINET","REEDY ORGAN","FLUTE - HORN","TOY RHODES","SURF'S UP","OW BASS","PICCOLO","MELODIC TAPS","MEOW BASS","VIOLIN HIGH","HIGH BELLS","ROLLING WAH","PING BELL","BRASSY ORGAN","LOW DK STRGS","PICCOLO TRPT","CELLO","HIGH STRGS 2","ROCKET MEN 2","FORBIDDEN PL","FROGGY","OWGAN"]}
 FACTORY_FIRST = {"7":0,"8":0,"12":0,"13":0,"14":1,"15":0,"16":1,"17":1}
 FACTORY_IDS = {"16":[0,1,2,3,6,7,8,10,11,12,13,15,16,17,18,19,20,21,23,24,25,26,27,28,29,30,31,32,34,41,43,45,46,47,51,53,54,56,59,60,61,62,65,66,67,68,70,72,77,79,82,83,85,86,87,89,92,93,95,97,100,101,103,104,107,108,109,110,111,112,113,114,115,117,120,122,123,127,128,131,132,133,135,136,137,139,140,142,143,146,147,148,150,152,156,159,162,164,165,168,169,171,172,173,179,181,183,184,185,187,188,189,194,198,199,200]}
 BIND_MARK, BIND_NOTE, BIND_FLAGS = 0xA6, 160 + 15, 176 + 15   # note[15] = the mark, flags[15] = factory index + 1
@@ -2300,6 +2302,32 @@ def install_pack(objs, sounds, ju06=True, replaces=()):
     return _changes(objs, new), placed, same, left
 
 
+def remove_untouched(objs, digests):
+    """the sounds whose slot is one of digests (slot_digest's: placed by a pack, never touched since) deleted, the
+    others left (web/fm1sounds.js removeUntouched: after an install of a firmware that has them as factory presets, the
+    Juno-106's factory sounds from 0.46-ju06.4, ju06_presets_of). -> (changes [(id, bytes)], removed [(slot, name)])"""
+    new, removed, gone = dict(objs), [], set(digests)
+    for r in parse_sound_objects(objs):
+        if r["used"] and slot_digest(new, r["slot"]) in gone:
+            nxt = dict(new)
+            for i, b in delete_sound(new, r["slot"]):
+                nxt[i] = b
+            new = nxt
+            removed.append((r["slot"], r["name"]))
+    return _changes(objs, new), removed
+
+
+JU06_PRESETS_FROM = 4
+
+
+def ju06_presets_of(version):
+    """does this firmware (INFO's version) have the Juno-106's factory sounds as JU-06's factory presets? The JU-06
+    builds before 0.46-ju06.4 have INIT JU-06 alone (web/fm1sounds.js ju06PresetsOf); any other version: yes"""
+    import re
+    m = re.search(r"ChoralRoot\s+0\.46-ju06\.(\d+)", str(version or ""), re.I)
+    return not m or int(m.group(1)) >= JU06_PRESETS_FROM
+
+
 def rename_sound(objs, slot, name):
     why = check_sound_name(name)
     if why:
@@ -2618,26 +2646,30 @@ JU06_INSTALL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "w
 
 def ju06_install_plan(path=None, manifest=JU06_INSTALL):
     """what run_ju06_pack places (web/packs/ju-06-install.json, as the web installer: tools/juno/make_ju06_install.mjs)
-    -> (the pack files in order, the slot digests their sounds may take the place of). path (--ju06-pack FILE): that
-    pack instead of the manifest's; the manifest's replaces still apply where it is there"""
+    -> (the pack files in order, the slot digests their sounds may take the place of, the slot digests of the sounds
+    removed instead on a firmware that has them as factory presets). path (--ju06-pack FILE): that pack instead of the
+    manifest's, nothing removed; the manifest's replaces still apply where it is there"""
     import json
     try:
         plan = json.loads(open(manifest, encoding="utf-8").read())
         packs = [os.path.join(os.path.dirname(manifest), f) for f in plan["packs"]]
         replaces = frozenset(plan["replaces"]["digests"])
-    except (OSError, ValueError, KeyError, TypeError):
+        remove = frozenset(plan.get("remove", {}).get("digests", ()))
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
         if not path:
             raise
-        packs, replaces = [], frozenset()
-    return ([path] if path else packs), replaces
+        packs, replaces, remove = [], frozenset(), frozenset()
+    return ([path] if path else packs), replaces, (frozenset() if path else remove)
 
 
 def run_ju06_pack(up, out, path=None):
-    """after an install (the web installer's "Then place the Juno-106's 128 factory sounds", docs/VA.md "JU-06"): on a
-    ChoralRoot that has JU-06 (has_ju06), the packs of web/packs/ju-06-install.json (the Juno-106's factory banks A and
-    B; or --ju06-pack FILE) placed by install_pack, the Future Classic sounds placed before and never touched making
-    room (its replaces). Never fails the install: what goes wrong is said, and the sounds can be placed later (the
-    device manager's Place all) -> the number placed"""
+    """after an install (the web installer's "Then sort out the JU-06 sounds", docs/VA.md "JU-06"): on a ChoralRoot
+    that has JU-06 (has_ju06), the packs of web/packs/ju-06-install.json (the Juno-106's factory banks A and B; or
+    --ju06-pack FILE) placed by install_pack, the Future Classic sounds placed before and never touched making room
+    (its replaces). On a firmware that has those sounds as JU-06's factory presets (ju06_presets_of: 0.46-ju06.4 on),
+    nothing is placed: the copies placed before and never touched are removed instead (its remove, remove_untouched),
+    freeing their slots; --ju06-pack FILE still places that pack. Never fails the install: what goes wrong is said,
+    and the sounds can be placed later (the device manager's Place all) -> the number placed (or removed)"""
     import json
     try:
         bl, (version, fam) = open_backup(up)
@@ -2650,13 +2682,15 @@ def run_ju06_pack(up, out, path=None):
             return 0
         f = path or JU06_INSTALL
         try:
-            packs, replaces = ju06_install_plan(path)
+            packs, replaces, remove = ju06_install_plan(path)
             sounds = []
             for f in packs:
                 sounds += [read_sound_file(x) for x in json.loads(open(f, encoding="utf-8").read())["sounds"]]
         except (OSError, ValueError, KeyError, TypeError, InstallError) as e:
             print(f"JU-06 sounds not placed: {f}: {getattr(e, 'strerror', None) or e}", file=out)
             return 0
+        if remove and ju06_presets_of(version):
+            return _ju06_remove(bl, out, version, remove)
         prog = Progress(out)
         try:
             objs = read_sounds(bl, lambda d, t: prog.put(f"reading the sounds {d * 100 // max(1, t):3d}%"))
@@ -2678,6 +2712,26 @@ def run_ju06_pack(up, out, path=None):
           (f"; {len(left)} left out, no free user slot: free some and use the device manager's Place all" if left else ""),
           file=out)
     return len(placed)
+
+
+def _ju06_remove(bl, out, version, remove):
+    """run_ju06_pack on a firmware with JU-06's factory presets: the untouched copies of them removed -> how many"""
+    prog = Progress(out)
+    try:
+        objs = read_sounds(bl, lambda d, t: prog.put(f"reading the sounds {d * 100 // max(1, t):3d}%"))
+        changes, removed = remove_untouched(objs, remove)
+        if changes:
+            write_sounds(bl, changes, lambda d, t: prog.put(f"removing the JU-06 copies {d * 100 // max(1, t):3d}%"),
+                         lambda: prog.put("busy: stop the loop on the FM-1"))
+    except InstallError as e:
+        print(f"JU-06 copies not removed: {e} (the device manager deletes them later; they play as before)", file=out)
+        return 0
+    finally:
+        prog.end()
+    free = sum(1 for r in parse_sound_objects(objs) if not r["used"]) + len(removed)
+    print(f"JU-06 sounds: {version} has the Juno-106's factory sounds as JU-06's factory presets; {len(removed)} "
+          f"untouched copies of them removed from the user slots ({free} free)", file=out)
+    return len(removed)
 
 
 def run_sounds(up, a, out, ask):
@@ -3802,9 +3856,11 @@ def main(argv=None, backend=None, out=sys.stdout, ask=ask_tty):
                                                      "before the install, or alone")
     ap.add_argument("--restore", metavar="FILE", help="restore a backup FILE onto the FM-1 (after the install, or alone)")
     ap.add_argument("--no-ju06-pack", action="store_true",
-                    help="after a ChoralRoot install, do not place the Juno-106's 128 factory sounds (by default they "
-                         "go into the free user slots on a firmware with JU-06, those already there updated, the "
-                         "Future Classic sounds placed before and never edited making room)")
+                    help="after a ChoralRoot install, leave the JU-06 sounds as they are (by default, from 0.46-ju06.4, "
+                         "the untouched copies of the Juno-106's factory sounds, now JU-06's factory presets, are "
+                         "removed from the user slots; on an earlier firmware with JU-06 its 128 factory sounds go "
+                         "into the free user slots, those already there updated, the Future Classic sounds placed "
+                         "before and never edited making room)")
     ap.add_argument("--ju06-pack", metavar="FILE", help="the JU-06 pack placed after an install instead of the factory "
                                                         "banks A and B (web/packs/ju-06-install.json beside this tool)")
     ap.add_argument("--sounds", action="store_true", help="list the 32 user sounds (ChoralRoot): 'over FM6 02 FM BELL' "

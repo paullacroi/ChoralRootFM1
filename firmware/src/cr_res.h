@@ -47,7 +47,20 @@
  * the region reads as eng_preset's stand-in (engines.c: "NO PRESET", the engine's defaults) and FM6's factory voices
  * as the init voice (eng_fm6.c fm6_slot_get); the splash says PRESETS MISSING. Nothing on the audio side or the second
  * core reads the region. The host and the emulator keep these tables in their image (the attributes empty,
- * cr_res2_ok the constant 1); the SMK-37 keeps its drum kits in its first region. */
+ * cr_res2_ok the constant 1); the SMK-37 keeps its drum kits in its first region.
+ *
+ * The third region (2026-12-08; docs/BOOT-SAFETY.md "The third resource region"): CR_RES3 1 (choralroot.c, the FM-1
+ * alone: on the SMK-37 0xE5000.. is its store, and JU-06 is off there), flash FL_RES3_LO..FL_RES3_HI (0xE5000..0xE6FFF,
+ * 8 KB right after the update's staging, never used by ChoralRoot; 0xE7000 is left alone), XIP 0x020E1040.. for its
+ * data (firmware/app.ld .res3):
+ *   .res3.ju06    JU-06's factory presets (ju06_presets.h, RES3_JU06: the list, the names, INIT JU-06's patch, the
+ *                 masks and values)
+ * The package carries it as the entry res3.bin (type CR_RES3_TYPE, tools/fm1pkg_make.py --res3), the whole region:
+ * the header with CR_RES3_MAGIC, the data, erased bytes after. The update loader writes its two sectors after the
+ * second region's and before the commit marker (ldr_core.c); a package without the entry leaves them. cr_shim.c checks
+ * it as the second; refused, cr_res3_ok is 0 and its readers go without (CR_REGION_GONE): JU-06's presets read as
+ * eng_preset's stand-in ("NO PRESET", the count kept) and load the init patch (eng_va.c va_track_loaded); the splash
+ * says PRESETS MISSING. The host and the emulator keep them in their image (cr_res3_ok the constant 1). */
 #pragma once
 #include <stdint.h>
 
@@ -77,7 +90,13 @@
 #ifndef RES2_DRUM
 #define RES2_DRUM
 #endif
-#if CR_RES || CR_RES2
+#ifndef CR_RES3
+#define CR_RES3 0
+#endif
+#ifndef RES3_JU06
+#define RES3_JU06                           /* (choralroot.c: JU-06's presets in the third region on the FM-1) */
+#endif
+#if CR_RES || CR_RES2 || CR_RES3
 #include "../hal/fm1_flash_map.h"
 #include "../hal/fm1_xip.h"
 #endif
@@ -88,6 +107,8 @@
 #define CR_RES_MARK_MAGIC 0x4D425243u       /* "CRBM" */
 #define CR_RES2_MAGIC 0x32455243u           /* "CRE2": the second region's header (else as the first's) */
 #define CR_RES2_TYPE 200u                   /* its UFW entry's type in the package (flash.bin 0, ota.bin 100) */
+#define CR_RES3_MAGIC 0x33455243u           /* "CRE3": the third region's header */
+#define CR_RES3_TYPE 201u                   /* its UFW entry's type */
 typedef struct {
     uint32_t magic, format;
     uint32_t len;                           /* data bytes from FL_RES_DATA (this build's .res) */
@@ -119,5 +140,22 @@ static uint8_t cr_res2_ok;                  /* 1: the second region is this buil
 #define cr_res2_ok 1
 #define CR_RES2_GONE(p) 0
 #endif
-/* a table in either region that is not there (a list whose region differs by board: RES_PRESET_VA) */
-#define CR_REGION_GONE(p) (CR_RES_GONE(p) || CR_RES2_GONE(p))
+#if CR_RES3
+static uint8_t cr_res3_ok;                  /* 1: the third region is this build's (cr_shim.c) */
+#ifndef CR_RES3_IN                          /* (tests/cr_res2_test.c: its own, the tables by name) */
+#define CR_RES3_IN(p) ((uint32_t)(uintptr_t)(p) >= FM1_XIP(FL_RES3_LO) && (uint32_t)(uintptr_t)(p) < FM1_XIP(FL_RES3_HI))
+#endif
+#define CR_RES3_GONE(p) (!cr_res3_ok && CR_RES3_IN(p))
+#else
+#define cr_res3_ok 1
+#define CR_RES3_GONE(p) 0
+#endif
+/* a table in any region that is not there (a list whose region differs by board: RES_PRESET_VA). Out of line: its
+ * readers are many (eng_preset's eleven, the engines' loads), and three range checks inline at each would cost the
+ * app slot more than the call (2026-12-08). Main loop only */
+static __attribute__((noinline)) int cr_region_gone(const void *p)
+{
+    (void)p;
+    return CR_RES_GONE(p) || CR_RES2_GONE(p) || CR_RES3_GONE(p);
+}
+#define CR_REGION_GONE(p) cr_region_gone((const void *)(p))

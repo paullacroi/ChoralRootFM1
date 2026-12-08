@@ -37,6 +37,11 @@
  * 0xB0000..0xB2FFF: 0xB3000 is the progressions' store); its sectors are written in the same pass, after the first region's and before the marker, plain
  * as they come. A package without the entry (the FM-1's before 3y296, the SMK-37's before 3y309) writes none and
  * leaves them; the record sweep skips them.
+ * The third resource region (the FM-1 alone, 2026-12-08; cr_res.h CR_RES3: JU-06's factory presets): the entry res3.bin
+ * (type LDR_RES3_TYPE, exactly LDR_RES3_HI - LDR_RES3_LO bytes) holds flash 0xE5000..0xE6FFF, right above the
+ * staging area; its two sectors are written after the second region's and before the marker, the same way. A package
+ * without it writes none and leaves them; the record sweep skips them (the end of sector 0xE4000, the staging
+ * record's place, is still swept).
  * Power loss during 3 (the SPL does not start the loader from the flash copy
  * of the record on a cold boot: BOOT-SAFETY.md): the stub finds no marker and
  * hands over to the staged loader, or to the ROM's USB boot.
@@ -76,6 +81,12 @@ _Static_assert(LDR_RES_HI > LDR_APP_HI && LDR_RES_HI <= LDR_REC_HI, "the resourc
 #endif
 #define LDR_RES2_TYPE 200u                      /* cr_res.h CR_RES2_TYPE, tools/fm1pkg_make.py RES2_TYPE */
 _Static_assert(LDR_RES2_LO >= LDR_RES_HI && LDR_RES2_HI <= LDR_REC_HI, "the second region: in the record window, above");
+#if !BOARD_SMK37
+#define LDR_RES3_LO 0xE5000u                    /* hal/fm1_flash_map.h FL_RES3_LO .. FL_RES3_HI (2026-12-08): after the */
+#define LDR_RES3_HI 0xE7000u                    /* staging (ota.c OTA_AREA .. 0xE4FFF); 0xE7000 is left alone */
+#define LDR_RES3_TYPE 201u                      /* cr_res.h CR_RES3_TYPE, tools/fm1pkg_make.py RES3_TYPE */
+_Static_assert(LDR_RES3_LO >= LDR_RES2_HI && LDR_RES3_HI <= LDR_REC_HI, "the third region: in the record window, above");
+#endif
 #define LDR_STUB_SEC 0x4000u                    /* the directory and the boot stub */
 #define LDR_MARK_SEC 0x91000u                   /* stub_core.h STUB_MARK_SEC, STUB_MARK_OFF */
 #define LDR_MARK_OFF 0x91FE0u
@@ -204,37 +215,53 @@ static int ldr_sector(uint32_t src, uint32_t s, uint8_t *sec, uint8_t *cur, uint
     return -11;                                          /* verify failed twice */
 }
 
-/* the package's second region (res2.bin): its offset in the package, 0 = none. ota_ufw left the entries decrypted
- * in hdr; an entry of the type with another length is refused (the install stops before anything is written) */
-static int ldr_res2(const uint8_t *hdr, uint32_t *off)
+/* the package's entry of type t (res2.bin, res3.bin): its offset in the package, 0 = none. ota_ufw left the entries
+ * decrypted in hdr; an entry of the type whose length is not n is refused with rc (the install stops before anything
+ * is written) */
+static int ldr_entry(const uint8_t *hdr, uint32_t t, uint32_t n, int rc, uint32_t *off)
 {
     uint32_t i, nent = ota_rd16(hdr + 8);
     *off = 0;
-#ifdef LDR_RES2_TYPE
     for (i = 0; i < nent; i++) {
         const uint8_t *e = hdr + 0x40 + i * 0x50u;
-        if (ota_rd16(e) != LDR_RES2_TYPE)
+        if (ota_rd16(e) != t)
             continue;
-        if (ota_rd32(e + 12) != LDR_RES2_HI - LDR_RES2_LO || !ota_rd32(e + 8))
-            return -13;
+        if (ota_rd32(e + 12) != n || !ota_rd32(e + 8))
+            return rc;
         *off = ota_rd32(e + 8);
     }
-#else
-    (void)hdr; (void)i; (void)nent;
-#endif
+    return 0;
+}
+
+/* a region's sectors lo..hi from the package (from package offset off), before the marker */
+static int ldr_region(uint32_t off, uint32_t lo, uint32_t hi, uint8_t *sec, uint8_t *cur, uint32_t mark,
+                      uint32_t *open, uint32_t *done, uint32_t total)
+{
+    uint32_t s;
+    int rc;
+    for (s = lo; off && s < hi; s += 0x1000u) {
+        if ((rc = ldr_sector(off + (s - lo), s, sec, cur, mark, open)) != 0)
+            return rc;
+        *done += 0x1000u;
+        ldr_progress(*done, total);
+    }
     return 0;
 }
 
 static int ldr_session(void)
 {
     static uint8_t hdr[0x400], sec[0x1000], cur[0x1000];
-    uint32_t i, fl_off, fl_size, ota_off, ota_len, key, s, done = 0, open = 0, hi, r2_off, total;
+    uint32_t i, fl_off, fl_size, ota_off, ota_len, key, s, done = 0, open = 0, hi, r2_off, r3_off = 0, total;
     int rc, mark;
     /* 1. UFW header + entry list (ota.c) */
     if ((rc = ota_ufw(hdr, &fl_off, &fl_size, &ota_off, &ota_len)) != 0)
         return rc;
-    if ((rc = ldr_res2(hdr, &r2_off)) != 0)
+    if ((rc = ldr_entry(hdr, LDR_RES2_TYPE, LDR_RES2_HI - LDR_RES2_LO, -13, &r2_off)) != 0)
         return rc;
+#ifdef LDR_RES3_TYPE
+    if ((rc = ldr_entry(hdr, LDR_RES3_TYPE, LDR_RES3_HI - LDR_RES3_LO, -14, &r3_off)) != 0)
+        return rc;
+#endif
     if (!fl_off || fl_size < LDR_APP_HI)
         return -3;
     /* 2. the package's app area must decrypt with this chip's key */
@@ -251,9 +278,11 @@ static int ldr_session(void)
         return mark;
     hi = fl_size >= LDR_RES_HI ? LDR_RES_HI : LDR_APP_HI;
     total = hi - LDR_APP_LO;
-#ifdef LDR_RES2_TYPE
     if (r2_off)
         total += LDR_RES2_HI - LDR_RES2_LO;
+#ifdef LDR_RES3_TYPE
+    if (r3_off)
+        total += LDR_RES3_HI - LDR_RES3_LO;
 #endif
     for (s = LDR_APP_LO; s < hi; s += 0x1000u) {
         if (mark && s == LDR_MARK_SEC)
@@ -263,13 +292,12 @@ static int ldr_session(void)
         done += 0x1000u;
         ldr_progress(done, total);
     }
-#ifdef LDR_RES2_TYPE
-    for (s = LDR_RES2_LO; r2_off && s < LDR_RES2_HI; s += 0x1000u) {   /* the second region: before the marker too */
-        if ((rc = ldr_sector(r2_off + (s - LDR_RES2_LO), s, sec, cur, (uint32_t)mark, &open)) != 0)
-            return rc;
-        done += 0x1000u;
-        ldr_progress(done, total);
-    }
+    /* the second region, then the third: before the marker too */
+    if ((rc = ldr_region(r2_off, LDR_RES2_LO, LDR_RES2_HI, sec, cur, (uint32_t)mark, &open, &done, total)) != 0)
+        return rc;
+#ifdef LDR_RES3_TYPE
+    if ((rc = ldr_region(r3_off, LDR_RES3_LO, LDR_RES3_HI, sec, cur, (uint32_t)mark, &open, &done, total)) != 0)
+        return rc;
 #endif
     if (mark) {                                          /* the commit: every other sector is written and verified */
         if ((rc = ldr_sector(fl_off + LDR_MARK_SEC, LDR_MARK_SEC, sec, cur, 1u, &open)) != 0)
@@ -284,8 +312,10 @@ static int ldr_session(void)
     for (s = LDR_REC_HI; s > (hi > LDR_REC_LO ? hi : LDR_REC_LO); s -= 0x1000u) {   /* flash records: 4K boundary - 256;
                                                                                      * never in the region just written */
         uint8_t r[80];
-#ifdef LDR_RES2_TYPE
         if (s > LDR_RES2_LO && s <= LDR_RES2_HI)         /* (never in the second region: its sectors are data) */
+            continue;
+#ifdef LDR_RES3_TYPE
+        if (s > LDR_RES3_LO && s <= LDR_RES3_HI)         /* (nor the third's) */
             continue;
 #endif
         if (ldr_fread(s - 0x100u, r, 80))

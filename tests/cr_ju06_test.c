@@ -11,8 +11,12 @@
  *   the VCA row sets ENV 1 alone; RANGE (OSC 1's COARSE, OPT snaps octaves) moves the pulse and the sub, not the noise;
  *   LFO 1's RATE and DELAY set LFO 3's (the mod wheel's vibrato: INIT JU-06's MOD 4 MODW -> DEP3, MOD 5 LFO3 -> PITCH);
  *   none of this on the VA;
+ * - its presets (ju06_presets.h: INIT JU-06 and the Juno-106's factory patches): each one's patch whole (its masks and
+ *   values read to the end of the data, every value in its range), its macros and ENV 1 the patch's, its name 1..12
+ *   characters and its own, its sends the chorus alone; va_track_loaded loads its patch on its macros;
  * - the chorus a JU-06 sound carries: saved, the part's CHORUS amount in its record (FX off too); loaded, the part's
- *   CHORUS send, its reverb and delay left; a VA sound leaves the sends (the 0.18 rule). */
+ *   CHORUS send, its reverb and delay left; a JU-06 preset sets it too (its chorus), INIT JU-06 not; a VA sound leaves
+ *   the sends (the 0.18 rule). */
 #include <os/lock.h>
 #include <pthread.h>
 #include <stdio.h>
@@ -242,6 +246,58 @@ int main(void)
     OK(VA_DEEP.get(t, 10, 0) == a0 && VA_DEEP.get(t, 2, 2) == 0 && VA_DEEP.get(t, 20, 0) == (int32_t)bp,
        "the VA: ENV 2, OSC 1's COARSE and LFO 1's RATE move nothing else");
 
+    /* the presets */
+    {
+        uint32_t k, j, c, bad = 0;
+        const uint8_t *e, *dd = JU06_PDATA;
+        for (e = JUP_INIT; *e != 0xFFu; e += 2)
+            if (e[0] >= VA_NP || (int8_t)e[1] < va_range(e[0]).min || (int8_t)e[1] > va_range(e[0]).max)
+                bad++;
+        for (c = 0; c < JU06_NCOL; c++)
+            if (JU06_COLS[c] >= VA_NP || (c && JU06_COLS[c] <= JU06_COLS[c - 1]))
+                bad++;
+        OK(!bad && ENG_JU06.npresets == JU06_NPRESETS && JU06_NPRESETS == 118u && JU06_MASK * 8u >= JU06_NCOL,
+           "JU-06's presets: %u, INIT JU-06's pairs and the %u columns in range", (unsigned)JU06_NPRESETS, (unsigned)JU06_NCOL);
+        for (k = 0; k < JU06_NPRESETS; k++) {
+            const preset_t *pr = &JU06_PRESETS[k];
+            int8_t p[VA_NP], q[VA_NP];
+            uint8_t vb[VA_BLOB];
+            const uint8_t *m = dd;
+            dd += JU06_MASK;
+            for (c = 0; c < JU06_NCOL; c++)
+                if ((m[c >> 3] >> (c & 7u)) & 1u) {
+                    va_rng_t r = va_range(JU06_COLS[c]);
+                    bad += (int8_t)*dd < r.min || (int8_t)*dd > r.max;
+                    dd++;
+                }
+            for (c = JU06_NCOL; c < JU06_MASK * 8u; c++)
+                bad += (m[c >> 3] >> (c & 7u)) & 1u;
+            va_preset_patch_of(ENGI_JU06, k, p);
+            va_pack(p, vb);
+            bad += !va_blob_ok(vb) || !va_unpack(vb, q) || memcmp(p, q, VA_NP);
+            for (j = 0; j < 8u; j++)
+                bad += pr->e[j] != p[VA_MACRO[j]];
+            bad += pr->env[0] != p[VA_ENV(0, VE_ATK)] || pr->env[1] != p[VA_ENV(0, VE_DEC)] ||
+                   pr->env[2] != p[VA_ENV(0, VE_SUS)] || pr->env[3] != p[VA_ENV(0, VE_REL)];
+            bad += !pr->name[0] || strlen(pr->name) > 12u || pr->fx[0] || pr->fx[2] || pr->fx[3] || pr->fx[1] > 128u ||
+                   !pr->fx[1] != !k || pr->mono || pr->pat;
+            for (j = 0; j < k; j++)
+                bad += !strcmp(JU06_PRESETS[j].name, pr->name);
+        }
+        OK(!bad && dd == JU06_PDATA + sizeof JU06_PDATA, "JU-06's presets: each patch whole and in range (the data read to its "
+           "end), its macros and ENV 1 the patch's, its name its own (1..12), its sends its chorus (INIT none)");
+        t->eng_req = (uint8_t)ENGI_JU06;
+        t->preset = 77;
+        for (k = 0; k < 8u; k++)
+            t->p[P_E0 + k] = JU06_PRESETS[77].e[k];
+        va_track_loaded(t);
+        {
+            int8_t p[VA_NP];
+            va_preset_patch_of(ENGI_JU06, 77, p);
+            OK(!memcmp(va_patch[0], p, VA_NP), "va_track_loaded: preset 77 (%s) on its macros: its patch", JU06_PRESETS[77].name);
+        }
+    }
+
     /* the chorus a JU-06 sound carries */
     {
         uint32_t ich = fx_ix(P_CHOR), irev = fx_ix(P_REV), idly = fx_ix(P_DLY), pos;
@@ -259,10 +315,16 @@ int main(void)
         cu_fx_apply();
         pos = pool_pos_slot(ENGI_JU06, 126);
         cu_pool_load(0, ENGI_JU06, pos);
-        OK(pos == 1u && psnd[0].slot == 126 && cs.fx_amt[ich] == 80 && cs.fx_amt[irev] == 33 && cs.fx_amt[idly] == 21 &&
+        OK(pos == 118u && psnd[0].slot == 126 && cs.fx_amt[ich] == 80 && cs.fx_amt[irev] == 33 && cs.fx_amt[idly] == 21 &&
            t->p[P_CHOR] == 80, "loaded: the part's CHORUS send its (80), the reverb and the delay left (33, 21)");
         cu_pool_load(0, ENGI_JU06, 0);
         OK(cs.fx_amt[ich] == 80, "INIT JU-06 (a factory sound) leaves the sends");
+        cs.fx_amt[ich] = 10;
+        cu_pool_load(0, ENGI_JU06, 5);
+        OK(!strcmp(psnd[0].name, "MOVING STRGS") && cs.fx_amt[ich] == 80 && cs.fx_amt[irev] == 33 && cs.fx_amt[idly] == 21 &&
+           t->p[P_CHOR] == 80, "a JU-06 preset (MOVING STRGS, chorus II): the part's CHORUS send 80, the reverb and the delay left");
+        cu_pool_load(1, ENGI_JU06, 1);
+        OK(!strcmp(psnd[1].name, "BRASS") && trk[CR_PART_BASS].p[P_CHOR] == 50, "on the bass part (BRASS, chorus I): its track's CHORUS 50");
         cu_pool_load(0, ENGI_VA, 1);
         cs.fx_amt[ich] = 80;
         cu_fx_apply();

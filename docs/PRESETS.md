@@ -123,9 +123,11 @@ it, no way to save over a factory sound). Mock-ups: `design/choralroot-fm1-prese
 
 ## JU-06's pool (engine 17; docs/VA.md "JU-06")
 
-JU-06, the picker's last engine, has one preset, INIT JU-06, its pool's 00 INIT (`pool_f0` 1); its other entries are
-the user sounds saved on it (the device manager's JU-06 pack: 64 Juno-106 sounds). The flash has no room for them as
-presets.
+JU-06, the picker's last engine, has INIT JU-06 as its pool's 00 INIT (`pool_f0` 1), then from 0.46-ju06.4 the
+Juno-106's 117 factory sounds (01 BRASS .. 117 OWGAN, in the FM-1's third resource region: docs/VA.md "JU-06's
+factory presets"), then the user sounds saved on it (the device manager's JU-06 packs). Before 0.46-ju06.4 the flash
+had no room for them as presets: INIT JU-06 was its one preset. Its factory presets cannot be marked as favourites
+(the favourites' object has no room for them: `cr_favs.c CRF_PACK_MAX`).
 
 ## Favourites (0.22)
 

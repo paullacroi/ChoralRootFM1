@@ -28,6 +28,9 @@
  *                                                (va_blob_ok, va_unpack: web/test_juno.mjs)
  *   ./build/host/sound_templates --ju06-init     JU-06's INIT JU-06 patch (its preset 0, as a part loads it) in hex
  *                                                (web/test_juno.mjs: = web/fm1juno.js's conversion of JUNO_INIT)
+ *   ./build/host/sound_templates --ju06-presets  each JU-06 preset as a part loads it, a line each: its patch in hex,
+ *                                                its name, its eight macros and its sends' CHORUS + 1, tab-separated
+ *                                                (web/test_juno.mjs: = tools/juno/make_ju06_presets.mjs's conversions)
  * A template is a valid record (up_valid) of the engine with every parameter at its default (param_desc_of), np =
  * P_COUNT, ver UP_VER, the name "SYX IMPORT" (the importer replaces it with the voice's name), no pattern. The
  * firmware maps a record's values by count, so a template stays valid when P_COUNT grows (upreset.c). The fixtures:
@@ -49,6 +52,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#define CR_NO_TRACE 1                    /* (no "load: / save:" lines in the output: it is parsed) */
 #include "../tools/emu/emu_hooks.h"
 
 emu_hal_t emu_hal;
@@ -265,6 +269,24 @@ int main(int argc, char **argv)
         for (i = 0; i < 8u; i++)
             printf(" %d", (int)eng_preset(&ENG_JU06, 0)->e[i]);
         printf("\n");
+        return 0;
+    }
+    if (argc == 2 && !strcmp(argv[1], "--ju06-presets")) {  /* JU-06's presets as a part loads them */
+        uint8_t vb[VA_BLOB];
+        uint32_t i, k;
+        trk[0].eng_req = ENGI_JU06;
+        for (k = 0; k < ENG_JU06.npresets; k++) {
+            const preset_t *pr = eng_preset(&ENG_JU06, k);
+            trk[0].preset = (uint8_t)k;
+            va_blob_preset(&trk[0], k);
+            va_blob_get(&trk[0], vb);
+            for (i = 0; i < VA_BLOB; i++)
+                printf("%02x", vb[i]);
+            printf("\t%s\t", pr->name);
+            for (i = 0; i < 8u; i++)
+                printf("%s%d", i ? " " : "", (int)pr->e[i]);
+            printf("\t%u\n", (unsigned)pr->fx[1]);
+        }
         return 0;
     }
     if (argc == 2 && !strcmp(argv[1], "--va-check")) {      /* stdin: a 110-byte blob in hex a line -> ok + macros / bad */

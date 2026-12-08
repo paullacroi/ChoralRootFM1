@@ -9,7 +9,7 @@
 // fm1prog.js: make_site.py inlines them (and fm1dnsnd.js) into one script. The progressions (object 24, issue 64) are
 // read and written here like the other objects; fm1prog.js encodes, decodes and edits them.
 import { BACKUP_CMD, bkU32, bkR32, bkPack, bkUnpack, bkCrc, bkManifest, objectName, readBackup, CR_LOOP_IDS, CR_BACKUP_IDS, loopHeader, LOOP_PPQN, LOOP_SIGS } from "./fm1backup.js";
-import { nameValid, SOUND_IDS, POOL_IDS, ENGINE_NAMES, FACTORY_PRESETS, FACTORY_FIRST, FACTORY_IDS, SOUND_TEMPLATES, SOUND_FORMAT, PATCH_SIZE, poolOf, engineRetired, patchKindOf, parseSoundObjects, exportSound, readSoundFile, renameSound, deleteSound, writeSounds, placeSound, bindSound, swapSounds, firstFreeSlot, rawBindings, recordValid, slotLabel, isPool, parseSyx, syxCount, soundFromSyx, soundFromDnsnd, quadV6Of, JU06_ENGINE, hasJu06 } from "./fm1sounds.js";
+import { nameValid, SOUND_IDS, POOL_IDS, ENGINE_NAMES, FACTORY_PRESETS, FACTORY_FIRST, FACTORY_IDS, SOUND_TEMPLATES, SOUND_FORMAT, PATCH_SIZE, poolOf, engineRetired, patchKindOf, parseSoundObjects, exportSound, readSoundFile, renameSound, deleteSound, writeSounds, placeSound, bindSound, swapSounds, firstFreeSlot, rawBindings, recordValid, slotLabel, isPool, parseSyx, syxCount, soundFromSyx, soundFromDnsnd, quadV6Of, JU06_ENGINE, hasJu06, factoryOf } from "./fm1sounds.js";
 import { parseDnsnd, parseDnSyx, isDnSyx } from "./fm1dnsnd.js";
 import { isJunoSyx, parseJunoSyx, soundFromJuno } from "./fm1juno.js";
 import { PROG_ID, PROG_SIZE, progValid, progSimFactory } from "./fm1prog.js";
@@ -56,10 +56,12 @@ export const retiredNote = (engine) => (engineRetired(engine) ? `${ENGINE_NAMES[
 // (each replaced by the first user slot bound to it: overwritten), then the added user sounds in slot order.
 // row: {pos, name, type: "init" | "factory" | "user", engine, f (factory index or -1), slot (0: none), label,
 //       overwrites (the factory name a user row replaces, or null), kind (patch kind), patch (stored or not)}
+// opts.firmware: the FM-1's version (INFO's): its factory presets (fm1sounds.js factoryOf: JU-06's INIT alone before
+// 0.46-ju06.4, a slot bound to one of the others then an added sound, as the firmware's cb_bind_raw takes it); none: this one's
 export function managerPools(objs, opts = {}) {
   const { slots } = parseSoundObjects(objs), out = {};
   for (const e of MANAGER_ENGINES) {
-    const names = FACTORY_PRESETS[e] || [], f0 = FACTORY_FIRST[e] || 0, kind = patchKindOf(e);
+    const names = factoryOf(e, opts.firmware) || [], f0 = FACTORY_FIRST[e] || 0, kind = patchKindOf(e);
     const rows = [{ pos: 0, name: "INIT", type: "init", engine: e, f: -1, slot: 0, label: "", overwrites: null, kind, patch: false }];
     for (let f = f0; f < names.length; f++) {
       const pos = f - f0 + 1, s = slots.find((x) => x.used && x.bound && poolOf(x.engine) === e && x.bound.index === f);
@@ -67,7 +69,7 @@ export function managerPools(objs, opts = {}) {
         : { pos, name: names[f], type: "factory", engine: e, f, slot: 0, label: "", overwrites: null, kind, patch: true });
     }
     for (const s of slots)
-      if (s.used && s.added && poolOf(s.engine) === e)
+      if (s.used && (s.added || (s.bound && s.bound.index >= names.length)) && poolOf(s.engine) === e)
         rows.push({ pos: rows.length, name: s.name, type: "user", engine: e, f: -1, slot: s.slot, label: s.label, overwrites: null, kind: s.kind, patch: !!s.patch, recEngine: s.engine });
     if (opts.empty !== false && slots.some((x) => !x.used))   // "Place here": a new added sound's place, while a slot is free
       rows.push({ pos: rows.length, name: "", type: "empty", engine: e, f: -1, slot: 0, label: "", overwrites: null, kind, patch: false });
@@ -75,6 +77,8 @@ export function managerPools(objs, opts = {}) {
   }
   return out;
 }
+// the pools without the "Place here" row, on opts.firmware's factory presets
+const mgPools = (objs, opts) => managerPools(objs, { empty: false, firmware: opts && opts.firmware });
 // the ten loop slots: [{slot 1..10, id, used, header (loopHeader) | null}]
 export function managerLoops(objs) {
   const get = (id) => (objs instanceof Map ? objs.get(id) : objs[id]) || mgEmpty();
@@ -101,7 +105,7 @@ export function managerPlace(objs, sound, target = null, opts = {}) {
   let slot, f = -1, where = "new";
   const file = sound.file || null;
   if (!target && file && file.factory && file.engine === pool && Number.isInteger(file.position)) {   // a kept factory preset: back to its place
-    const r = managerPools(objs, { empty: false })[pool][file.position];
+    const r = mgPools(objs, opts)[pool][file.position];
     if (r && r.type !== "init") target = r;
   }
   if (target && target.engine === pool && target.type === "user") { slot = target.slot; f = target.f; where = "over-user"; }
@@ -146,7 +150,7 @@ export function managerPlaceAll(objs, sounds, opts = {}) {
     if (!slot) break;
     let f = -1;                                         // a kept overwrite / factory preset: back to its position when free
     if (s && Number.isInteger(s.position) && s.engine !== undefined) {
-      const r = managerPools(m, { empty: false })[mgPoolOf(s.engine, opts)]?.[s.position];
+      const r = mgPools(m, opts)[mgPoolOf(s.engine, opts)]?.[s.position];
       if (r && r.type === "factory") f = r.f;
     }
     const res = placeSound(m, slot, s, f, mgOpts(opts));
@@ -163,7 +167,7 @@ export function managerPlaceAll(objs, sounds, opts = {}) {
 export function managerReplacePlan(objs, engine, sounds, from = 1, opts = {}) {
   const items = [], other = [];
   for (const s of sounds) { const e = s && s.engine !== undefined ? s.engine : readSoundFile(s).engine; (mgPoolOf(e, opts) === engine ? items : other).push(s); }
-  const places = managerPools(objs, { empty: false })[engine].filter((r) => r.type === "factory" && r.pos >= from);
+  const places = mgPools(objs, opts)[engine].filter((r) => r.type === "factory" && r.pos >= from);
   const free = parseSoundObjects(objs).slots.filter((x) => !x.used).length;
   const replace = Math.min(items.length, places.length, free), extra = Math.min(items.length - replace, free - replace);
   return { items, other, places, replace, extra, refused: items.length - replace - extra, free };
@@ -190,9 +194,9 @@ export function replaceFactoryText(plan, engine, total) {
 // Restore factory order: every user sound of the engine's pool bound to a factory preset becomes an added sound (kept,
 // after the factory presets, slot order); the factory presets are back in their places. No slot is needed. A later slot
 // whose binding names a preset an earlier one holds (an added sound already) is unbound too: else it would take the place
-export function managerRestoreFactory(objs, engine) {
+export function managerRestoreFactory(objs, engine, opts = {}) {
   let m = new Map(objs), n = 0;
-  const bound = new Set(managerPools(objs, { empty: false })[engine].filter((r) => r.type === "user" && r.f >= 0).map((r) => r.slot));
+  const bound = new Set(mgPools(objs, opts)[engine].filter((r) => r.type === "user" && r.f >= 0).map((r) => r.slot));
   const { slots } = parseSoundObjects(objs);
   rawBindings(objs).forEach((f, i) => {
     if (f < 0 || !slots[i].used || poolOf(slots[i].engine) !== engine) return;
@@ -309,8 +313,8 @@ export function managerDeleteRows(objs, rows) {
 }
 // the user rows over factory presets (the presets they replaced) among rows, or of every pool of `engines`
 export const replacedRows = (rows) => rows.filter((r) => r && r.type === "user" && r.f >= 0);
-export const replacedOf = (objs, engines = MANAGER_ENGINES) => {
-  const pools = managerPools(objs, { empty: false });
+export const replacedOf = (objs, engines = MANAGER_ENGINES, opts = {}) => {
+  const pools = mgPools(objs, opts);
   return engines.flatMap((e) => replacedRows(pools[e] || []));
 };
 // Restore factory presets (the selected, an engine's, every engine's): the user sounds over them deleted, so each factory
@@ -432,7 +436,7 @@ export const packFileName = (name, created = new Date()) =>
   `choralroot-pack-${String(name).replace(/[^A-Za-z0-9-]/g, "_")}-${created.toISOString().slice(0, 10).replace(/-/g, "")}.json`;
 // every user record on the device as one pack (pool order: engine by engine)
 export function userSoundsPack(objs, opts = {}) {
-  const pools = managerPools(objs, { empty: false }), files = [];
+  const pools = mgPools(objs, opts), files = [];
   for (const e of MANAGER_ENGINES) for (const r of pools[e]) if (r.type === "user") files.push(managerKeep(objs, r, opts));
   return makePack(files, { name: "User sounds", ...opts });
 }
@@ -988,7 +992,7 @@ export function makeSimFM1(objs = simObjects(), { version = "ChoralRoot 0.15", i
     }
     if (cmd === 72) return [0];
     if (cmd === SELECT_CMD && sim.select !== false) {   // (crb_select: part, engine, pos [pos_hi])
-      const [part, e] = a, pos = a[2] | (a[3] || 0) << 7, pools = managerPools(sim.objs, { empty: false });
+      const [part, e] = a, pos = a[2] | (a[3] || 0) << 7, pools = managerPools(sim.objs, { empty: false, firmware: version });
       if ((a.length !== 3 && a.length !== 4) || part > 1) return null;
       if (!pools[e] || !managerEngines(sim.objs, sim.ju06).includes(e)) return [1];
       if (pos >= pools[e].length) return [2];

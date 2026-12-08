@@ -23,12 +23,15 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-KIND = {13: "va", 12: "fm6", 14: "cz", 15: "quad"}
+KIND = {13: "va", 12: "fm6", 14: "cz", 15: "quad", 17: "va"}
 ORDER = [12, 15, 13, 14, 16, 7, 17]                    # the picker's order (docs/DEVICE-MANAGER.md; five since 0.18, P5 in 0.22, JU-06)
 # no pack: P5's factory programs are Sequential's data (no licence granted, LICENSING.md): a release carries the shipped
 # ones in the firmware, the site does not offer them as files (docs/PROPHET.md "Open decisions" 2; the owner's to decide)
-NO_PACK = {16: "P5: Sequential's programs, not offered as a pack",
-           17: "JU-06: INIT JU-06 alone, its sounds are the JU-06 pack's (tools/juno/make_juno_pack.mjs)"}
+NO_PACK = {16: "P5: Sequential's programs, not offered as a pack"}
+# a pack's author and licence where they are not the firmware's own sounds: JU-06's factory presets are Roland's
+# Juno-106 factory patches converted (2026-12-08, firmware/src/ju06_presets.h; as the JU-06 factory bank packs say)
+SOURCE = {17: ("Roland's Juno-106 factory patches A11..B88 but for the drums, percussion and effects, converted "
+               "(tools/juno/make_ju06_presets.mjs)", "Roland's factory patches")}
 
 
 def slug(name):
@@ -59,9 +62,9 @@ def main(src=None, out=None):
                            "binding": {"overwrites": pos, "name": p["name"]}, "record": p["record"],
                            "patch": {"kind": KIND[eng], "data": p["patch"]} if p["patch"] and eng in KIND else None})
         fname = f"factory-{slug(v['name'])}.json"
+        author, licence = SOURCE.get(eng, ("ChoralRoot FM-1 firmware (tools/make_packs.py)", "GPL-3.0-only"))
         pack = {"format": "choralroot-pack", "version": 1, "name": f"{v['name']} factory sounds",
-                "author": "ChoralRoot FM-1 firmware (tools/make_packs.py)", "licence": "GPL-3.0-only",
-                "engine": eng, "sounds": sounds}
+                "author": author, "licence": licence, "engine": eng, "sounds": sounds}
         (out / fname).write_text(json.dumps(pack, indent=0) + "\n")
         index.append({"file": fname, "name": pack["name"], "engine": eng, "count": len(sounds),
                       "patches": sum(1 for s in sounds if s["patch"])})

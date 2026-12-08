@@ -18,6 +18,8 @@ material in it:
              the data from 0xDC040 (build/res2.bin), erased bytes after; plain. An entry of its own (type 200, after
              ota.bin), not a longer flash.bin: what lies between the regions is the user's store, which a tool that
              writes flash.bin from 0 must never cover
+  res3.bin   (--res3, FM-1 only, 2026-12-08) the third resource region, flash 0xE5000..0xE6FFF whole (JU-06's factory
+             presets): as res2.bin, type 201, after it
 
 The layout values (offsets, flags, descriptor addresses, header fields) are
 facts of the FM-1 flash layout and the SDK file formats.
@@ -106,6 +108,11 @@ RES2_AT = {"fm1": (0xDC000, 0xE0000),        # per board (set_board); the SMK-37
 RES2_LO, RES2_HI = RES2_AT["fm1"]
 RES2_DATA = RES2_LO + 0x40
 RES2_MAGIC, RES2_TYPE = 0x32455243, 200     # "CRE2"
+# the third resource region (cr_res.h CR_RES3, hal/fm1_flash_map.h FL_RES3_LO; 2026-12-08): the FM-1's alone, its
+# entry res3.bin (RES3_TYPE) the whole 8 KB; the update loader writes it after the second region's, before the marker
+RES3_LO, RES3_HI = 0xE5000, 0xE7000
+RES3_DATA = RES3_LO + 0x40
+RES3_MAGIC, RES3_TYPE = 0x33455243, 201     # "CRE3"
 ST_MAGIC = b"FELU"                          # storage.c's record header: 0.22 .. 0.29.2 read 0.21's banks here
 APP_CRC_FIXED = 0x4352              # app.bin's CRC-16 in every stub package ("CR")
 # flash header: JieLi SDK defaults (burner_size 544, VID "0.01", flash_size 0xFF000,
@@ -258,21 +265,42 @@ def res_header(data, body_crc, ble=(0, 0), magic=RES_MAGIC):
     return h + struct.pack("<I", zlib.crc32(h))
 
 
-def res2_image(app, data):
-    """the second resource region as the package's res2.bin carries it: flash RES2_LO..RES2_HI whole, the header (bound
-    to the body of app, a stub app, as commit() marks it), the data, erased bytes after"""
+def record_like(sec):
+    """a sector's last 256 bytes as an update loader's record sweep (firmware/loader/ldr_core.c, step 4) takes them for
+    an update record, which it erases: "AT" at +6 and a CRC-16 of the 78 bytes after the first two, not 0"""
+    r = sec[-0x100:-0x100 + 80]
+    return r[6:8] == b"AT" and struct.unpack_from("<H", r)[0] != 0 and struct.unpack_from("<H", r)[0] == crc16(r[2:80])
+
+
+def resn_image(app, data, lo, hi, magic, what):
+    """a resource region after the first as the package carries it: flash lo..hi whole, the header (bound to the body of
+    app, a stub app, as commit() marks it), the data, erased bytes after"""
     if not has_stub(app):
         raise SystemExit("fm1pkg_make: a resource region needs an app with the boot stub")
-    if not 0 < len(data) <= RES2_HI - RES2_DATA:
-        raise SystemExit(f"fm1pkg_make: the second region's data is {len(data)} B (1 .. {RES2_HI - RES2_DATA})")
+    if not 0 < len(data) <= hi - lo - 0x40:
+        raise SystemExit(f"fm1pkg_make: the {what} region's data is {len(data)} B (1 .. {hi - lo - 0x40})")
     body = app[STUB_LEN:]
     body += b"\xFF" * (-len(body) % 4)                  # (commit()'s: the marker's CRC-32 field)
-    img = res_header(data, zlib.crc32(body), magic=RES2_MAGIC) + data
-    img += b"\xFF" * (RES2_HI - RES2_LO - len(img))
-    for s in range(0, len(img), 0x1000):                # never a record an older firmware's 0.21 import would take
-        if img[s:s + 4] == ST_MAGIC:
-            raise SystemExit(f"fm1pkg_make: the second region's sector {RES2_LO + s:#x} starts with a store record's magic")
+    img = res_header(data, zlib.crc32(body), magic=magic) + data
+    img += b"\xFF" * (hi - lo - len(img))
+    for s in range(0, len(img), 0x1000):
+        if img[s:s + 4] == ST_MAGIC:                    # never a record an older firmware's 0.21 import would take
+            raise SystemExit(f"fm1pkg_make: the {what} region's sector {lo + s:#x} starts with a store record's magic")
+        if record_like(img[s:s + 0x1000]):              # nor one an older loader's sweep would erase (a downgrade)
+            raise SystemExit(f"fm1pkg_make: the {what} region's sector {lo + s:#x} ends like an update record")
     return img
+
+
+def res2_image(app, data):
+    """the second resource region as the package's res2.bin carries it (RES2_LO..RES2_HI)"""
+    return resn_image(app, data, RES2_LO, RES2_HI, RES2_MAGIC, "second")
+
+
+def res3_image(app, data):
+    """the third resource region as the package's res3.bin carries it (RES3_LO..RES3_HI: the FM-1's)"""
+    if BOARD != "fm1":
+        raise SystemExit("fm1pkg_make: the third resource region is the FM-1's")
+    return resn_image(app, data, RES3_LO, RES3_HI, RES3_MAGIC, "third")
 
 
 def flash_image(app, key, marker_of=marker, res=None, ble=(0, 0)):
@@ -339,12 +367,16 @@ def flash_image(app, key, marker_of=marker, res=None, ble=(0, 0)):
     return bytes(f)
 
 
-def ufw(flash, ota, product, res2=None):
+def ufw(flash, ota, product, res2=None, res3=None):
     files = [(0, "flash.bin", flash), (100, "ota.bin", ota)]
     if res2 is not None:                                # (res2_image: after ota.bin, so entries 0 and 1 are as before)
         if len(res2) != RES2_HI - RES2_LO:
             raise SystemExit(f"fm1pkg_make: res2.bin is {len(res2)} B, the region {RES2_HI - RES2_LO}")
         files.append((RES2_TYPE, "res2.bin", res2))
+    if res3 is not None:                                # (res3_image: after res2.bin)
+        if len(res3) != RES3_HI - RES3_LO or res2 is None:
+            raise SystemExit(f"fm1pkg_make: res3.bin is {len(res3)} B, the region {RES3_HI - RES3_LO} (and res2.bin before it)")
+        files.append((RES3_TYPE, "res3.bin", res3))
     off, ents, data = 0x400, [], bytearray()
     for i, (typ, name, d) in enumerate(files):
         off = (off + 0xFF) & ~0xFF
@@ -393,6 +425,7 @@ def main():
     ap.add_argument("--key", type=lambda s: int(s, 0), default=KEY)
     ap.add_argument("--res", type=Path, help="the resource region's data (build/res.bin; an app with the stub)")
     ap.add_argument("--res2", type=Path, help="the second region's data (build/res2.bin; an app with the stub)")
+    ap.add_argument("--res3", type=Path, help="the third region's data (build/res3.bin; FM-1, with --res2)")
     ap.add_argument("--sdk", type=Path, help="JieLi AC79 SDK checkout (default: $AC79_SDK)")
     a = ap.parse_args()
     global SDK
@@ -401,7 +434,8 @@ def main():
     a.product = a.product or BOARDS[a.board][1] + "_900"
     app = a.app.read_bytes()
     pkg = ufw(flash_image(app, a.key, res=a.res.read_bytes() if a.res else None), a.ota.read_bytes(), a.product,
-              res2=res2_image(app, a.res2.read_bytes()) if a.res2 else None)
+              res2=res2_image(app, a.res2.read_bytes()) if a.res2 else None,
+              res3=res3_image(app, a.res3.read_bytes()) if a.res3 else None)
     a.out.write_bytes(pkg)
     print(f"package {a.out}: {len(pkg)} B, identity {a.product}, chip key {a.key:#06x}")
 

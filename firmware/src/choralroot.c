@@ -195,6 +195,12 @@ static void cr_sense_probe_hook(uint32_t col, uint32_t v, uint32_t pressed);
 #define CR_LAYC_RES __attribute__((section(".res2.lay")))   /* the classic layouts' sources, screens and value names
                                                              * (cr_layout.h; P5's rows, JU-06's panel) */
 #endif
+/* the third resource region (cr_res.h CR_RES3, 2026-12-08): the FM-1's alone, flash 0xE5040.. (firmware/app.ld .res3,
+ * tools/fm1pkg_make.py --res3): JU-06's factory presets */
+#if !BOARD_SMK37
+#define CR_RES3 1
+#define RES3_JU06 __attribute__((section(".res3.ju06")))
+#endif
 
 /* ----------------------------------------------------- base, display --- */
 #include "libc.c"

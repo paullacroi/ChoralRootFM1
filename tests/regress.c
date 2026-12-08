@@ -4,7 +4,7 @@
  * ChoralRoot's configuration: core.h's defaults; one core, Felucca's FX buses (CR_FX 0) as the goldens were made).
  *   build/host/regress [GOLDEN_FILE CPU_FILE]      (run_tests.sh builds and runs it)
  *
- * 1. golden renders: every engine x factory preset, the voice modes (POLY / MONO / LEGATO / UNISON) of the VA, FM6
+ * 1. golden renders: every engine x factory preset (JU-06: four, reg_preset), the voice modes (POLY / MONO / LEGATO / UNISON) of the VA, FM6
  *    and P5, the FX sends on the VA, and the SLICER's GATE (slicer.c) on the phrase. Each render plays a fixed phrase
  *    (notes, an overlap, a chord, note-offs, the release tail) and is reduced to a 64-bit FNV-1a hash of its output
  *    samples, compared with GOLDEN_FILE (tests/golden.txt). Every render runs in its own fork()ed child of a process
@@ -774,13 +774,39 @@ static void slug(char *d, const char *s, size_t n)
     d[i] = 0;
 }
 
+/* JU-06's factory presets (0.46-ju06.4, firmware/src/ju06_presets.h: INIT JU-06 and 117 Juno-106 patches) are the
+ * VA's voice, which the VA's presets, modes and sends already render: four of them here (INIT, a pad, a bass, a
+ * plucked one), not the 118. A Juno's release reaches 12 s and its effects (ROCKET MEN, FX SWEEP, BLIZZARD ..) ring
+ * past FREE_CAP_S on purpose: they are the Juno's sounds, not a voice left on */
+static int reg_preset(uint32_t e, uint32_t pi)
+{
+#if FELUCCA_JU06
+    static const char *const JU06_REG[] = {"INIT JU-06", "STRINGS", "SYNTH BASS I", "PLUCK BELL"};
+    uint32_t k;
+    if (e != ENGI_JU06)
+        return 1;
+    for (k = 0; k < NELEM(JU06_REG); k++)
+        if (!strcmp(ENGINES[e]->presets[pi].name, JU06_REG[k]))
+            return 1;
+    return 0;
+#else
+    (void)e, (void)pi;
+    return 1;
+#endif
+}
+
 /* ------------------------------------------------------------- main --- */
-#define MAXJ 512
+#define MAXJ 1024                /* (the golden renders, the checks and the CPU entries: ~560 jobs) */
 static job_t J[MAXJ];
 static uint32_t nj;
 static job_t *add(uint32_t kind, const char *name)
 {
-    job_t *j = &J[nj++];
+    job_t *j;
+    if (nj >= MAXJ) {
+        fprintf(stderr, "regress: more than %u jobs: raise MAXJ\n", (unsigned)MAXJ);
+        exit(2);
+    }
+    j = &J[nj++];
     memset(j, 0, sizeof *j);
     j->kind = (uint8_t)kind;
     snprintf(j->name, sizeof j->name, "%s", name);
@@ -814,6 +840,8 @@ int main(int argc, char **argv)
     for (e = 0; e < NENGINES; e++)
         for (pi = 0; pi < ENGINES[e]->npresets; pi++) {
             job_t *j;
+            if (!reg_preset(e, pi))
+                continue;
             slug(s, ENGINES[e]->presets[pi].name, sizeof s);
             slug(en, ENGINES[e]->name, sizeof en);   /* ("FM TONE": FM_TONE; the golden file splits at spaces) */
             snprintf(name, sizeof name, "preset/%s/%02u_%s", en, pi, s);
@@ -877,6 +905,8 @@ int main(int argc, char **argv)
     for (e = 0; e < NENGINES; e++)
         for (pi = 0; pi < ENGINES[e]->npresets; pi++) {
             job_t *j;
+            if (!reg_preset(e, pi))
+                continue;
             slug(s, ENGINES[e]->presets[pi].name, sizeof s);
             slug(en, ENGINES[e]->name, sizeof en);
             snprintf(name, sizeof name, "cpu/%s/%02u_%s", en, pi, s);

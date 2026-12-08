@@ -166,6 +166,15 @@ _Static_assert(FL_RES2_LO > FL_DATA_LO && FL_RES2_HI < FL_DATA_HI && FL_WIN_SAFE
 #define FL_GLOB_HI      0x000FF000u
 #define FL_OTA_LO       0x000E0000u                /* M-UPGRADE loader staging, ota.c */
 #define FL_OTA_HI       0x000E5000u
+/* The third resource region (2026-12-08, cr_res.h CR_RES3): the 8 KB right after the staging that ChoralRoot never
+ * used (fm1-base and FIZZ kept their Bluetooth store there; 0xE7000, which Melodee's reader takes for a VM, stays
+ * alone). JU-06's factory presets (ju06_presets.h). As the second: the package's res3.bin, written by the update
+ * loader with the body, before the commit marker; read through the plain window (XIP 0x020E1000..), never written by
+ * the app (outside FL_RANGE_OK); its first 64 bytes its header (cr_res_hdr_t, magic CR_RES3_MAGIC), the data from
+ * FL_RES3_DATA */
+#define FL_RES3_LO      0x000E5000u
+#define FL_RES3_HI      0x000E7000u
+#define FL_RES3_DATA    (FL_RES3_LO + 0x40u)
 /* Felucca's own store (projects, user samples; settings) */
 #define FL_STORE_OK(off, n) (FL_IN(off, n, FL_DATA_LO, FL_DATA_HI) || FL_IN(off, n, FL_GLOB_LO, FL_GLOB_HI))
 /* Where the RAM driver may erase / program. The app build allows only its own
@@ -179,4 +188,7 @@ _Static_assert(FL_RES_LO == FL_PLAIN_LO && FL_RES_HI <= FL_DATA_LO && FL_RES_HI 
 _Static_assert(FL_RES2_LO >= FL_PLAIN_LO && FL_RES2_LO == FL_DATA_HI && FL_RES2_HI == FL_OTA_LO &&
                FL_RES2_LO % 0x1000u == 0u && FL_RES2_HI - FL_RES2_LO == 0x4000u,
                "FM-1: the second resource region: 16 KB in the plain window, after the store, right below the staging");
+_Static_assert(FL_RES3_LO == FL_OTA_HI && FL_RES3_HI <= 0xE7000u && FL_RES3_LO % 0x1000u == 0u &&
+               FL_RES3_HI - FL_RES3_LO == 0x2000u && FL_RES3_HI <= FL_GLOB_LO,
+               "FM-1: the third resource region: 8 KB right after the staging, below 0xE7000 (Melodee's possible VM)");
 #endif /* BOARD_SMK37 */

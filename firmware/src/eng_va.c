@@ -498,36 +498,27 @@ static const uint8_t *const VA_PRESET_EDITS[] = {VAP_LUSH, VAP_WARM, VAP_GLASS, 
 _Static_assert(NELEM(VA_PRESETS) == NELEM(VA_PRESET_EDITS) && NELEM(VA_PRESETS) == 25, "a patch per VA preset");
 #define VA_NPRESETS ((uint32_t)NELEM(VA_PRESETS))
 #if defined(FELUCCA_JU06) && FELUCCA_JU06
-/* JU-06's one preset, INIT JU-06 (its pool's INIT, as the CZ-1's INIT TONE: cr_bank.c pool_f0): a Juno-106's starting
+/* JU-06's presets: INIT JU-06 (its pool's INIT, as the CZ-1's INIT TONE: cr_bank.c pool_f0), a Juno-106's starting
  * panel as web/fm1juno.js converts it for JU-06's panel (JUNO_INIT: the saw at 8', VCF FREQ 127, VCA 64, ENV 0 / 0 /
  * 127 / 30, no modulation, the chorus off; the pulse, the sub and the noise on OSC 2 3 4 at LEVEL 0, LFO 1 the Juno's
- * LFO, MOD 1 2 3 its routes at 0, MOD 4 5 the mod wheel's vibrato on LFO 3); web/test_juno.mjs compares this patch with
- * that conversion (sound_templates --ju06-init). The sounds themselves are user sounds (the device manager's JU-06
- * pack): the flash has no room left for them as presets (docs/FLASH.md) */
-static const uint8_t JUP_INIT[] = {O_(0, LEVEL), 70, O_(1, WAVE), VW_SQR, O_(2, WAVE), VW_SQR, O_(2, COARSE), S8(-12),
-    MODE(3, NOISE), O_(3, KTRK), 0, VA_CUT, 120, VA_FKTRK, 0, ENV1(20, 27, 127, 88), ENV2(20, 27, 127, 88), VA_VEL, 0,
-    L_(0, RATE), 96, L_(0, WAVE), 1, L_(2, RATE), 96, L_(2, WAVE), 1, L_(2, DEPTH), 0,
-    VA_MOD(0, VM_SRC), VS_LFO1, VA_MOD(0, VM_DST), VD_PITCH, VA_MOD(1, VM_SRC), VS_LFO1, VA_MOD(1, VM_DST), VD_CUT,
-    VA_MOD(2, VM_SRC), VS_LFO1, VA_MOD(2, VM_DST), VD_SHP1 + 1, M_(3, VS_MODW, VD_DEP1 + 2, 63),
-    M_(4, VS_LFO1 + 2, VD_PITCH, 56), VA_MFINE0, 1u << 4, 0xFF};
-static const preset_t JU06_PRESETS[] RES_PRESET_VA = {
-    {"INIT JU-06", {120, 0, 0, 0, 64, 0, 20, 88}, {20, 27, 127, 88}, 0, 0, {0, 0, 0, 0}, 0},
-};
-static const uint8_t *const JU06_PRESET_EDITS[] = {JUP_INIT};
-_Static_assert(NELEM(JU06_PRESETS) == NELEM(JU06_PRESET_EDITS), "a patch per JU-06 preset");
+ * LFO, MOD 1 2 3 its routes at 0, MOD 4 5 the mod wheel's vibrato on LFO 3), then the Juno-106's factory patches
+ * A11..B88 in their order but for the drums, percussion and effects, converted the same way, under Roland's names
+ * (docs/VA.md "JU-06's factory presets"). Written by tools/juno/make_ju06_presets.mjs, in the FM-1's third resource
+ * region (cr_res.h RES3_JU06: its app slot and its two other regions are full; refused, every reader goes without:
+ * eng_preset's "NO PRESET", va_track_loaded the init patch). web/test_juno.mjs compares each preset's patch, name,
+ * macros and chorus with that conversion (sound_templates --ju06-presets) */
+#include "ju06_presets.h"
 #endif
-/* engine e's presets (the VA's or JU-06's): their list and their edits, n of them */
-static const preset_t *va_presets_of(uint32_t e, const uint8_t *const **edits, uint32_t *n)
+/* engine e's presets (the VA's or JU-06's), n of them */
+static const preset_t *va_presets_of(uint32_t e, uint32_t *n)
 {
 #if defined(FELUCCA_JU06) && FELUCCA_JU06
     if (e == ENGI_JU06) {
-        *edits = JU06_PRESET_EDITS;
-        *n = NELEM(JU06_PRESETS);
+        *n = JU06_NPRESETS;
         return JU06_PRESETS;
     }
 #endif
     (void)e;
-    *edits = VA_PRESET_EDITS;
     *n = VA_NPRESETS;
     return VA_PRESETS;
 }
@@ -544,16 +535,47 @@ static const preset_t *va_presets_of(uint32_t e, const uint8_t *const **edits, u
 #undef LFO
 #undef MODE
 
+static void va_edits(const uint8_t *e, int8_t *p)   /* (index, value) pairs on patch p, 0xFF ends */
+{
+    for (; *e != 0xFFu; e += 2)
+        p[e[0]] = va_clampv(e[0], (int8_t)e[1]);
+}
+#if defined(FELUCCA_JU06) && FELUCCA_JU06
+/* JU-06's preset k (< JU06_NPRESETS) on the init patch: INIT JU-06's pairs, then preset k's columns (ju06_presets.h:
+ * per preset its mask and its set columns' values, one preset after another) */
+static void ju06_preset_patch(uint32_t k, int8_t *p)
+{
+    const uint8_t *d = JU06_PDATA, *m;
+    uint32_t c;
+    va_edits(JUP_INIT, p);
+    for (;; k--) {
+        m = d;
+        d += JU06_MASK;
+        for (c = 0; c < JU06_NCOL; c++)
+            if ((m[c >> 3] >> (c & 7u)) & 1u) {
+                if (!k)
+                    p[JU06_COLS[c]] = va_clampv(JU06_COLS[c], (int8_t)*d);
+                d++;
+            }
+        if (!k)
+            return;
+    }
+}
+#endif
 static void va_preset_patch_of(uint32_t eng, uint32_t k, int8_t *p)   /* engine eng's preset k (the VA's, JU-06's) */
 {
-    const uint8_t *const *edits, *e;
     uint32_t n;
-    va_presets_of(eng, &edits, &n);
+    va_presets_of(eng, &n);
     va_init_patch(p);
     if (k >= n)
         return;
-    for (e = edits[k]; *e != 0xFFu; e += 2)
-        p[e[0]] = va_clampv(e[0], (int8_t)e[1]);
+#if defined(FELUCCA_JU06) && FELUCCA_JU06
+    if (eng == ENGI_JU06) {
+        ju06_preset_patch(k, p);
+        return;
+    }
+#endif
+    va_edits(VA_PRESET_EDITS[k], p);
 }
 static void va_preset_patch(uint32_t k, int8_t *p) { va_preset_patch_of(ENGI_VA, k, p); }   /* (the VA's) */
 
@@ -762,12 +784,11 @@ static void va_track_loaded(const track_t *ct)
     uint32_t tr = va_tr(t), pend = va_user_pending, k, np;
     uint8_t b[VA_BLOB];
     int8_t p[VA_NP];
-    const uint8_t *const *edits;
     const preset_t *pr;
     va_user_pending = 0;
     if (tr >= VA_NPART || !va_is(t->eng_req))
         return;
-    pr = va_presets_of(t->eng_req, &edits, &np);   /* (the VA's presets, or JU-06's) */
+    pr = va_presets_of(t->eng_req, &np);   /* (the VA's presets, or JU-06's) */
     if (pend && va_store_read && !va_store_read(pend - 1u, b) && va_unpack(b, p)) {
         memcpy(va_patch[tr], p, VA_NP);
         va_macros_out(t);
@@ -1476,6 +1497,6 @@ static const engine_t ENG_JU06 = {
     .name = "JU-06",
     VA_ENGINE_COMMON(120, 20, 88),               /* (INIT JU-06's CUT, ATK, REL: its pool's INIT is that preset) */
     .presets = JU06_PRESETS,
-    .npresets = NELEM(JU06_PRESETS),
+    .npresets = JU06_NPRESETS,
 };
 #endif

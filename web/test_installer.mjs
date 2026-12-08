@@ -397,6 +397,21 @@ if (existsSync(built920)) ok(productOf(readFileSync(built920)) === META.product,
      !c.fetched.some((u) => u.startsWith("packs/")) && !c.p.$.done.hidden, "JU-06 packs: on a firmware without JU-06, not placed (no fetch, nothing written), the install done");
   const d = await run(cr, false);
   ok(!d.fetched.some((u) => u.startsWith("packs/")) && d.p.$.status.textContent === en.done, "JU-06 packs: unticked, nothing asked of them");
+  // 0.46-ju06.4 (JU-06's factory presets in the firmware, RES3): nothing placed; the untouched A/B copies placed above
+  // removed (ju-06-install.json remove), but for the 11 the firmware leaves out; U001 (the user's) and U011 (an edited
+  // Future Classic sound) kept; again: nothing written
+  const LEFT = ["A32", "A64", "A65", "A66", "A67", "A81", "A83", "A84", "A86", "B32", "B63"];
+  const nw = backupSide("ChoralRoot 0.46-ju06.4", [...CR_BACKUP_IDS, ...POOL_IDS], [...cr.objs]);
+  nw.ju06 = true;
+  const e = await run(nw), kept = parseSoundObjects(nw.objs).slots.filter((x) => x.used);
+  const keptAB = [...fa, ...fb].slice(0, 126).filter((x) => LEFT.includes(String(x.juno && x.juno.name || x.name).slice(0, 3))).map((x) => readSoundFile(x).name);
+  ok(e.dev.bad === 0 && e.p.$.status.textContent === "Installed. JU-06 has the Juno-106's factory sounds as factory presets: 115 untouched copies removed from the user slots (115 free)" &&
+     kept.length === 13 && kept[0].slot === 1 && kept[0].name === mine.name && kept.some((x) => x.slot === 11 && x.name === readSoundFile(fc[9]).name) &&
+     kept.filter((x) => x.slot !== 1 && x.slot !== 11).map((x) => x.name).join() === keptAB.join() && !e.p.$.done.hidden,
+     `JU-06 packs on 0.46-ju06.4: nothing placed, the 115 untouched A/B copies removed; the user's, the edited one and the 11 left out kept (${e.p.$.status.textContent})`);
+  const n1 = nw.log.length, f = await run(nw);
+  ok(nw.log.length === n1 && f.p.$.status.textContent.startsWith("Installed. JU-06 has the Juno-106's factory sounds as factory presets: 0 untouched copies removed"),
+     "JU-06 packs on 0.46-ju06.4: installed again, nothing to remove, nothing written");
 }
 // Skip backup: no backup request at all
 {

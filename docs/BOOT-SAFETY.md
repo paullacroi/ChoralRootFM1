@@ -599,9 +599,66 @@ allow-list is unchanged.
   sector: after this firmware the progressions' copy A there has no record header, is refused, and the factory
   progressions play until the first one is sent (copy B, 0xFE000, unaffected).
 
+### The third resource region (0.46-ju06.4, 2026-12-08; the FM-1 alone)
+
+JU-06's 118 factory presets (the Juno-106's: docs/VA.md "JU-06's factory presets", 7 000 B) fit neither the app slot
+(180 B left on 0.46-ju06.3) nor the first two regions (208 and 328 B left). The FM-1's last unused run after the
+staging, 0xE5000..0xE7FFF, takes them: a third region of 8 KB at **0xE5000..0xE6FFF**, in the plain XIP window, XIP
+0x020E1000; the header at 0xE5000 (`cr_res_hdr_t`, magic **"CRE3"**), the data from 0xE5040 (XIP 0x020E1040, 8 128 B:
+app.ld's RES3, `.res3`; a section over it fails the link). 0xE7000 stays free: Melodee reads it as a possible VM. The
+SMK-37 has none (its 0xE5000.. is its sound store, and it has no JU-06). The model is the second region's, above:
+
+- **The flash map** (`hal/fm1_flash_map.h`): `FL_RES3_LO` / `FL_RES3_HI`, asserted right above the staging
+  (`FL_OTA_HI`) and below 0xE7000. The app never wrote there (`FL_GUARD`); Flash Data and an owner change never listed
+  it.
+- **The sections** (`cr_res.h`): `RES3_JU06` puts `ju06_presets.h`'s tables in `.res3.ju06`: the presets, their names,
+  INIT JU-06's edit list, the columns, the masks and values. Only the decoder (`eng_va.c ju06_preset_patch`) is in XIP.
+- **The package** (`fm1pkg_make.py --res3`, `build.py`: `res3.bin` from `.res3`, the line "RES3 n B of 8128"): an
+  entry **`res3.bin`, type 201**, after `res2.bin`, the 8 KB whole (header, data, erased bytes). Besides the "FELU"
+  refusal, `fm1pkg_make.py` now refuses a region (the second or the third) whose sector **ends like an update record**
+  ("AT" at +6 of its last 256 bytes and a good CRC-16): an older loader's record sweep, after a downgrade, would erase
+  such a sector (`ldr_core.c`, step 4), as it does not know the region.
+- **The loader** (`ldr_core.c`): `ldr_entry` finds `res3.bin` by type (another length: refused, **rc -14**, before
+  anything is written; `res2.bin`'s is -13); its two sectors are written plain after the second region's, before the
+  marker (`ldr_region`, the same `ldr_sector`); the bar counts 16 more reads. The sweep skips the region; the end of
+  sector 0xE4000 (the staging record's place) is still swept. The loader that writes is the installed package's own
+  (`ota.c ota_stage` stages it, then it runs), so the first install of 0.46-ju06.4 over 0.46-ju06.3 already writes the
+  region: no two-step install, and the stub is unchanged.
+- **The interruption model** (`tests/ldr_test.c`, its `T_RES3_*`), every base with stale bytes and a valid-looking update
+  record at the end of the region's last sector: the stub boots only the finished install, the three regions whole;
+  every other cut is a rescue. The unprotected windows are unchanged:
+
+  | old state -> this build (three regions) | cut points | rescue | boot | old firmware whole | unprotected |
+  | --- | --- | --- | --- | --- | --- |
+  | the same stub, another body | 2704 | 2703 | 1 (the last) | 0 | **0** |
+  | no stub: the 0.16 layout | 2721 | 2703 | 1 (the last) | 1 | **16** (cuts 2..17) |
+  | the dark unit | 2721 | 2703 | 1 (the last) | 0 | **17** (cuts 1..17) |
+  | an earlier stub, another body | 2721 | 2704 | 1 (the last) | 0 | **16** (cuts 2..17) |
+
+  1293 requests an install (16 more: 2 sectors of 8 reads; `fm1pkg.js res3SizeOf` for the web installer's bar). The
+  downgrade run (a package without `res3.bin`) leaves the region and its record-like bytes as they were.
+- **The app** (`cr_shim.c cr_resn_boot`, `cr_res2_boot` made general: after the second region, before the stores): the
+  same checks under "CRE3" (the header, the length this build's `.res3`, the data's CRC-32, the body's CRC-32 the
+  marker's). Refused, `cr_res3_ok` is 0 and the readers go without (`CR_RES3_GONE`, in `CR_REGION_GONE`, now a function
+  rather than inline checks at `eng_preset`'s and the engines' sites, which the app slot could not afford): JU-06's
+  presets read NO PRESET, 118 of them, and load the init patch; the splash says **PRESETS MISSING**; the user's sounds
+  load as stored. `tests/cr_res2_test.c` checks it (`CR_RES3_IN`), and that the presets come back with the region.
+- **Who reads it**: the main loop only (`eng_preset`, `va_track_loaded`, `cu_load`), as the second region.
+- **Downgrade**: 0.46-ju06.3 and older have no `res3.bin`; their loader leaves 0xE5000..0xE6FFF (its sweep skips nothing
+  there, hence the packager's record check above) and nothing older reads it. JU-06 then has INIT JU-06 alone and its
+  user sounds as before. The next install of 0.46-ju06.4 writes the region again. fm1-base and FIZZ keep their
+  Bluetooth store at 0xE5000: installed after ChoralRoot they find the region's bytes there (not tried).
+- **The Transporter and M-Flasher** do not write it, as for the second: after either, PRESETS MISSING until ChoralRoot's
+  own installer runs once more.
+- **On a unit** (the user's FM-1, 2026-12-08): the install over 0.46-ju06.3, the downgrade to 0.46-ju06.3 and the
+  install again, as above. Not tried on a unit: a cut install resumed (the cut model's, above). The update loader
+  with the third region: `ota.bin` 7 939 B of the 0x4000 slot (+232 over 0.46-ju06.3's 7 707; the device build,
+  GitHub Actions run 48136560475 on the fork).
+
 ### Size and time
 
-Stub: 2268 B of 3808 (`build.py` stops above 3552). The loader: ota.bin 7157 B (unchanged since version 1).
+Stub: 2268 B of 3808 (`build.py` stops above 3552). The loader: ota.bin 7 939 B since 0.46-ju06.4 (7 707 in 0.46-ju06.3, 7 157 in version 1;
+the slot is 0x4000).
 
 Boot delay. Version 1 measured **17.2 ms** on the unit (`stub_us` 17240, warm and cold): 3.3 ms of key sampling
 and about 14 ms for the tables and the CRC-32 of the 439 KiB body (109 906 words x 21 instructions = 2.3 M

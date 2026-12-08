@@ -454,8 +454,8 @@ const FX = {
   ok(T[10].used && T[10].bound === null && T[10].added && T[10].engineName === "ANALOG" && T[10].retired,
      "binding: an ANALOG record (retired) binds nothing: an added preset of the VA's pool");
   ok(Object.keys(FACTORY_PRESETS).join() === "7,8,12,13,14,15,16,17" && [2, 3, 5, 6, 9, 11].every((e) => poolOf(e) === 13 && engineRetired(e)) &&
-     [7, 8, 12, 13, 14, 15, 16, 17].every((e) => !engineRetired(e)) && poolOf(17) === 17 && FACTORY_PRESETS[17].join() === "INIT JU-06" && FACTORY_FIRST[17] === 1 && ENGINE_NAMES[2] === "PHASE" && ENGINE_NAMES[11] === "NOISE" && ENGINE_NAMES[9] === "PHYS",
-     "0.18: five engines with a pool, 0.22 seven (P5, GRAIN), eight with JU-06 (its pool's INIT alone); PHASE, LOFI, VOICE, TRIO, NOISE, PHYS retired (the VA's pool), their names kept");
+     [7, 8, 12, 13, 14, 15, 16, 17].every((e) => !engineRetired(e)) && poolOf(17) === 17 && FACTORY_PRESETS[17].length === 118 && FACTORY_PRESETS[17][0] === "INIT JU-06" && FACTORY_PRESETS[17][1] === "BRASS" && FACTORY_PRESETS[17].at(-1) === "OWGAN" && FACTORY_FIRST[17] === 1 && ENGINE_NAMES[2] === "PHASE" && ENGINE_NAMES[11] === "NOISE" && ENGINE_NAMES[9] === "PHYS",
+     "0.18: five engines with a pool, 0.22 seven (P5, GRAIN), eight with JU-06 (INIT JU-06 and the Juno-106's 117 factory sounds, 0.46-ju06.4); PHASE, LOFI, VOICE, TRIO, NOISE, PHYS retired (the VA's pool), their names kept");
   { // 3y80: P5's pool (engine 16): INIT P5, then the shipped programs (the firmware's names, sound_templates --check),
     // each with its Sequential number (FACTORY_IDS, the favourites' key); a P5 record binds over a program as any
     // engine's (cr_bank.c cb_bind_of: pool_f0 1, below npresets)
@@ -760,6 +760,39 @@ const QUAD_FX_V1 = "UQEBAwMjGgoAP2RkZGQAUBhIAC4ALAABAQEAAQFkACgAQAAofwAAQAAAAH8A
      plan.replaces.digests.length === 192 && set.size === 192 && as3.every((x) => set.has(slotDigest(importSound(empty, 1, x).objs, 1))) &&
      !set.has(slotDigest(importSound(empty, 1, fc.find((x) => x.name === "LFO Lf Up FX")).objs, 1)),
      "ju-06-install.json: factory A then B; replaces the 3 x 64 Future Classic versions placed until now, 0.46-ju06.3's among them");
+}
+
+/* ---- JU-06's factory presets (0.46-ju06.4, RES3): the version rule, the untouched A/B copies removed ---- */
+{
+  const { ju06PresetsOf, factoryOf, removeUntouched, slotDigest, installPack } = await import("./fm1sounds.js");
+  const plan = JSON.parse(readFileSync(new URL("./packs/ju-06-install.json", import.meta.url), "utf8"));
+  const LEFT = ["A32", "A64", "A65", "A66", "A67", "A81", "A83", "A84", "A86", "B32", "B63"];
+  ok(!ju06PresetsOf("ChoralRoot 0.46-ju06.3") && !ju06PresetsOf("ChoralRoot 0.46-ju06.1 1-core") && ju06PresetsOf("ChoralRoot 0.46-ju06.4") &&
+     ju06PresetsOf("ChoralRoot 0.46-JU06.12") && ju06PresetsOf("ChoralRoot 0.46") && ju06PresetsOf("ChoralRoot 0.47") && ju06PresetsOf(null),
+     "ju06PresetsOf: JU-06's factory presets from 0.46-ju06.4 (a dev build, a later release, no version: them too)");
+  ok(factoryOf(17, "ChoralRoot 0.46-ju06.3").join() === "INIT JU-06" && factoryOf(17, "ChoralRoot 0.46-ju06.4") === FACTORY_PRESETS[17] &&
+     factoryOf(13, "ChoralRoot 0.46-ju06.3") === FACTORY_PRESETS[13] && factoryOf(2, "ChoralRoot 0.46-ju06.4") === undefined,
+     "factoryOf: JU-06's INIT alone before 0.46-ju06.4, its 118 from it; another engine's the same either way");
+  const empty = new Map(POOL_IDS.map((id) => [id, new Uint8Array(0)]));
+  const fa = JSON.parse(readFileSync(new URL("./packs/ju-06-factory-a.json", import.meta.url), "utf8")).sounds;
+  const fb = JSON.parse(readFileSync(new URL("./packs/ju-06-factory-b.json", import.meta.url), "utf8")).sounds;
+  const ab = [...fa, ...fb], code = (x) => String(x.juno && x.juno.name || x.name).slice(0, 3);
+  const dg = (x) => slotDigest(importSound(empty, 1, x).objs, 1), gone = new Set(plan.remove.digests), rep = new Set(plan.replaces.digests);
+  ok(plan.remove.from.join() === "ju-06-factory-a.json,ju-06-factory-b.json" && plan.remove.digests.length === 117 && gone.size === 117 &&
+     ab.length === 128 && ab.every((x) => gone.has(dg(x)) === !LEFT.includes(code(x))) && !plan.remove.digests.some((d) => rep.has(d)),
+     "ju-06-install.json remove: the 117 A/B sounds the firmware has as presets, the 11 drums/percussion/effects not; none a Future Classic one");
+  // A + B as the installer placed them (U001..U128), U010 edited since: the 116 untouched presets' copies go; the edited
+  // one and the 11 the firmware leaves out stay, where they were
+  let m = installPack(empty, ab).objs;
+  const tweak = readSoundFile(ab[9]).patch.slice(); tweak[30] ^= 1;
+  m = importSound(m, 10, { ...readSoundFile(ab[9]), patch: tweak }).objs;
+  const r = removeUntouched(m, plan.remove.digests), left = parseSoundObjects(r.objs).slots.filter((x) => x.used);
+  const keep = ab.map((x, k) => [k + 1, readSoundFile(x).name, code(x)]).filter(([sl, , c]) => sl === 10 || LEFT.includes(c));
+  ok(r.removed.length === 116 && r.changed.length > 0 && left.length === 12 && left.every((x, k) => x.slot === keep[k][0] && x.name === keep[k][1]) &&
+     r.removed[0].slot === 1 && r.removed[0].name === readSoundFile(ab[0]).name,
+     "removeUntouched: A + B placed, U010 edited: 116 removed; U010 and the 11 left out stay in their slots");
+  const r2 = removeUntouched(r.objs, plan.remove.digests);
+  ok(!r2.removed.length && !r2.changed.length, "removeUntouched: again, nothing to remove, nothing written");
 }
 
 console.log(fails ? `SOUNDS TESTS FAILED (${fails})` : "sounds tests passed");

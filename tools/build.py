@@ -112,6 +112,10 @@ def res2_xip():
     return 0x02000000 + fm1pkg_make.RES2_DATA - 0x4000
 
 
+RES3_LEN = fm1pkg_make.RES3_HI - fm1pkg_make.RES3_DATA   # app.ld RES3 (cr_res.h CR_RES3): the FM-1's third region,
+RES3_XIP = 0x02000000 + fm1pkg_make.RES3_DATA - 0x4000    # 8 KB less the header (2026-12-08), XIP 0x020E1040
+
+
 def res_xip():
     """where the region's data reads (hal/fm1_xip.h FM1_XIP of FL_RES_DATA): 0x0208F040 on the FM-1, 0x02099040 on
     the SMK-37 (3y295); fm1pkg_make.set_board has picked the board's region"""
@@ -407,11 +411,12 @@ def build_app(stub, single=False):
     # are referred to from C (fm1_irq.h, fm1_cpu1.h), so they stay
     tc("pi32v2/bin/ld", "--gc-sections", "-e", "_start", "-T", app_ld(), OUT / "crt0.o", OUT / "fm1_vec.o",
        OUT / "fm1_isr.o", OUT / "fm1_cpu1.o", OUT / f"{UNIT}.o", "-o", elf)
-    for sect in ("text.bin", "data.bin", "ramtext.bin", "c1text.bin", "res.bin", "res2.bin"):
+    for sect in ("text.bin", "data.bin", "ramtext.bin", "c1text.bin", "res.bin", "res2.bin", "res3.bin"):
         (OUT / sect).unlink(missing_ok=True)
     *_, syms, dis, rt, hdr = tc_all(("common/bin/objcopy", "-O", "binary", "-j", ".text", elf, OUT / "text.bin"),
                                ("common/bin/objcopy", "-O", "binary", "-j", ".res", elf, OUT / "res.bin"),
                                ("common/bin/objcopy", "-O", "binary", "-j", ".res2", elf, OUT / "res2.bin"),
+                               ("common/bin/objcopy", "-O", "binary", "-j", ".res3", elf, OUT / "res3.bin"),
                                ("common/bin/objcopy", "-O", "binary", "-j", ".data", elf, OUT / "data.bin"),
                                ("common/bin/objcopy", "-O", "binary", "-j", ".ram_text", elf, OUT / "ramtext.bin"),
                                ("common/bin/objcopy", "-O", "binary", "-j", ".c1_text", elf, OUT / "c1text.bin"),
@@ -462,6 +467,8 @@ def size_line(hdr):
         s += f", RES {sz['.res']} B of {RES_LEN} ({100 * sz['.res'] / RES_LEN:.1f}%)"
     if sz.get(".res2"):             # the second region (cr_res.h CR_RES2, 3y296; the SMK-37's 3y309)
         s += f", RES2 {sz['.res2']} B of {res2_len()} ({100 * sz['.res2'] / res2_len():.1f}%)"
+    if sz.get(".res3"):             # the third region (cr_res.h CR_RES3, the FM-1's: JU-06's presets)
+        s += f", RES3 {sz['.res3']} B of {RES3_LEN} ({100 * sz['.res3'] / RES3_LEN:.1f}%)"
     return s
 
 
@@ -488,6 +495,23 @@ def res2_data(syms):
         raise SystemExit(f"build: _res2_start is not at {res2_xip():#x} (firmware/app.ld RES2)")
     if not data or len(data) > res2_len():
         raise SystemExit(f"build: the second region's data is {len(data)} B (1 .. {res2_len()})")
+    return data
+
+
+def res3_data(syms):
+    """the third region's data (.res3, firmware/app.ld; cr_res.h CR_RES3: the FM-1's alone) as tools/fm1pkg_make.py
+    res3_image takes it; None on the SMK-37 (its section empty)"""
+    p = OUT / "res3.bin"
+    data = p.read_bytes() if p.exists() else b""
+    if BOARD != "fm1":
+        if data:
+            raise SystemExit("build: the SMK-37 has no third region, yet .res3 holds data")
+        return None
+    m = re.search(r"^([0-9a-f]+) .*\s_res3_start$", syms, re.M)
+    if not m or int(m.group(1), 16) != RES3_XIP:
+        raise SystemExit(f"build: _res3_start is not at {RES3_XIP:#x} (firmware/app.ld RES3)")
+    if not data or len(data) > RES3_LEN:
+        raise SystemExit(f"build: the third region's data is {len(data)} B (1 .. {RES3_LEN})")
     return data
 
 
@@ -681,9 +705,10 @@ def main():
         if errors:
             raise SystemExit("build: checks failed")
         flash = fm1pkg_make.flash_image(img, fm1pkg_make.KEY, res=res_data(syms), ble=res_ble(syms))
-        r2 = res2_data(syms)
+        r2, r3 = res2_data(syms), res3_data(syms)
         pkg = fm1pkg_make.ufw(flash, ota, PRODUCT,
-                              res2=fm1pkg_make.res2_image(bytes(img), r2) if r2 is not None else None)
+                              res2=fm1pkg_make.res2_image(bytes(img), r2) if r2 is not None else None,
+                              res3=fm1pkg_make.res3_image(bytes(img), r3) if r3 is not None else None)
         print(f"sector 0x4000 (the directory and the stub: constant while the stub is) sha256 "
               f"{hashlib.sha256(flash[0x4000:0x5000]).hexdigest()[:16]}; marker at 0x91fe0, body "
               f"{len(img) - STUB_LEN + (-len(img) % 4)} B")

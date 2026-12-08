@@ -38,6 +38,13 @@
    "patches": 0
   },
   {
+   "file": "factory-ju-06.json",
+   "name": "JU-06 factory sounds",
+   "engine": 17,
+   "count": 117,
+   "patches": 117
+  },
+  {
    "file": "ju-06-factory-a.json",
    "name": "JU-06: Juno-106 factory bank A",
    "engine": 17,

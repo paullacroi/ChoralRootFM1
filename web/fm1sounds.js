@@ -755,33 +755,41 @@ export function slotDigest(objs, slot) {
   for (let i = p.off; i < p.off + POOL_SLOT; i++) h = ((h ^ BigInt(b[i])) * FNV_PRIME) & FNV_MASK;
   return h.toString(16).padStart(16, "0");
 }
-// a pack's sounds onto the FM-1 as the installer places JU-06's after an install (docs/VA.md "JU-06"): in the pack's
-// order, each into the slot of a sound of its engine and its name already there (an update, in its place: a pack placed
-// again, or an older layout of it), else the first free slot, else (opts.replaces: slot digests, slotDigest's) the
-// first slot whose sound is one of those, untouched (the Juno-106 factory sounds taking the place of the Future
-// Classic sounds the installer placed before); what finds no slot is left out; every other sound stays.
+// a pack's sounds onto the FM-1 as the installer places JU-06's after an install (docs/VA.md "JU-06"). The slots it
+// takes: those of the sounds of its engine and its names already there (an update: a pack placed again, an older layout
+// of it, or the order of an earlier install), then the first free ones, then (opts.replaces: slot digests,
+// slotDigest's) those whose sound is one of those, untouched (the Juno-106 factory sounds taking the place of the
+// Future Classic sounds the installer placed before), as many as it needs; the pack goes into them in slot order, so
+// the device lists it in the pack's order (A11 .. A88, B11 .. B88: an engine's added sounds follow their slots). What
+// finds no slot is left out (the pack's last sounds); every other sound stays.
 // sounds: sound files (readSoundFile's) or their results; opts: importSound's (quadV6, ju06: without JU-06 its sounds
-// are VA sounds, and the VA's of their names are the ones updated). -> {changed, objs, placed: [{slot, name, update,
-// replaced: the name of the sound it took the place of, or absent}], same: the sounds already there as they are,
-// left: the names left out, notes: importSound's, once each}
+// are VA sounds, and the VA's of their names are the ones updated). -> {changed, objs, placed: [{slot, name, update:
+// the slot held one of the pack's sounds, replaced: the name of the sound it took the place of, or absent}], same: the
+// sounds already there as they are, left: the names left out, notes: importSound's, once each}
 export function installPack(objs, sounds, opts = {}) {
   const before = sndMap(objs), placed = [], left = [], notes = new Set(), replaces = new Set(opts.replaces || []);
   let m = sndCopy(before), same = 0;
-  const spare = replaces.size ? parseSoundObjects(m).slots.filter((x) => x.used && replaces.has(slotDigest(m, x.slot))) : [];
-  for (const s0 of sounds) {
-    const s = s0 && s0.record instanceof Uint8Array ? s0 : readSoundFile(s0);
+  const list = sounds.map((s0) => (s0 && s0.record instanceof Uint8Array ? s0 : readSoundFile(s0)));
+  const slots = parseSoundObjects(m).slots, own = new Set();
+  for (const s of list) {
     const eng = s.engine === JU06_ENGINE && (opts.ju06 === false || !m.pool) ? 13 : s.engine;
-    const slots = parseSoundObjects(m).slots;
-    let at = slots.find((x) => x.used && x.engine === eng && x.name === s.name) || slots.find((x) => !x.used), was;
-    if (!at && spare.length) { was = spare.shift(); at = slots.find((x) => x.slot === was.slot); }
-    else if (at) { const k = spare.findIndex((x) => x.slot === at.slot); if (k >= 0) spare.splice(k, 1); }
-    if (!at) { left.push(s.name); continue; }
-    const r = importSound(m, at.slot, s, opts);
+    const at = slots.find((x) => x.used && x.engine === eng && x.name === s.name && !own.has(x.slot));
+    if (at) own.add(at.slot);
+  }
+  const free = slots.filter((x) => !x.used).map((x) => x.slot);
+  const spare = replaces.size ? slots.filter((x) => x.used && !own.has(x.slot) && replaces.has(slotDigest(m, x.slot))) : [];
+  const take = [...own, ...free].slice(0, list.length);
+  const room = spare.slice(0, list.length - take.length), was = new Map(room.map((x) => [x.slot, x.name]));
+  take.push(...room.map((x) => x.slot));
+  take.sort((a, b) => a - b);
+  list.forEach((s, k) => {
+    if (k >= take.length) { left.push(s.name); return; }
+    const slot = take[k], r = importSound(m, slot, s, opts);
     if (!r.changed.length) same++;
-    else placed.push({ slot: at.slot, name: s.name, update: at.used && !was, ...(was ? { replaced: was.name } : {}) });
+    else placed.push({ slot, name: s.name, update: own.has(slot), ...(was.has(slot) ? { replaced: was.get(slot) } : {}) });
     r.notes.forEach((n) => notes.add(n));
     m = r.objs;
-  }
+  });
   return { ...sndResult(before, m), placed, same, left, notes: [...notes] };
 }
 // the record bound to factory preset index f of its engine's pool (SAVE > Overwrite: note[15] 0xA6, flags[15] f + 1);

@@ -344,8 +344,9 @@ if (existsSync(built920)) ok(productOf(readFileSync(built920)) === META.product,
     `over Felucca: the status lists what was restored and what stays in the file`);
 }
 // the JU-06 sounds after an install (docs/VA.md "JU-06"): "Then place the Juno-106's 128 factory sounds" ticked,
-// ChoralRoot with JU-06: packs/ju-06-install.json's packs (factory A, B) into the free slots, then into the slots of the
-// untouched Future Classic sounds placed before; the user's sound and an edited Future Classic sound kept; installed
+// ChoralRoot with JU-06: packs/ju-06-install.json's packs (factory A, B) into the free slots and the slots of the
+// untouched Future Classic sounds placed before, in slot order (A11 first); the user's sound and an edited Future
+// Classic sound kept; installed
 // again: nothing written twice; a firmware without JU-06: nothing placed, the install done all the same
 {
   const served = Object.fromEntries(["ju-06-install.json", "ju-06-factory-a.json", "ju-06-factory-b.json"]
@@ -381,12 +382,12 @@ if (existsSync(built920)) ok(productOf(readFileSync(built920)) === META.product,
   }
   const a = await run(cr);
   const slots = parseSoundObjects(cr.objs).slots, names = slots.map((x) => x.name);
-  ok(a.dev.bad === 0 && slots[0].engine === 13 && slots[0].name === mine.name && names[65] === readSoundFile(fa[0]).name &&
-     names[1] === readSoundFile(fa[63]).name && names[10] === readSoundFile(fc[9]).name && slots.every((x) => x.used) &&
+  ok(a.dev.bad === 0 && slots[0].engine === 13 && slots[0].name === mine.name && names[1] === readSoundFile(fa[0]).name &&
+     names[65] === readSoundFile(fa[63]).name && names[66] === readSoundFile(fb[0]).name && names[10] === readSoundFile(fc[9]).name && slots.every((x) => x.used) &&
      ["packs/ju-06-install.json", "packs/ju-06-factory-a.json", "packs/ju-06-factory-b.json"].every((u) => a.fetched.includes(u)) &&
      a.p.$.status.textContent === "Installed. JU-06 sounds: 126 placed (0 updated, 63 in place of Future Classic sounds), 0 already there; " +
        "2 left out, no free user slot: free some and use the device manager's Place all" && !a.p.$.done.hidden,
-     `JU-06 packs: after the install, A + B in the 63 free slots then in the 63 untouched Future Classic slots; U001 (the user's) and U011 (edited) kept (${a.p.$.status.textContent})`);
+     `JU-06 packs: after the install, A + B in the 63 untouched Future Classic slots and the 63 free ones, in slot order (A11 in U002); U001 (the user's) and U011 (edited) kept (${a.p.$.status.textContent})`);
   const n0 = cr.log.length, b = await run(cr);
   ok(cr.log.length === n0 && b.p.$.status.textContent.startsWith("Installed. JU-06 sounds: 0 placed (0 updated, 0 in place of Future Classic sounds), 126 already there; 2 left out"),
      "JU-06 packs: installed again, the 126 found as they are, nothing written");
@@ -396,7 +397,6 @@ if (existsSync(built920)) ok(productOf(readFileSync(built920)) === META.product,
      !c.fetched.some((u) => u.startsWith("packs/")) && !c.p.$.done.hidden, "JU-06 packs: on a firmware without JU-06, not placed (no fetch, nothing written), the install done");
   const d = await run(cr, false);
   ok(!d.fetched.some((u) => u.startsWith("packs/")) && d.p.$.status.textContent === en.done, "JU-06 packs: unticked, nothing asked of them");
-  void fb;
 }
 // Skip backup: no backup request at all
 {

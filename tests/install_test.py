@@ -2357,8 +2357,9 @@ def units():
 
 def ju06_pack():
     """after a ChoralRoot install, the JU-06 packs placed (docs/VA.md "JU-06", as web/index_pkg.html placeJu06): the
-    Juno-106's factory banks A and B (web/packs/ju-06-install.json) into the free slots, then into the slots of the
-    untouched Future Classic sounds placed before, the user's sounds kept; installed again: nothing written;
+    Juno-106's factory banks A and B (web/packs/ju-06-install.json) into the free slots and the slots of the untouched
+    Future Classic sounds placed before, in slot order (A11 first), the user's sounds kept; installed again: nothing
+    written; B before A put back in order;
     --no-ju06-pack; --ju06-pack FILE; a firmware without JU-06; a package that is not ChoralRoot's: not tried;
     install_pack's update in place, its left out, its replaces; slot_digest = fm1sounds.js slotDigest"""
     import json
@@ -2391,9 +2392,10 @@ def ju06_pack():
     rows = I.parse_sound_objects(side.objs)
     ok(rc == 0 and "JU-06 sounds: 126 placed (0 updated, 63 in place of Future Classic sounds), 0 already there; 2 left out" in out and
        all(r["used"] for r in rows) and rows[0]["engine"] == 13 and rows[0]["name"] == pack[5][1] and
-       rows[65]["name"] == pack[0][1] and rows[1]["name"] == pack[63][1] and rows[10]["name"] == fc3[9][1],
-       "JU-06 packs: after a ChoralRoot install, A + B in the 63 free slots then in the 63 untouched Future Classic "
-       "slots; U001 (the user's VA sound) and U011 (edited) kept, 2 left out")
+       rows[1]["name"] == pack[0][1] and rows[65]["name"] == pack[63][1] and rows[66]["name"] == fb[0][1] and
+       rows[10]["name"] == fc3[9][1],
+       "JU-06 packs: after a ChoralRoot install, A + B in the 63 untouched Future Classic slots and the 63 free ones, "
+       "in slot order (A11 in U002); U001 (the user's VA sound) and U011 (edited) kept, 2 left out")
     n0 = len(side.log)
     rc, out, err = run(side)
     ok(rc == 0 and "JU-06 sounds: 0 placed (0 updated, 0 in place of Future Classic sounds), 126 already there" in out and
@@ -2415,14 +2417,29 @@ def ju06_pack():
     dev = FakeFM1(I.logical_image(package()))
     rc, out, err = cli([pkgfile("fel.fwsc", package()), "--yes"], dev)
     ok(rc == 0 and "JU-06" not in out, "JU-06 packs: a package that is not ChoralRoot's (FM-1_900), not tried")
-    # install_pack: an older layout of a pack sound (its name, another patch) updated in its slot; 28 free slots
+    # B in U001..U064, A in U065..U128 (as the installer placed them over the Future Classic sounds until then): put
+    # back in order on the next install, 128 updated; then nothing written
+    ba = dict(pool)
+    for k, s in enumerate(fb + pack):
+        ba = I._imported(ba, k + 1, s)
+    side = BackupSide("ChoralRoot 0.46-ju06.3", I.CR_IDS + list(I.POOL_IDS), ba.items())
+    side.ju06 = True
+    rc, out, err = run(side)
+    rows = I.parse_sound_objects(side.objs)
+    ok(rc == 0 and "JU-06 sounds: 128 placed (128 updated, 0 in place of Future Classic sounds), 0 already there" in out and
+       [r["name"] for r in rows] == [s[1] for s in pack + fb], "JU-06 packs: B before A put back in order, A11 .. A88 then B11 .. B88")
+    n0 = len(side.log)
+    rc, out, err = run(side)
+    ok(rc == 0 and "128 already there" in out and len(side.log) == n0, "JU-06 packs: in order, installed again, nothing written")
+    # install_pack: an older layout of a pack sound (its name, another patch) in U010; 28 free slots
     rec3, name3, eng3, (kind3, data3) = pack[3]
     older = bytearray(data3)
     older[40] ^= 1
     objs = I._imported(pool, 10, (rec3, name3, eng3, (kind3, bytes(older))))
     ch, placed, same, left = I.install_pack(objs, pack)
-    ok(len(placed) == 64 and sum(1 for _s, _n, u, _r in placed if u) == 1 and next(s for s, n, _u, _r in placed if n == name3) == 10 and
-       not left and ch, "install_pack: an older sound of a pack name (U010) updated in its slot, the rest in the free slots")
+    ok(len(placed) == 64 and [s for s, _n, u, _r in placed if u] == [10] and [n for _s, n, _u, _r in placed] == [s[1] for s in pack] and
+       [s for s, _n, _u, _r in placed] == list(range(1, 65)) and not left and ch,
+       "install_pack: an older sound of a pack name (U010) and the free slots: the pack in U001..U064, its order")
     full = dict(pool)
     for k in range(1, 101):
         full = I._imported(full, k, (rec3[:4] + f"FILL {k}".encode().ljust(12, b"\0") + rec3[16:], f"FILL {k}", 17, (kind3, data3)))

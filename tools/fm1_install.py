@@ -26,7 +26,8 @@ the FM-1 restarts and the installed identity is checked.
   fm1_install.py --restore FILE       (write a backup back; ChoralRoot restarts afterwards)
   fm1_install.py PACKAGE.fwsc --backup FILE [--restore FILE]   (back up, install, restore onto the new firmware)
                                       (after a ChoralRoot install with JU-06, the Juno-106's 128 factory sounds are
-                                       placed in the free user slots, those already there updated, the untouched
+                                       placed in the free user slots in their order (A11 first), those already there
+                                       updated and put in order, the untouched
                                        Future Classic sounds placed before making room: web/packs/ju-06-install.json,
                                        as the web installer; --no-ju06-pack skips it, --ju06-pack FILE places another
                                        pack)
@@ -2261,34 +2262,38 @@ def slot_digest(objs, slot):
 
 def install_pack(objs, sounds, ju06=True, replaces=()):
     """a pack's sounds onto the FM-1 (web/fm1sounds.js installPack; the JU-06 packs after an install, docs/VA.md
-    "JU-06"): in the pack's order, each into the slot of a sound of its engine and its name already there (an update, in
-    its place), else the first free slot, else (replaces: slot digests, slot_digest's) the first slot whose sound is
-    one of those, untouched (the Juno-106 factory sounds taking the place of the Future Classic sounds the installer
-    placed before); what finds no slot is left out; every other sound stays. sounds: read_sound_file's results; ju06:
-    the FM-1 has JU-06 (else its sounds go as VA sounds: ju06_as_va). -> (changes [(id, bytes)], placed [(slot, name,
-    updated, replaced: the name of the sound it took the place of, or None)], same: the sounds already there as they
-    are, left: the names left out)"""
+    "JU-06"). The slots it takes: those of the sounds of its engine and its names already there (an update: a pack
+    placed again, an older layout of it, or the order of an earlier install), then the first free ones, then
+    (replaces: slot digests, slot_digest's) those whose sound is one of those, untouched (the Juno-106 factory sounds
+    taking the place of the Future Classic sounds the installer placed before), as many as it needs; the pack goes into
+    them in slot order, so the device lists it in the pack's order (A11 .. A88, B11 .. B88: an engine's added sounds
+    follow their slots). What finds no slot is left out (the pack's last sounds); every other sound stays. sounds:
+    read_sound_file's results; ju06: the FM-1 has JU-06 (else its sounds go as VA sounds: ju06_as_va). -> (changes
+    [(id, bytes)], placed [(slot, name, updated: the slot held one of the pack's sounds, replaced: the name of the
+    sound it took the place of, or None)], same: the sounds already there as they are, left: the names left out)"""
     new, placed, same, left, replaces = dict(objs), [], 0, [], set(replaces)
-    spare = [r for r in parse_sound_objects(new) if r["used"] and slot_digest(new, r["slot"]) in replaces] if replaces else []
-    for sound in sounds:
-        if not ju06 or not is_pool(new):
-            sound, _conv = ju06_as_va(sound)
-        _rec, name, engine, _patch = sound
-        rows = parse_sound_objects(new)
-        at = next((r for r in rows if r["used"] and r["engine"] == engine and r["name"] == name), None) or \
-            next((r for r in rows if not r["used"]), None)
-        was = None
-        if not at and spare:
-            was = spare.pop(0)
-            at = rows[was["slot"] - 1]
-        elif at:
-            spare = [r for r in spare if r["slot"] != at["slot"]]
-        if not at:
+    if not ju06 or not is_pool(new):
+        sounds = [ju06_as_va(s)[0] for s in sounds]
+    rows, own = parse_sound_objects(new), []
+    for _rec, name, engine, _patch in sounds:
+        at = next((r for r in rows if r["used"] and r["engine"] == engine and r["name"] == name and r["slot"] not in own), None)
+        if at:
+            own.append(at["slot"])
+    free = [r["slot"] for r in rows if not r["used"]]
+    spare = [r for r in rows if r["used"] and r["slot"] not in own and slot_digest(new, r["slot"]) in replaces] if replaces else []
+    take = (own + free)[:len(sounds)]
+    room = spare[:len(sounds) - len(take)]
+    was = {r["slot"]: r["name"] for r in room}
+    take = sorted(take + [r["slot"] for r in room])
+    for k, sound in enumerate(sounds):
+        name = sound[1]
+        if k >= len(take):
             left.append(name)
             continue
-        nxt = _imported(new, at["slot"], sound)
+        slot = take[k]
+        nxt = _imported(new, slot, sound)
         if _changes(new, nxt):
-            placed.append((at["slot"], name, at["used"] and not was, was["name"] if was else None))
+            placed.append((slot, name, slot in own, was.get(slot)))
         else:
             same += 1
         new = nxt

@@ -687,15 +687,16 @@ const QUAD_FX_V1 = "UQEBAwMjGgoAP2RkZGQAUBhIAC4ALAABAQEAAQFkACgAQAAofwAAQAAAAH8A
   const a = installPack(empty, pack), sa = parseSoundObjects(a.objs).slots;
   ok(a.placed.length === 64 && !a.same && !a.left.length && sa.slice(0, 64).every((x, i) => x.used && x.engine === 17 && x.name === readSoundFile(pack[i]).name) &&
      !sa[64].used && a.placed.every((x, i) => x.slot === i + 1 && !x.update), "installPack: an empty pool -> the 64 in U001..U064, the pack's order");
-  // an older layout of a pack sound (another patch, its name) in U010, a user's sound in U001: the first updated in place
+  // an older layout of a pack sound (another patch, its name) in U010, a user's sound in U001: U010 is the pack's, the
+  // pack goes into U002..U065 in its order (U010 gets the pack's 9th sound: an update)
   const s3 = readSoundFile(pack[3]), olderPatch = s3.patch.slice(); olderPatch[40] ^= 1;
   let m = importSound(empty, 10, { ...s3, patch: olderPatch }).objs;
   m = importSound(m, 1, readSoundFile(pack[9])).objs;
   m = importSound(m, 1, { ...readSoundFile(pack[9]), name: "MY OWN" }).objs;
   const b = installPack(m, pack), sb = parseSoundObjects(b.objs).slots;
-  ok(b.placed.length === 64 && b.placed.filter((x) => x.update).length === 1 && b.placed.find((x) => x.name === s3.name).slot === 10 &&
+  ok(b.placed.length === 64 && b.placed.every((x, k) => x.slot === k + 2 && x.name === readSoundFile(pack[k]).name && x.update === (x.slot === 10)) &&
      sb[0].name === "MY OWN" && sb.filter((x) => x.used).length === 65,
-     "installPack: an older sound of the pack's name updated in its slot (U010), the user's own (U001) kept, the rest in the free slots");
+     "installPack: an older sound of the pack's name (U010) and the free slots after the user's own (U001): the pack in U002..U065, its order");
   // 100 slots taken: 28 free, 36 left out
   let full = empty;
   for (let k = 1; k <= 100; k++) full = importSound(full, k, { ...readSoundFile(pack[0]), name: `FILL ${k}` }).objs;
@@ -715,7 +716,8 @@ const QUAD_FX_V1 = "UQEBAwMjGgoAP2RkZGQAUBhIAC4ALAABAQEAAQFkACgAQAAofwAAQAAAAH8A
      slotDigest(importSound(empty, 7, f0, { ju06: false }).objs, 7) !== dg,
      "slotDigest: the same sound in U007 and U077 the same; an empty slot null; an edited patch, a new name, the VA copy another");
   // the factory banks A + B (128) onto a pool with the 64 Future Classic sounds (U001..U064; U010's patch edited since)
-  // and the user's own sound (U065): 63 free slots, then the 63 untouched Future Classic slots; 2 left out
+  // and the user's own sound (U065): the 63 free slots and the 63 untouched Future Classic slots, filled in slot order
+  // (A11 in U001 .. A88 in U066, B11 in U067 ..); the last 2 of B left out
   const fb = JSON.parse(readFileSync(new URL("./packs/ju-06-factory-b.json", import.meta.url), "utf8")).sounds;
   let fcPool = empty;
   fc.forEach((x, k) => { fcPool = importSound(fcPool, k + 1, k === 9 ? { ...readSoundFile(x), patch: tweak } : x).objs; });
@@ -723,13 +725,24 @@ const QUAD_FX_V1 = "UQEBAwMjGgoAP2RkZGQAUBhIAC4ALAABAQEAAQFkACgAQAAofwAAQAAAAH8A
   const replaces = fc.map((x) => slotDigest(importSound(empty, 1, x).objs, 1));
   const e = installPack(fcPool, [...pack, ...fb], { replaces }), se = parseSoundObjects(e.objs).slots;
   const rep = e.placed.filter((x) => x.replaced);
-  ok(e.placed.length === 126 && rep.length === 63 && e.left.length === 2 && e.left[1] === readSoundFile(fb[63]).name &&
-     e.placed.slice(0, 63).every((x, k) => x.slot === 66 + k && !x.replaced) && rep[0].slot === 1 && rep[0].replaced === f0.name &&
-     !rep.some((x) => x.slot === 10 || x.update) && se[9].name === readSoundFile(fc[9]).name && se[64].name === "MY OWN" &&
-     se.filter((x) => x.used).length === 128,
-     "installPack replaces: A + B into the 63 free slots, then the 63 untouched Future Classic slots (U001 first); U010 (edited) and U065 (the user's) kept, 2 left out");
+  const ab = [...pack, ...fb].map((x) => readSoundFile(x).name);
+  ok(e.placed.length === 126 && rep.length === 63 && e.left.join() === ab.slice(126).join() &&
+     e.placed.every((x, k) => x.name === ab[k] && (!k || x.slot > e.placed[k - 1].slot) && !!x.replaced === x.slot < 65) &&
+     rep[0].slot === 1 && rep[0].replaced === f0.name && !rep.some((x) => x.slot === 10 || x.update) &&
+     se[0].name === ab[0] && se[65].name === ab[63] && se[66].name === ab[64] && se[9].name === readSoundFile(fc[9]).name &&
+     se[64].name === "MY OWN" && se.filter((x) => x.used).length === 128,
+     "installPack replaces: A + B into the untouched Future Classic slots and the free ones in slot order (A11 in U001, A88 in U066, B11 in U067); U010 (edited) and U065 (the user's) kept, B's last 2 left out");
   const e2 = installPack(e.objs, [...pack, ...fb], { replaces });
   ok(!e2.changed.length && e2.same === 126 && e2.left.length === 2 && !e2.placed.length, "installPack replaces: placed again, nothing changes");
+  // B in U001..U064 and A in U065..U128 (as the installer placed them over the 64 Future Classic sounds until this
+  // change): put back in order, A in U001..U064, B in U065..U128 (128 updates); placed again, nothing changes
+  let ba = empty;
+  [...fb, ...pack].forEach((x, k) => { ba = importSound(ba, k + 1, x).objs; });
+  const g = installPack(ba, [...pack, ...fb], { replaces }), sg = parseSoundObjects(g.objs).slots;
+  ok(g.placed.length === 128 && g.placed.every((x, k) => x.slot === k + 1 && x.update && !x.replaced) && !g.left.length && !g.same &&
+     sg.every((x, k) => x.engine === 17 && x.name === ab[k]), "installPack: B before A (U001..U064) put back in order, A11 .. A88 then B11 .. B88");
+  const g2 = installPack(g.objs, [...pack, ...fb], { replaces });
+  ok(!g2.changed.length && g2.same === 128 && !g2.placed.length, "installPack: in order, placed again, nothing changes");
   const e3 = installPack(fcPool, pack);
   ok(e3.placed.length === 63 && e3.left.length === 1 && !e3.placed.some((x) => x.replaced), "installPack: without replaces, the Future Classic sounds stay");
 }

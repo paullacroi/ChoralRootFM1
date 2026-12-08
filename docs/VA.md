@@ -425,10 +425,14 @@ whose flash has no room left; it needs P5's 16 before it).
   installers place the factory sounds** (2026-12-08; until then the 64 Future Classic sounds): "Then place the
   Juno-106's 128 factory sounds" (ticked) runs after an install (`web/index_pkg.html placeJu06`, `fm1sounds.js
   installPack`): on a ChoralRoot with JU-06 (hasJu06), the packs `packs/ju-06-install.json` names (factory bank A,
-  then B) into the free user slots in their order, a JU-06 sound of a pack sound's name updated in its slot (installed
-  again: nothing written; an older layout of the pack: updated). The 128 fill the whole pool, so when no slot is free a
-  factory sound takes the slot of a Future Classic sound the installer (or the manager's Place all) placed before and
-  nobody touched since: `ju-06-install.json`'s `replaces` holds the digests of those sounds (`fm1sounds.js
+  then B). The slots they take: those of the JU-06 sounds of their names already there (installed again: nothing
+  written; an older layout of the pack: updated), then the free ones; the 128 fill the whole pool, so when those run
+  short, the slots of the Future Classic sounds the installer (or the manager's Place all) placed before and nobody
+  touched since. The sounds go into those slots **in slot order**, A11 in the lowest, B88 in the highest, so JU-06
+  lists them as FM-106 does (an engine's added sounds follow their slots: docs/PRESETS.md "A pool per engine"). Until
+  2026-12-08 the free slots were filled first, so over the 64 Future Classic sounds bank A landed in U065..U128 and B
+  in U001..U064, B listed first; the next install puts them back in order (128 updated). `ju-06-install.json`'s
+  `replaces` holds the digests of the Future Classic sounds (`fm1sounds.js
   slotDigest`: FNV-1a 64 of the slot's 384 bytes; the three versions of the Future Classic pack, 0.46-ju06.1 .. .3,
   `tools/juno/make_ju06_install.mjs` from git), so a Future Classic sound edited, renamed or saved over has another
   digest and stays. What does not fit is left out and counted; the user's other sounds untouched (the backup taken

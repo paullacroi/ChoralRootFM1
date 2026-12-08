@@ -741,24 +741,44 @@ export function exportSyx(objs, slot) {
 // ---- the device manager (docs/DEVICE-MANAGER.md): a sound placed with its binding, two slots swapped, a binding moved
 // the first free user slot, 0: none
 export const firstFreeSlot = (objs) => (parseSoundObjects(objs).slots.find((s) => !s.used) || { slot: 0 }).slot;
+// a pool slot's 384 bytes as one 16-hex-digit FNV-1a 64 (tools/fm1_install.py slot_digest, the same): a sound placed
+// by a pack and never touched since has the digest of its pack's sound written into an empty slot (importSound clears
+// the slot first: nothing else is in it). null: not the pool, or an empty slot
+const FNV_PRIME = 0x100000001b3n, FNV_MASK = (1n << 64n) - 1n;
+export function slotDigest(objs, slot) {
+  const m = objs instanceof Map && objs.pool !== undefined ? objs : sndMap(objs);
+  sndCheckSlot(slot);
+  if (!m.pool) return null;
+  const p = poolAt(slot), b = m.get(p.id);
+  if (!b || b.length !== POOL_BANK || !recordValid(b.subarray(p.off, p.off + SND_REC))) return null;
+  let h = 0xcbf29ce484222325n;
+  for (let i = p.off; i < p.off + POOL_SLOT; i++) h = ((h ^ BigInt(b[i])) * FNV_PRIME) & FNV_MASK;
+  return h.toString(16).padStart(16, "0");
+}
 // a pack's sounds onto the FM-1 as the installer places JU-06's after an install (docs/VA.md "JU-06"): in the pack's
 // order, each into the slot of a sound of its engine and its name already there (an update, in its place: a pack placed
-// again, or an older layout of it), else the first free slot; what finds no slot is left out; every other sound stays.
+// again, or an older layout of it), else the first free slot, else (opts.replaces: slot digests, slotDigest's) the
+// first slot whose sound is one of those, untouched (the Juno-106 factory sounds taking the place of the Future
+// Classic sounds the installer placed before); what finds no slot is left out; every other sound stays.
 // sounds: sound files (readSoundFile's) or their results; opts: importSound's (quadV6, ju06: without JU-06 its sounds
-// are VA sounds, and the VA's of their names are the ones updated). -> {changed, objs, placed: [{slot, name, update}],
-// same: the sounds already there as they are, left: the names left out, notes: importSound's, once each}
+// are VA sounds, and the VA's of their names are the ones updated). -> {changed, objs, placed: [{slot, name, update,
+// replaced: the name of the sound it took the place of, or absent}], same: the sounds already there as they are,
+// left: the names left out, notes: importSound's, once each}
 export function installPack(objs, sounds, opts = {}) {
-  const before = sndMap(objs), placed = [], left = [], notes = new Set();
+  const before = sndMap(objs), placed = [], left = [], notes = new Set(), replaces = new Set(opts.replaces || []);
   let m = sndCopy(before), same = 0;
+  const spare = replaces.size ? parseSoundObjects(m).slots.filter((x) => x.used && replaces.has(slotDigest(m, x.slot))) : [];
   for (const s0 of sounds) {
     const s = s0 && s0.record instanceof Uint8Array ? s0 : readSoundFile(s0);
     const eng = s.engine === JU06_ENGINE && (opts.ju06 === false || !m.pool) ? 13 : s.engine;
     const slots = parseSoundObjects(m).slots;
-    const at = slots.find((x) => x.used && x.engine === eng && x.name === s.name) || slots.find((x) => !x.used);
+    let at = slots.find((x) => x.used && x.engine === eng && x.name === s.name) || slots.find((x) => !x.used), was;
+    if (!at && spare.length) { was = spare.shift(); at = slots.find((x) => x.slot === was.slot); }
+    else if (at) { const k = spare.findIndex((x) => x.slot === at.slot); if (k >= 0) spare.splice(k, 1); }
     if (!at) { left.push(s.name); continue; }
     const r = importSound(m, at.slot, s, opts);
     if (!r.changed.length) same++;
-    else placed.push({ slot: at.slot, name: s.name, update: at.used });
+    else placed.push({ slot: at.slot, name: s.name, update: at.used && !was, ...(was ? { replaced: was.name } : {}) });
     r.notes.forEach((n) => notes.add(n));
     m = r.objs;
   }

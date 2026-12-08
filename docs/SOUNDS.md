@@ -651,8 +651,11 @@ sound (engine 17, the VA's voice under its own name and pool: docs/VA.md "JU-06"
 firmware without JU-06) with the notes of what does not carry over, as the Digitone import does for FM TONE
 (`web/fm1juno.js`; the manager: `fm1manager.js libraryItemsFromJunoSyx`). The Juno side is PatttF's FM-106
 (<https://github.com/PatttF/fm-106>, GPL-3.0, a port of KR-106 to the FM-1): its reading of the switch bytes and its
-engine's curves are the reference. The device manager pack **JU-06** (`web/packs/ju-06.json`) is FM-106's
-`presets/Future_Classic_Bank.syx` (64 patches) converted this way.
+engine's curves are the reference. The device manager's **JU-06 packs** are converted this way
+(`tools/juno/make_juno_pack.mjs`, which also reads FM-106's JSON patch lists, `fm1juno.js parseJunoJson`): the
+Juno-106's factory banks A and B (FM-106's `Librarian.html`, its `FACTORY_PRESETS`: the installers place them after an
+install, docs/VA.md "JU-06"), FM-106's `presets/Future_Classic_Bank.syx` and its `presets/Lixor_Bank.json`, 64
+patches each (docs/DEVICE-MANAGER.md "The JU-06 packs").
 
 **The file.** One message a patch: `F0 41 3c bb pp <16 sliders> <sw1> <sw2> F7` (24 bytes; c 0 a patch, 1 the panel's
 manual mode; bb the MIDI channel, or FM-106's bank << 4; pp the patch number), FM-106's 40-byte named patch (16 name
@@ -700,7 +703,7 @@ converts it down as for any VA sound.
 `cr_tests`): the frames, the switches, each mapping, the sound and its record, the library items, the pack up to date
 with the converter, and every blob through the firmware's `va_blob_ok` / `va_unpack` (`sound_templates --va-check`,
 which also checks that the record's macros are the patch's). Loudness, `node tools/juno/juno_list.mjs
-web/packs/ju-06.json > LIST && build/host/va_levels va LIST` (the device's mix, LEVEL 104 / 80): the pack's median
+web/packs/ju-06-future-classic.json > LIST && build/host/va_levels va LIST` (the device's mix, LEVEL 104 / 80): the pack's median
 HELD -17.0, PHRASE -18.6, NOTES -24.1 LUFS beside the VA factory's -16.3, -17.9, -23.5. Against FM-106 itself (its
 engine built on the host, the chord C4 E4 G4 C5 held 2 s, both renders mono): the level VA - FM-106 median -1.2 dB
 (spread 6.9 dB: FM-106's self-oscillating filters are louder), the envelope's shape 2.3 dB apart (median, 50 ms RMS),

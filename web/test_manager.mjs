@@ -883,7 +883,7 @@ ok(["view-tabs", "view-prog", "prog-view", "pg-slots", "pg-meter", "pg-bytes", "
 
 /* ---- JU-06 (engine 17, GitHub issue 81): its tab where the firmware has it, the JU-06 pack placed there; a VA sound where it has not */
 {
-  const juPack = JSON.parse(readFileSync(join(HERE, "packs", "ju-06.json"), "utf8")).sounds;
+  const juPack = JSON.parse(readFileSync(join(HERE, "packs", "ju-06-factory-a.json"), "utf8")).sounds;   // (factory bank A)
   const withJu = makeSimFM1(simObjects(0, true), { version: "ChoralRoot 0.46-ju06.1", ids: SIM_POOL_IDS }), sj = new ManagerSession(withJu.request);
   await sj.read();
   const yes = await hasJu06(withJu.request);
@@ -894,7 +894,7 @@ ok(["view-tabs", "view-prog", "prog-view", "pg-slots", "pg-meter", "pg-bytes", "
   const ju = P(sj.objs)[17];
   ok(all.placed === 64 && !all.skipped && ju.length === 65 && ju.slice(1).every((r) => r.type === "user" && r.recEngine === 17 && r.patch) &&
      ju[1].name === juPack[0].name && !P(sj.objs)[13].some((r) => r.recEngine === 17),
-     "JU-06: Place all 64 of the JU-06 pack: 64 user sounds in JU-06's pool, the VA's untouched, written and read back");
+     "JU-06: Place all 64 of a JU-06 pack (factory A): 64 user sounds in JU-06's pool, the VA's untouched, written and read back");
   const sel = await selectOnUnit(withJu.request, ju[5], {});
   ok(sel.ok && withJu.selected.engine === 17 && withJu.selected.pos === 5 && withJu.selected.name === ju[5].name, "JU-06: a row auditions on the unit (SELECT engine 17)");
   const without = makeSimFM1(simObjects(0, true), { version: "ChoralRoot 0.46", ids: SIM_POOL_IDS, ju06: false }), sn = new ManagerSession(without.request);

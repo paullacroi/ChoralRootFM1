@@ -1470,7 +1470,7 @@ static const engine_t ENG_VA = {
 /* JU-06 (engine 17, docs/VA.md "JU-06", GitHub issue 81): the VA's voice, pages and patch under its own name, so the
  * Juno-106 sounds (web/fm1juno.js: a Juno patch converted to a VA patch) have their own place in the picker and their
  * own pool. Its pool is INIT JU-06 and the user sounds saved on it (records of engine 17, their patch the VA's:
- * upool.c up_patch_hdr); the device manager's JU-06 pack places the 64 Future Classic sounds there. Every voice, part and
+ * upool.c up_patch_hdr); the installers place the Juno-106's factory banks A and B there. Every voice, part and
  * patch state is the VA's (va_patch[] etc. are per part); a part on JU-06 is a VA part (va_is) */
 static const engine_t ENG_JU06 = {
     .name = "JU-06",

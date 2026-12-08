@@ -128,6 +128,23 @@ export function parseJunoSyx(bytes) {
   if (skipped.short) notes.push(`${skipped.short} patch message${skipped.short > 1 ? "s" : ""} cut short, skipped`);
   return { patches, notes };
 }
+// FM-106's own patch lists (its Librarian.html: FACTORY_PRESETS, a soundset's patches, presets/Lixor_Bank.json): a list
+// of {name, sliders: 16 values, sw1, sw2}, or {patches: that list}, or its JSON text -> parseJunoSyx's result (program:
+// the patch's place in the list, 0..; no notes). A list that is not this, or a value out of 0..127, throws
+export function parseJunoJson(src) {
+  let v = src;
+  if (typeof v === "string") { try { v = JSON.parse(v); } catch (e) { throw new Error(`Not JSON: ${e.message}`); } }
+  const list = Array.isArray(v) ? v : v && Array.isArray(v.patches) ? v.patches : null;
+  if (!list || !list.length) throw new Error("No Juno-106 patch list (FM-106's JSON: [{name, sliders, sw1, sw2}, ...])");
+  const b7 = (x) => Number.isInteger(x) && x >= 0 && x <= 127;
+  const patches = list.map((p, k) => {
+    if (!p || !Array.isArray(p.sliders) || p.sliders.length !== 16 || !p.sliders.every(b7) || !b7(p.sw1) || !b7(p.sw2))
+      throw new Error(`Patch ${k + 1} is not a Juno-106 patch (16 sliders and two switch bytes, 0..127)`);
+    return { message: k + 1, program: k, name: String(p.name || "").trim(), sliders: Uint8Array.from(p.sliders),
+      sw1: p.sw1, sw2: p.sw2, manual: false, extra: false };
+  });
+  return { patches, notes: [] };
+}
 
 // the Juno-106's starting panel the firmware's INIT JU-06 is the conversion of (eng_va.c JUP_INIT; web/test_juno.mjs
 // compares it with sound_templates --ju06-init): the saw at 8', VCF FREQ 127, VCA 64, ENV 0 / 0 / 127 / 30, LFO RATE 64,
@@ -441,7 +458,10 @@ export function junoToVa(patch, { panel = false } = {}) {
 
 // ---- the sound
 // a name of at most 12 characters: a longer one loses the vowels of its longest words first (not a word's first
-// letter), then is cut ("Palmer String" -> "Palmer Strng"); empty -> JUNO n
+// letter: "Palmer String" -> "Palmer Strng"), then the last letters of its longest words, a number, a roman numeral,
+// a first word in capitals (a bank's place "A36", a category "BAS") and a lone sign kept ("A36 Strings III" ->
+// "A36 Strn III"); then, if still too long, is cut; empty -> JUNO n
+const JN_KEEP = (w, i) => w.length < 2 || /^\d+$/.test(w) || /^(I{1,3}|IV|VI{0,3}|IX|X)$/.test(w) || (i === 0 && /^[A-Z][A-Z0-9]{1,3}$/.test(w));
 export function junoName(name, n = 1) {
   let s = String(name || "").replace(/[^\x20-\x7e]/g, " ").replace(/\s+/g, " ").trim();
   if (!s) return `JUNO ${String(n).padStart(2, "0")}`;
@@ -452,6 +472,14 @@ export function junoName(name, n = 1) {
     if (best < 0) break;
     const w = words[best], at = w.length - 1 - [...w].reverse().findIndex((c, i) => i < w.length - 1 && /[aeiou]/.test(c));
     words[best] = w.slice(0, at) + w.slice(at + 1);
+    s = words.join(" ");
+  }
+  while (s.length > 12) {
+    const words = s.split(" ");
+    let best = -1;
+    words.forEach((w, i) => { if (!JN_KEEP(w, i) && (best < 0 || w.length >= words[best].length)) best = i; });
+    if (best < 0) break;
+    words[best] = words[best].slice(0, -1);
     s = words.join(" ");
   }
   return s.length > 12 ? s.slice(0, 12).trimEnd() : s;

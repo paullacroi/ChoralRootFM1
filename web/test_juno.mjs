@@ -3,13 +3,13 @@
 // fm1juno.js (docs/SOUNDS.md "Juno-106 .syx import", GitHub issue 81) with Juno-106 SysEx built here from made-up
 // patches: the frames (a Juno-106's, FM-106's named and extended ones, manual mode, parameter messages, errors), the
 // switch bytes, each control's place in the VA patch, the notes, the sound and its record, the manager's library items;
-// the JU-06 pack (web/packs/ju-06.json) up to date with the converter; every blob checked by the firmware's own
+// FM-106's JSON patch lists; the JU-06 packs (web/packs/ju-06-*.json) up to date with the converter; every blob checked by the firmware's own
 // va_blob_ok (build/host/sound_templates --va-check, built by tests/run_cr_tests.sh; skipped when missing).
 //   node web/test_juno.mjs
 import { existsSync, readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { isJunoSyx, parseJunoSyx, junoDecode, junoToVa, junoVaPack, junoCutoffHz, junoName, soundFromJuno, JUNO_SLIDERS, JUNO_INIT } from "./fm1juno.js";
+import { isJunoSyx, parseJunoSyx, parseJunoJson, junoDecode, junoToVa, junoVaPack, junoCutoffHz, junoName, soundFromJuno, JUNO_SLIDERS, JUNO_INIT } from "./fm1juno.js";
 import { readSoundFile, recordValid, placeSound, parseSoundObjects, POOL_IDS, parseSyx, PATCH_SIZE } from "./fm1sounds.js";
 import { libraryItemsFromFile, importNotes, readPack } from "./fm1manager.js";
 
@@ -72,6 +72,16 @@ const wheelAt = (v, k) => {
   ok(throws(() => parseJunoSyx(new Uint8Array(0)), /empty/) && throws(() => parseJunoSyx(Uint8Array.from([1, 2, 3])), /Not a SysEx/) &&
      throws(() => parseJunoSyx(a.subarray(0, 20)), /no end/) && throws(() => parseJunoSyx(Uint8Array.from([0xF0, 0x41, 0x30, 0x80, 0xF7])), /cut short/) &&
      throws(() => parseJunoSyx(Uint8Array.from([0xF0, 0x43, 0, 0, 1, 0x1B, 0xF7])), /No Juno-106 patch/), "frames: empty, not SysEx, no F7, a status byte inside, no patch: refused");
+  // FM-106's JSON (Librarian.html's FACTORY_PRESETS, presets/Lixor_Bank.json): {name, sliders, sw1, sw2} each
+  const list = [{ name: "A11 Brass", sliders: sliders({ "VCF FREQ": 90 }), sw1: sw1({ pulse: true }), sw2: sw2() }, { name: " Pad ", sliders: sliders(), sw1: sw1(), sw2: sw2({ gate: true }) }];
+  const j = parseJunoJson(JSON.stringify(list)), j2 = parseJunoJson({ patches: list });
+  ok(j.patches.length === 2 && !j.notes.length && j.patches[0].name === "A11 Brass" && j.patches[1].name === "Pad" && j.patches[1].program === 1 &&
+     j.patches[0].sliders instanceof Uint8Array && j.patches[0].sliders[S["VCF FREQ"]] === 90 && j.patches[0].sw1 === list[0].sw1 &&
+     !j.patches[0].manual && !j.patches[0].extra && j2.patches[1].sw2 === list[1].sw2 && soundFromJuno(j, 1).name === "A11 Brass",
+     "JSON: FM-106's patch list (text, a list or {patches}) read as parseJunoSyx's, made a sound");
+  ok(throws(() => parseJunoJson("{"), /Not JSON/) && throws(() => parseJunoJson([]), /No Juno-106 patch list/) &&
+     throws(() => parseJunoJson([{ ...list[0], sliders: list[0].sliders.slice(1) }]), /Patch 1/) &&
+     throws(() => parseJunoJson([list[0], { ...list[1], sw1: 128 }]), /Patch 2/), "JSON: not JSON, no list, 15 sliders, a value of 128: refused");
   const dx7 = Uint8Array.from([0xF0, 0x43, 0x00, 0x00, 0x01, 0x1B, ...new Array(155).fill(0), 0, 0xF7]);
   ok(isJunoSyx(a) && isJunoSyx(b) && isJunoSyx(d) && !isJunoSyx(dx7) && !isJunoSyx(Uint8Array.from([0xF0, 0x41, 0x10, 0xF7])) && !isJunoSyx([0xF0]),
      "isJunoSyx: Roland patch messages yes; a DX7 voice, another Roland message, not bytes: no");
@@ -191,6 +201,10 @@ const wheelAt = (v, k) => {
      junoName("", 7) === "JUNO 07" && junoName("  aéb  ") === "a b" && junoName("XXXXXXXXXXXXXXX") === "XXXXXXXXXXXX" &&
      [junoName("Helicopter Polyphonic Strings")].every((n) => n.length <= 12),
      `names: 12 characters, vowels of the longest words first ("${junoName("Helicopter Polyphonic Strings")}")`);
+  ok(junoName("A36 Strings III") === "A36 Strn III" && junoName("A16 Brass & Str") === "A16 Brs & St" &&
+     junoName("BAS Velocity Screamer") === "BAS Vlct Scr" && junoName("BAS Velocity Screamer II") === "BAS Vl Sc II" &&
+     junoName("SEQ Synch Bass 94BPM") === "SEQ Sy Bs 94",
+     "names: then the last letters of the longest words, a roman numeral, a number, a first word in capitals and a lone sign kept");
   const parsed = parseJunoSyx(cat(frame(sliders({ "VCF FREQ": 90 }), sw1({ pulse: true }), sw2(), { name: "Palmer String" }), frame(sliders(), sw1(), sw2())));
   const s = soundFromJuno(parsed, 1), r = s.record, np = r[3];
   ok(recordValid(r) && r[2] === 17 && s.engine === 17 && s.engineName === "JU-06" && s.kind === "va" && s.patch.length === PATCH_SIZE.va && s.name === "Palmer Strng" &&
@@ -262,18 +276,30 @@ const wheelAt = (v, k) => {
      "panel: a JU-06 record carries the chorus in its P_CHOR (110); a VA record keeps the template's 0");
 }
 
-/* ------------------------------------------------------------------ the JU-06 pack --- */
-const packPath = new URL("./packs/ju-06.json", import.meta.url), index = JSON.parse(readFileSync(new URL("./packs/index.json", import.meta.url), "utf8"));
-const pack = JSON.parse(readFileSync(packPath, "utf8")), files = readPack(pack);
-const entry = index.packs.find((p) => p.file === "ju-06.json");
-ok(files.length === 64 && entry && entry.count === 64 && entry.engine === 17 && pack.engine === 17 &&
-   files.every((f) => readSoundFile(f).kind === "va" && readSoundFile(f).engine === 17 && f.juno && f.binding === null),
-   "JU-06 pack: 64 JU-06 sounds (engine 17, a VA patch each), listed in index.json, each with its Juno patch");
-const again = files.map((f) => {
-  const p = { sliders: Uint8Array.from(f.juno.sliders), sw1: f.juno.sw1, sw2: f.juno.sw2, name: f.juno.name, program: f.juno.program };
-  return Buffer.from(junoToVa(p, { panel: true }).blob).toString("base64") === f.patch.data && junoName(f.juno.name) === f.name;
-});
-ok(again.every(Boolean), `JU-06 pack: made by today's converter (${again.filter((x) => !x).length} differ: tools/juno/make_juno_pack.mjs makes it again)`);
+/* ------------------------------------------------------------------ the JU-06 packs --- */
+// the Juno-106's factory banks A and B (the installers place them: packs/ju-06-install.json), Future Classic and Lixor
+// (the manager's packs): 64 JU-06 sounds each, listed in index.json, made by today's converter, every name its own
+const index = JSON.parse(readFileSync(new URL("./packs/index.json", import.meta.url), "utf8"));
+const JU_PACKS = ["ju-06-factory-a.json", "ju-06-factory-b.json", "ju-06-future-classic.json", "ju-06-lixor.json"];
+const packFiles = {};
+for (const file of JU_PACKS) {
+  const pack = JSON.parse(readFileSync(new URL(`./packs/${file}`, import.meta.url), "utf8")), files = packFiles[file] = readPack(pack);
+  const entry = index.packs.find((p) => p.file === file);
+  ok(files.length === 64 && entry && entry.count === 64 && entry.engine === 17 && pack.engine === 17 && entry.name === pack.name && pack.licence &&
+     files.every((f) => readSoundFile(f).kind === "va" && readSoundFile(f).engine === 17 && f.juno && f.binding === null),
+     `${file}: 64 JU-06 sounds (engine 17, a VA patch each), listed in index.json, each with its Juno patch`);
+  const again = files.map((f) => {
+    const p = { sliders: Uint8Array.from(f.juno.sliders), sw1: f.juno.sw1, sw2: f.juno.sw2, name: f.juno.name, program: f.juno.program };
+    return Buffer.from(junoToVa(p, { panel: true }).blob).toString("base64") === f.patch.data && junoName(f.juno.name) === f.name;
+  });
+  ok(again.every(Boolean), `${file}: made by today's converter (${again.filter((x) => !x).length} differ: tools/juno/make_juno_pack.mjs makes it again)`);
+}
+const fa = packFiles["ju-06-factory-a.json"], fb = packFiles["ju-06-factory-b.json"], allNames = JU_PACKS.flatMap((f) => packFiles[f].map((s) => s.name));
+ok(fa.every((s, k) => s.name.startsWith(`A${1 + (k >> 3)}${1 + (k & 7)} `) && s.juno.program === k) && fb.every((s, k) => s.name.startsWith(`B${1 + (k >> 3)}${1 + (k & 7)} `)) &&
+   fa[0].name === "A11 Brass" && fa[21].name === "A36 Strn III" && fb[0].name === "B11 Strings" && new Set(allNames).size === 256 &&
+   index.packs.filter((p) => p.file.startsWith("ju-06")).map((p) => p.file).join() === JU_PACKS.join(),
+   "JU-06 packs: factory A11..A88 and B11..B88 in order, their places in their names; 256 names all different (a pack updates by name); index order A, B, Future Classic, Lixor");
+const files = fa;
 
 /* ------------------------------------------------------------------ the firmware --- */
 const bin = fileURLToPath(new URL("../build/host/sound_templates", import.meta.url));   // (a path with spaces: not .pathname)
@@ -290,7 +316,11 @@ if (existsSync(bin)) {
      init.slice(3).map(Number).join() === ij.macros.join(), "firmware: INIT JU-06 (eng_va.c JUP_INIT) is the panel's conversion of JUNO_INIT, its macros too");
   const pres = check(files.map((f) => Uint8Array.from(Buffer.from(f.patch.data, "base64"))));
   ok(pres.every((x, i) => { const r = Uint8Array.from(Buffer.from(files[i].record, "base64")); return x === "ok " + Array.from(r.subarray(16 + r[3] - 8, 16 + r[3]), (v) => v - 64).join(" "); }),
-     "firmware: the JU-06 pack's 64 patches taken, their macros = their records'");
+     "firmware: factory bank A's 64 patches taken, their macros = their records'");
+  const rest = ["ju-06-factory-b.json", "ju-06-future-classic.json", "ju-06-lixor.json"].flatMap((f) => packFiles[f]);
+  const rres = check(rest.map((f) => Uint8Array.from(Buffer.from(f.patch.data, "base64"))));
+  ok(rres.every((x, i) => { const r = Uint8Array.from(Buffer.from(rest[i].record, "base64")); return x === "ok " + Array.from(r.subarray(16 + r[3] - 8, 16 + r[3]), (v) => v - 64).join(" "); }),
+     "firmware: factory bank B's, Future Classic's and Lixor's 192 patches taken, their macros = their records'");
 } else console.log("(build/host/sound_templates missing: the firmware checks are skipped)");
 
 console.log(fails ? `JUNO TESTS FAILED (${fails})` : "juno tests passed");

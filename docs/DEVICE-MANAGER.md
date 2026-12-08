@@ -414,12 +414,24 @@ The file is `choralroot-loops-<order>-YYYYMMDD.mid`.
   tab ("this engine only") and Place writes them as VA sounds with a note (`importSound`'s `ju06`, `mgOpts`); the
   simulator: `?sim=pool` has JU-06, `?sim=pool&ju06=0` not. A DX7 or Casio `.syx` goes where it went
   (`isJunoSyx` looks at the first message: Roland, `30` / `31` / `32`).
-- **The JU-06 pack** (`web/packs/ju-06.json`, "JU-06: Future Classic bank"): FM-106's `Future_Classic_Bank.syx`, 64
-  JU-06 sounds (VA patches), listed after the factory packs: **Place all 64** on the JU-06 tab puts them in JU-06's pool; made by `node tools/juno/make_juno_pack.mjs SYX FILE NAME AUTHOR LICENCE`
-  (which lists it in `index.json`; `tools/make_packs.py` now keeps the packs it does not make). Its sounds carry their
-  Juno patch and notes, so the rows say what each approximates, and `web/test_juno.mjs` checks the pack is what today's
-  converter makes. Its licence is FM-106's as it ships the bank (GPL-3.0); where the bank itself comes from is to be
-  confirmed before the site offers it (LICENSING.md).
+- **The JU-06 packs** (2026-12-08), listed after the factory packs, 64 JU-06 sounds (VA patches) each: **Place all 64**
+  on the JU-06 tab puts one in JU-06's pool.
+  - `ju-06-factory-a.json`, `ju-06-factory-b.json` ("JU-06: Juno-106 factory bank A / B"): the Juno-106's own factory
+    patches A11..A88 and B11..B88, as FM-106's `Librarian.html` embeds them (its `FACTORY_PRESETS`), named with their
+    place ("A11 Brass", "A36 Strn III"). The installers place these two after an install (docs/VA.md "JU-06").
+  - `ju-06-future-classic.json` ("JU-06: Future Classic bank", `ju-06.json` until 2026-12-08): FM-106's
+    `presets/Future_Classic_Bank.syx`.
+  - `ju-06-lixor.json` ("JU-06: Lixor bank"): FM-106's `presets/Lixor_Bank.json` (the same patches as its `.syx`,
+    with their whole names).
+
+  Made by `node tools/juno/make_juno_pack.mjs SRC FILE NAME AUTHOR LICENCE` (SRC a `.syx`, FM-106's JSON list, or its
+  `Librarian.html#A` / `#B`; the commands in its header; it lists the pack in `index.json`, and `tools/make_packs.py`
+  keeps the packs it does not make). Their sounds carry their Juno patch and notes, so the rows say what each
+  approximates; `web/test_juno.mjs` checks every pack is what today's converter makes and that the 256 names are all
+  different (a pack placed again updates its sounds by name). `web/packs/ju-06-install.json` is not a pack: what the
+  installers place (made by `tools/juno/make_ju06_install.mjs`). Licences: Future Classic and
+  Lixor are FM-106's as it ships them (GPL-3.0), the factory patches Roland's; where each bank comes from is to be
+  confirmed before the official site offers them (LICENSING.md).
 - Model: `fm1juno.js` (`isJunoSyx`, `parseJunoSyx`, `junoDecode`, `junoToVa`, `soundFromJuno`, `junoName`),
   `fm1manager.js` (`libraryItemsFromJunoSyx`, `importNotes`: a row's notes and where they come from, Digitone or
   Juno-106); `make_site.py` inlines `fm1juno.js` after `fm1sounds.js`. Tests: `web/test_juno.mjs`, `web/test_manager.mjs`

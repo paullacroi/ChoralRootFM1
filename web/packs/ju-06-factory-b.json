@@ -1,0 +1,2823 @@
+{
+"format": "choralroot-pack",
+"version": 1,
+"name": "JU-06: Juno-106 factory bank B",
+"author": "Roland's Juno-106 factory patches B11..B88, from FM-106's Librarian.html, converted",
+"licence": "Roland's factory patches",
+"engine": 17,
+"source": "Librarian.html (FACTORY_PRESETS, bank B)",
+"sounds": [
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B11 Strings",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0IxMSBTdHJpbmdzAKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgECQQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAmUBAQIBAlqQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAPxhAAAEBORhAIQEBAAxAAAEAABhAAAAAAABZAABrQFYAWVRkVgBZVmQAAEAAKAAAQAAoAF4Bf2MARgB/AABeAQBjAEYAfwAABQFABQ5ABQtRDBx/BwF4AABAAABAAABAQAAAAAACAAAAEAA="
+},
+"juno": {
+"name": "B11 Strings",
+"program": 0,
+"sliders": [
+57,
+45,
+0,
+55,
+0,
+85,
+0,
+0,
+0,
+108,
+52,
+59,
+32,
+86,
+40,
+0
+],
+"sw1": 26,
+"sw2": 24,
+"notes": [
+"Chorus II: the part's CHORUS send at 63 % as the sound loads (a JU-06 sound carries it; the chorus's rate and depth are the FM-1's, FX layer > Chorus)",
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B12 Violin",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0IxMiBWaW9saW4AAKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAjEBAQIBAkZUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAahhAAAEBABhAAAEBAAxAAAEAABhAAAAAAABMAAB3QFEAbDZVUQBsOVUAAEAAKAAAQAAoAGEBf2MARgB/AABhAQBjAEYAfwAABQFJBQ5ABQtADBx/BwF4AABAAABAAABAQAAAAAACAAAAEQA="
+},
+"juno": {
+"name": "B12 Violin",
+"program": 1,
+"sliders": [
+66,
+45,
+20,
+0,
+0,
+77,
+0,
+0,
+0,
+120,
+110,
+43,
+45,
+57,
+26,
+0
+],
+"sw1": 50,
+"sw2": 24,
+"notes": [
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B13 Chrs Vib",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0IxMyBDaHJzIFZpYqhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEByQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAQEBfQIBAVLgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAABhAAAEBTxhAAAEBAAxAAAEAABhAAAAAAAAAAAAXXxQAfSx4GAB2L3EAAEAAKAAAQAAoAGIBf2MARgB/AABiAQBjAEYAfwAABQFABQ5ABQtADBx/BwF4AABAAABAAABAQAAAAAACQwAAEAA="
+},
+"juno": {
+"name": "B13 Chorus Vibe",
+"program": 2,
+"sliders": [
+72,
+45,
+0,
+0,
+0,
+10,
+0,
+59,
+0,
+23,
+88,
+0,
+89,
+47,
+74,
+0
+],
+"sw1": 74,
+"sw2": 25,
+"notes": [
+"Chorus I: the part's CHORUS send at 39 % as the sound loads (a JU-06 sound carries it; the chorus's rate and depth are the FM-1's, FX layer > Chorus)",
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B14 Organ I",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0IxNCBPcmdhbiBJAKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgECQQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAebJLQIBARlAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAABhAAAEBNRhAWAEBOAxAAAEAABhAAAAAAAA5cgB/SwYAAH8QFAAbABsAAEAAKAAAQAAoAFkBf2IARgB/AABZAQBiAEYAfwAABQFABQ5ABQtADBx/BwF4AABAAABAAABAQAAAAAACCQAAEAA="
+},
+"juno": {
+"name": "B14 Organ I",
+"program": 3,
+"sliders": [
+45,
+42,
+0,
+73,
+0,
+60,
+72,
+14,
+0,
+127,
+58,
+0,
+0,
+0,
+0,
+97
+],
+"sw1": 10,
+"sw2": 29,
+"notes": [
+"Chorus II: the part's CHORUS send at 63 % as the sound loads (a JU-06 sound carries it; the chorus's rate and depth are the FM-1's, FX layer > Chorus)",
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B15 Hrpschrd",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0IxNSBIcnBzY2hyZKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAv79AQIBAVJkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAACRAAAEBSSRAIQEBFRhAAAEAABhAAAAAAAB/fwAAQBQAcwBZFABzAFkAAEAAKAAAQAAoAE0BfwAARgB/AABNAQAAAEYAfwAABQFABQ5ABQtQDBx/BwF4AABAAABAAABAQAAAAAACAAAAEAA="
+},
+"juno": {
+"name": "B15 Harpsichord",
+"program": 4,
+"sliders": [
+23,
+0,
+0,
+54,
+0,
+127,
+127,
+90,
+0,
+86,
+125,
+0,
+60,
+0,
+31,
+35
+],
+"sw1": 44,
+"sw2": 0,
+"notes": [
+"HPF 3 (754 Hz): the VA has no high-pass beside its low-pass; the sub and the level are lowered instead",
+"RES 127: the Juno's filter self-oscillates; the VA's resonance rings but does not"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B16 Recorder",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0IxNiBSZWNvcmRlcqhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAQEBSQIBAdZgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAABhAAAEBahhACgEBAAxAAAEAABhAAAAAAAAAAAB/UjUAUn9YOgBGf0wAAEAAKAAAQAAoAGQBfwAARgB/AABkAQAAAEYAfwAABQFABQ5ABQtADBx/BwF4AABAAABAAABAQAAAAAACKAAAEAA="
+},
+"juno": {
+"name": "B16 Recorder",
+"program": 5,
+"sliders": [
+78,
+0,
+0,
+8,
+0,
+6,
+0,
+46,
+0,
+127,
+127,
+5,
+21,
+127,
+30,
+0
+],
+"sw1": 42,
+"sw2": 17,
+"notes": []
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B17 Prc Plck",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0IxNyBQcmMgUGxja6hKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEByQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAQEBvQIBAVL8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAABhAAAEBQBhAAAEBAAxAAAEAABhAAAAAAAAAAABNbxQAT01/GABITn8AAEAAKAAAQAAoAGABf2EARgB/AABgAQBhAEYAfwAABQFEBQ5ABQtADBx/BwF4AABAAABAAABAQAAAAAACVAAAEQA="
+},
+"juno": {
+"name": "B17 Perc Pluck",
+"program": 6,
+"sliders": [
+62,
+38,
+8,
+0,
+0,
+0,
+0,
+90,
+0,
+73,
+65,
+0,
+16,
+78,
+116,
+0
+],
+"sw1": 74,
+"sw2": 25,
+"notes": [
+"Chorus I: the part's CHORUS send at 39 % as the sound loads (a JU-06 sound carries it; the chorus's rate and depth are the FM-1's, FX layer > Chorus)",
+"HPF 0 (bass boost): played flat",
+"ENV R 116 (29 s): the VA's longest release is 10 s"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B18 Nois Swp",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0IxOCBOb2lzIFN3cKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAQEBnQIBAgr8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAAAxAAAEBAAxAAAEBAABAAAEAahhAAAAAAAAAAABsZ0IAeWp/RgBybH8AAEAAKAAAQAAoAG0BfwAARgB/AABtAQAAAEYAfwAABQFABQ5ABQtADBx/BwF4AABAAABAAABAQAAAAAACIwAAEAA="
+},
+"juno": {
+"name": "B18 Noise Sweep",
+"program": 7,
+"sliders": [
+127,
+0,
+0,
+0,
+127,
+2,
+0,
+77,
+0,
+104,
+92,
+14,
+78,
+108,
+120,
+0
+],
+"sw1": 33,
+"sw2": 24,
+"notes": [
+"HPF 0 (bass boost): played flat",
+"ENV R 120 (46 s): the VA's longest release is 10 s"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B21 Spac Chm",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0IyMSBTcGFjIENobahKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEByQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAjL9AQIBAVLMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAACRAAAEBPCRAAAEBABhAAAEAABhAAAAAAABMfwBKQBQAVABzFABUAHMAAEAAKAAAQAAoAGgBfwAARgB/AABoAQAAAEYAfwAABQFABQ5ABQtADBx/BwF4AABAAABAAABAQAAAAAACAAAAEAA="
+},
+"juno": {
+"name": "B21 Space Chime",
+"program": 8,
+"sliders": [
+99,
+0,
+0,
+0,
+0,
+70,
+127,
+0,
+0,
+74,
+85,
+0,
+25,
+0,
+60,
+0
+],
+"sw1": 76,
+"sw2": 24,
+"notes": [
+"Chorus I: the part's CHORUS send at 39 % as the sound loads (a JU-06 sound carries it; the chorus's rate and depth are the FM-1's, FX layer > Chorus)",
+"HPF 0 (bass boost): played flat",
+"RES 127: the Juno's filter self-oscillates; the VA's resonance rings but does not"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B22 Nyln Gut",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0IyMiBOeWxuIEd1dKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAbUBUQIBAVJkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAABhAAAEBVRhAIwEBAAxAAAEAABhAAAAAAAAtAAAZVBQAfQBZFAB9AFkAAEAAKAAAQAAoAGIBf2MARgB/AABiAQBjAEYAfwAABQFABQ5ABQtADBx/BwF4AABAAABAAABAQAAAAAACHAAAEAA="
+},
+"juno": {
+"name": "B22 Nylon Guita",
+"program": 9,
+"sliders": [
+72,
+45,
+0,
+29,
+0,
+57,
+0,
+26,
+0,
+25,
+115,
+0,
+89,
+0,
+32,
+0
+],
+"sw1": 42,
+"sw2": 1,
+"notes": [
+"HPF 3 (754 Hz): the VA has no high-pass beside its low-pass; the sub and the level are lowered instead"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B23 Orchstrl",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0IyMyBPcmNoc3RybKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgECQQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BASEBqQIBAjK8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAJxhAAAEBJBhAQAEBLAxAAAEAABhAAAAAAAAIAAAjakwAfDBvTAB8Mm8AAEAAKAAAQAAoAEwBf2MARgB/AABMAQBjAEYAfwAABQFABQ5ABQtgDBx/BwF4AABAAABAAABAQAAAAAACMQAAEAA="
+},
+"juno": {
+"name": "B23 Orchestral",
+"program": 10,
+"sliders": [
+22,
+45,
+0,
+105,
+0,
+33,
+0,
+55,
+0,
+36,
+0,
+29,
+88,
+50,
+52,
+127
+],
+"sw1": 26,
+"sw2": 24,
+"notes": [
+"Chorus II: the part's CHORUS send at 63 % as the sound loads (a JU-06 sound carries it; the chorus's rate and depth are the FM-1's, FX layer > Chorus)",
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B24 Brgh Plc",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0IyNCBCcmdoIFBsY6hKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAbUBfQIBAVKwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAABhAAAEBXBhARgEBAAxAAAEAABhAAAAAAAAtAABWXxQAVCdsFABUKmwAAEAAKAAAQAAoAA0BfwAARgB/AAANAQAAAEYAfwAABQFABQ5ABQtADBx/BwF4AABAAABAAABAQAAAAAACBQAAEAA="
+},
+"juno": {
+"name": "B24 Bright Pluc",
+"program": 11,
+"sliders": [
+0,
+0,
+0,
+58,
+0,
+57,
+0,
+40,
+0,
+86,
+104,
+0,
+25,
+42,
+44,
+0
+],
+"sw1": 42,
+"sw2": 17,
+"notes": []
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B25 Orgn Bll",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0IyNSBPcmduIEJsbKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEByQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAc0BAQIBAVJUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAQhhAAAEBPBhAUgEBOgxAAAEAABhAAAAAAAAzAAB/QBQAG39VFAAbf1UAAEAAKAAAQAAoAGQBfwAARgB/AABkAQAAAEYAfwAABQFDBQ5ABQtADBx/BwF4AABAAABAAABAQAAAAAACAAAAEQA="
+},
+"juno": {
+"name": "B25 Organ Bell",
+"program": 12,
+"sliders": [
+78,
+0,
+6,
+68,
+0,
+61,
+0,
+0,
+0,
+127,
+62,
+0,
+0,
+127,
+26,
+85
+],
+"sw1": 90,
+"sw2": 25,
+"notes": [
+"Chorus I: the part's CHORUS send at 39 % as the sound loads (a JU-06 sound carries it; the chorus's rate and depth are the FM-1's, FX layer > Chorus)",
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B26 Accordin",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0IyNiBBY2NvcmRpbqhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEByQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAjEBLQIBAenoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAPBhAAAEBNhhATQEBHAxAAAEAABhAAAAAAABMAABJSzoAP2w6OgA/bjoAAEAAKAAAQAAoAA0BfwAARgB/AAANAQAAAEYAfwAABQFABQ5ABQtADBx/BwF4AABAAABAAABAQAAAAAACCAAAEAA="
+},
+"juno": {
+"name": "B26 Accordion",
+"program": 13,
+"sliders": [
+0,
+0,
+0,
+64,
+0,
+77,
+0,
+14,
+0,
+74,
+66,
+8,
+11,
+110,
+9,
+80
+],
+"sw1": 90,
+"sw2": 1,
+"notes": [
+"Chorus I: the part's CHORUS send at 39 % as the sound loads (a JU-06 sound carries it; the chorus's rate and depth are the FM-1's, FX layer > Chorus)",
+"HPF 3 (754 Hz): the VA has no high-pass beside its low-pass; the sub and the level are lowered instead"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B27 FX Ris 1",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0IyNyBGWCBSaXMgMahKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEByQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAv0BAQIBAVLsAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUDDzB/AAABACRAAAEBABhAAAEAABhAAAAAAAB/AAAAQBQAG397FAAbf3sAAEAAKAAAQAAoAGsBfwAARgB/AABrAQAAAEYAfwAABQFABQ5ABQtADBx/BwF4AgIABQJ/AABAQAAAAAACAAAAEAA="
+},
+"juno": {
+"name": "B27 FX Rise 1",
+"program": 14,
+"sliders": [
+116,
+0,
+0,
+0,
+0,
+108,
+127,
+16,
+127,
+64,
+0,
+0,
+0,
+127,
+84,
+0
+],
+"sw1": 68,
+"sw2": 26,
+"notes": [
+"Chorus I: the part's CHORUS send at 39 % as the sound loads (a JU-06 sound carries it; the chorus's rate and depth are the FM-1's, FX layer > Chorus)",
+"HPF 0 (bass boost): played flat",
+"The filter sings at 18742 Hz: past the VA's +-2 octaves around C4, the nearest instead",
+"VCF ENV on the singing filter: deeper than the VA's matrix reaches, -64 instead of -92",
+"VCF LFO on the singing filter: deeper than the VA's matrix reaches, 63 instead of 102",
+"No oscillator, RES 127: the Juno's filter sings on its own; here a sine at the cutoff (OSC 1, at one pitch), the filter's envelope and LFO moving its pitch"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B28 FX Ris 2",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0IyOCBGWCBSaXMgMqhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgECQQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAv0BAQIBAVLcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUDGTB/AAEBABhAAAEBAAxAAAEAABhAAAAAAAB/AAAAQBQAfzF3FAB/M3cAAEAAKAAAQAAoAGoBfwAARgB/AABqAQAAAEYAfwAABQFABQ5ABQtADBx/BwF4AgIABQJoAABAQAAAAAACAAAAEAA="
+},
+"juno": {
+"name": "B28 FX Rise 2",
+"program": 15,
+"sliders": [
+108,
+0,
+0,
+0,
+0,
+94,
+127,
+80,
+23,
+127,
+0,
+0,
+127,
+51,
+71,
+0
+],
+"sw1": 2,
+"sw2": 26,
+"notes": [
+"Chorus II: the part's CHORUS send at 63 % as the sound loads (a JU-06 sound carries it; the chorus's rate and depth are the FM-1's, FX layer > Chorus)",
+"HPF 0 (bass boost): played flat",
+"The filter sings at 7995 Hz: past the VA's +-2 octaves around C4, the nearest instead",
+"VCF ENV on the singing filter: deeper than the VA's matrix reaches, -64 instead of -564",
+"No oscillator, RES 127: the Juno's filter sings on its own; here a sine at the cutoff (OSC 1, following the keys), the filter's envelope and LFO moving its pitch",
+"ENV D 127 (106 s): the VA's longest decay is 10 s"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B31 Brass",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0IzMSBCcmFzcwAAAKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEByQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAQEByQIBARlAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUASxhAAAEBABhALAEBAAxAAAEAABhAAAAAAAAAAAB/cgYAAH8QMABmMzgAAEAAKAAAQAAoAFwBf28ARgB/AABcAQBvAEYAfwAABQFABQ5ABQtWDBx/BwF4AABAAABAAABAQAAAAAACWwAAEAA="
+},
+"juno": {
+"name": "B31 Brass",
+"program": 16,
+"sliders": [
+51,
+127,
+0,
+73,
+0,
+0,
+0,
+94,
+0,
+127,
+72,
+3,
+44,
+51,
+11,
+0
+],
+"sw1": 82,
+"sw2": 28,
+"notes": [
+"Chorus I: the part's CHORUS send at 39 % as the sound loads (a JU-06 sound carries it; the chorus's rate and depth are the FM-1's, FX layer > Chorus)",
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B32 Helicptr",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0IzMiBIZWxpY3B0cqhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgECQQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAlUAVQIBAVLkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAABhAAAEBQxhAOgEBUgxAAAEAABhAAAAAAABVAAAAFRQAGyB5FAAbI3kAAEAAKAAAQAAoAGoBfwAARgB/AABqAQAAAEYAfwAABQFABQ5rBQtADBx/BwF4AABAAABAAABAQAAAAAACMgAAEAA="
+},
+"juno": {
+"name": "B32 Helicopter",
+"program": 17,
+"sliders": [
+106,
+0,
+0,
+48,
+0,
+82,
+5,
+93,
+127,
+0,
+72,
+0,
+0,
+35,
+76,
+127
+],
+"sw1": 10,
+"sw2": 27,
+"notes": [
+"Chorus II: the part's CHORUS send at 63 % as the sound loads (a JU-06 sound carries it; the chorus's rate and depth are the FM-1's, FX layer > Chorus)",
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B33 Lute",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0IzMyBMdXRlAAAAAKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAQkBaQIBAVLwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAABhAAAEBahhAfwEBAAxAAAEAABhAAAAAAAACAABVWhQAbh98FABuInwAAEAAKAAAQAAoAFwBfwAARgB/AABcAQAAAEYAfwAABQFBBQ5ABQtADBx/BwF4AABAAABAAABAQAAAAAACWwAAEQA="
+},
+"juno": {
+"name": "B33 Lute",
+"program": 18,
+"sliders": [
+52,
+0,
+2,
+105,
+0,
+29,
+0,
+35,
+0,
+86,
+127,
+0,
+48,
+34,
+87,
+0
+],
+"sw1": 42,
+"sw2": 25,
+"notes": [
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B34 Chrs Fnk",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0IzNCBDaHJzIEZua6hKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEByQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAYX5pQIBARlAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAORhAAAEBNBhAWAEBMQxAAAEAABhAAAAAAAAhPgBAaQYAAH8QFAA/IhsAAEAAKAAAQAAoAGQBf2wARgB/AABkAQBsAEYAfwAABQFABQ5ABQtADBx/BwF4AABAAABAAABAQAAAAAACAQAAEAA="
+},
+"juno": {
+"name": "B34 Chorus Funk",
+"program": 19,
+"sliders": [
+77,
+94,
+0,
+73,
+0,
+47,
+34,
+53,
+0,
+65,
+42,
+0,
+11,
+34,
+0,
+79
+],
+"sw1": 90,
+"sw2": 29,
+"notes": [
+"Chorus I: the part's CHORUS send at 39 % as the sound loads (a JU-06 sound carries it; the chorus's rate and depth are the FM-1's, FX layer > Chorus)",
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B35 Tomita",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0IzNSBUb21pdGEAAKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAv0BAQIBARlAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUDKRdIAAEBACRAfwEBABhAAAEAABhAAAAAAAB/AAAAQAYAAH8QFABJTxsAAEAAKAAAQAAoAGQBfwAARgB/AABkAQAAAEYAfwAABQFABQ5ABQtADBx/BwF4AgIABQJkAABAQAAAAAACAAAAUAA="
+},
+"juno": {
+"name": "B35 Tomita",
+"program": 20,
+"sliders": [
+78,
+0,
+0,
+105,
+0,
+49,
+125,
+15,
+2,
+127,
+57,
+0,
+14,
+79,
+0,
+0
+],
+"sw1": 36,
+"sw2": 31,
+"notes": [
+"HPF 0 (bass boost): played flat",
+"VCF ENV on the singing filter: deeper than the VA's matrix reaches, -64 instead of -106",
+"No oscillator, RES 125: the Juno's filter sings on its own; here a sine at the cutoff (OSC 1, following the keys), the filter's envelope and LFO moving its pitch"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B36 FX Swp 1",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0IzNiBGWCBTd3AgMahKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEByQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAv0BAQIBAVLsAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUDGSNFAAEBACRAAAEBABhAAAEAABhAAAAAAAB/AAAAQBQAG397FAAbf3sAAEAAKAAAQAAoAG0BfwAARgB/AABtAQAAAEYAfwAABQFABQ5ABQtADBx/BwF4AgJ/BQJ/AABAQAAAAAACAAAAEAA="
+},
+"juno": {
+"name": "B36 FX Sweep 1",
+"program": 21,
+"sliders": [
+127,
+0,
+0,
+0,
+0,
+58,
+127,
+16,
+76,
+64,
+0,
+0,
+0,
+127,
+85,
+0
+],
+"sw1": 68,
+"sw2": 24,
+"notes": [
+"Chorus I: the part's CHORUS send at 39 % as the sound loads (a JU-06 sound carries it; the chorus's rate and depth are the FM-1's, FX layer > Chorus)",
+"HPF 0 (bass boost): played flat",
+"VCF ENV on the singing filter: deeper than the VA's matrix reaches, 63 instead of 114",
+"VCF LFO on the singing filter: deeper than the VA's matrix reaches, 63 instead of 135",
+"No oscillator, RES 127: the Juno's filter sings on its own; here a sine at the cutoff (OSC 1, following the keys), the filter's envelope and LFO moving its pitch"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B37 Shrp Red",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0IzNyBTaHJwIFJlZKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BASEBoQIBARlAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAQCRAAAEBOyRALAEBABhAAAEAABhAAAAAAAAIAABAaAYAAH8QJwBQcBsAAEAAKAAAQAAoAEsBfwAARgB/AABLAQAAAEYAfwAABQFABQ5ABQtWDBx/BwF4AABAAABAAABAQAAAAAACXgAAEAA="
+},
+"juno": {
+"name": "B37 Sharp Reed",
+"program": 22,
+"sliders": [
+21,
+0,
+0,
+73,
+0,
+33,
+0,
+53,
+0,
+65,
+55,
+2,
+18,
+112,
+0,
+0
+],
+"sw1": 60,
+"sw2": 28,
+"notes": [
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B38 Bss Plck",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0IzOCBCc3MgUGxja6hKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAUXFVQIBAVFsAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUATgxAAAEBSAxAJAEBAABAAAEAABhAAAAAAAARMQAqVRQAaSAbFABpIxsAAEAAKAAAQAAoAA0BfwAARgB/AAANAQAAAEYAfwAABQFABQ5ABQtSDBx/BwF4AABAAABAAABAQAAAAAACTgAAEAA="
+},
+"juno": {
+"name": "B38 Bass Pluck",
+"program": 23,
+"sliders": [
+0,
+0,
+0,
+60,
+0,
+37,
+29,
+28,
+0,
+43,
+92,
+0,
+42,
+35,
+0,
+0
+],
+"sw1": 57,
+"sw2": 24,
+"notes": [
+"LFO RATE 0: FM-106 holds its LFO still there; played at a Juno-106's slowest, about 0.1 Hz",
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B41 Rsnnt Ri",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0I0MSBSc25udCBSaahKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgECQQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAhb8oQIBARlAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUANgxAAAEBAAxAAAEBAABAAAEAABhAAAAAAABFfwBJKAYAAH8QFABvJxsAAEAAKAAAQAAoAFwBfwAARgB/AABcAQAAAEYAfwAABQFHBQ5ABQtADBx/BwF4AABAAABAAABAQAAAAAACEAAAEQA="
+},
+"juno": {
+"name": "B41 Resonant Ri",
+"program": 24,
+"sliders": [
+52,
+0,
+15,
+0,
+0,
+66,
+107,
+31,
+0,
+73,
+62,
+0,
+52,
+39,
+0,
+0
+],
+"sw1": 17,
+"sw2": 30,
+"notes": [
+"Chorus II: the part's CHORUS send at 63 % as the sound loads (a JU-06 sound carries it; the chorus's rate and depth are the FM-1's, FX layer > Chorus)",
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B42 Hrpschrd",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0I0MiBIcnBzY2hyZKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAv7xAQIBAVFsAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAPCRAAAEBNiRAfwEBHRhAAAEAABhAAAAAAAB/fAAAQBQAbAAbFABsABsAAEAAKAAAQAAoAA0BfwAARgB/AAANAQAAAEYAfwAABQFABQ5ABQtADBx/BwF4AABAAABAAABAQAAAAAACAAAAEAA="
+},
+"juno": {
+"name": "B42 Harpsichord",
+"program": 25,
+"sliders": [
+0,
+0,
+0,
+105,
+0,
+127,
+95,
+0,
+0,
+127,
+107,
+0,
+45,
+0,
+0,
+35
+],
+"sw1": 60,
+"sw2": 17,
+"notes": []
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B43 Drk Ensm",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0I0MyBEcmsgRW5zbahKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEByQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAakBAQIBAiJ0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAQxhAAAEBPRhARQEBNwxAAAEAABhAAAAAAAAqAABqQEgAG39dSAAbf10AAEAAKAAAQAAoAA0BfwAARgB/AAANAQAAAEYAfwAABQFABQ5ABQtADBx/BwF4AABAAABAAABAQAAAAAACAAAAEAA="
+},
+"juno": {
+"name": "B43 Dark Ensemb",
+"program": 26,
+"sliders": [
+0,
+0,
+0,
+57,
+0,
+55,
+0,
+0,
+0,
+107,
+67,
+21,
+0,
+127,
+35,
+75
+],
+"sw1": 90,
+"sw2": 27,
+"notes": [
+"Chorus I: the part's CHORUS send at 39 % as the sound loads (a JU-06 sound carries it; the chorus's rate and depth are the FM-1's, FX layer > Chorus)",
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B44 Cntct Wh",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0I0NCBDbnRjdCBXaKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAfb8hQIBARlAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAABhAAAEBUxhAYgEBAAxAAAEAABhAAAAAAAA9fwB/IQYAAH8QFAAbABsAAEAAKAAAQAAoAGQBfwAARgB/AABkAQAAAEYAfwAABQFABQ5ABQtADBx/BwF4AABAAABAAABAQAAAAAACMgAAEAA="
+},
+"juno": {
+"name": "B44 Contact Wah",
+"program": 27,
+"sliders": [
+78,
+0,
+0,
+81,
+0,
+61,
+101,
+46,
+0,
+127,
+127,
+0,
+0,
+0,
+0,
+0
+],
+"sw1": 42,
+"sw2": 23,
+"notes": []
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B45 Nois Swp",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0I0NSBOb2lzIFN3cKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEByQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAuEAQQIBAsLsAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAACRAAAEBACRAAAEBABhAAAEAahhAAAAAAAB4AAAAEHAAeRd7cAB5GnsAAEAAKAAAQAAoAG0BfwAARgB/AABtAQAAAEYAfwAABQFABQ5ABQtADBx/BwF4AABAAABAAABAQAAAAAACYQAAEAA="
+},
+"juno": {
+"name": "B45 Noise Sweep",
+"program": 28,
+"sliders": [
+127,
+0,
+0,
+0,
+127,
+127,
+0,
+83,
+0,
+104,
+116,
+127,
+79,
+26,
+83,
+0
+],
+"sw1": 68,
+"sw2": 26,
+"notes": [
+"Chorus I: the part's CHORUS send at 39 % as the sound loads (a JU-06 sound carries it; the chorus's rate and depth are the FM-1's, FX layer > Chorus)",
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B46 Glssy Wh",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0I0NiBHbHNzeSBXaKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAQH5tQIBAd6EAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAABhAAAEBYxhAIgEBAAxAAAEAABhAAAAAAAAAPgBAbTcAUDBhOABQMmAAAEAAKAAAQAAoAA0Bf2wARgB/AAANAQBsAEYAfwAABQFABQ5ABQtADBx/BwF4AABAAABAAABAQAAAAAACWAAAEAA="
+},
+"juno": {
+"name": "B46 Glassy Wah",
+"program": 29,
+"sliders": [
+0,
+94,
+0,
+28,
+0,
+24,
+34,
+61,
+0,
+65,
+112,
+6,
+18,
+50,
+38,
+0
+],
+"sw1": 42,
+"sw2": 25,
+"notes": [
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B47 Phs Ensm",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0I0NyBQaHMgRW5zbahKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgECQQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAkEBAQIBAn64AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAABhAAAEBWBhAQAEBAAxAAAEAABhAAAAAAABQAAB+QF8AbDZuXwBsOW4AAEAAKAAAQAAoAD8Bf2MARgB/AAA/AQBjAEYAfwAABQFCBQ5ABQtgDBx/BwF4AABAAABAAABAQAAAAAACAAAAEQA="
+},
+"juno": {
+"name": "B47 Phase Ensem",
+"program": 30,
+"sliders": [
+11,
+45,
+5,
+105,
+0,
+79,
+0,
+0,
+0,
+127,
+99,
+84,
+45,
+57,
+49,
+0
+],
+"sw1": 10,
+"sw2": 24,
+"notes": [
+"Chorus II: the part's CHORUS send at 63 % as the sound loads (a JU-06 sound carries it; the chorus's rate and depth are the FM-1's, FX layer > Chorus)",
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B48 Chrsd Be",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0I0OCBDaHJzZCBCZahKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEByQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAer9AQIBAVLEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAACRAAAEBMSRAQAEBNRhAAAEAABhAAAAAAAA6fwB/QBQAdABxFAB0AHEAAEAAKAAAQAAoAA0Bf1YARgB/AAANAQBWAEYAfwAABQFABQ5ABQtgDBx/BwF4AABAAABAAABAQAAAAAACAAAAEAA="
+},
+"juno": {
+"name": "B48 Chorused Be",
+"program": 31,
+"sliders": [
+0,
+11,
+0,
+105,
+0,
+59,
+127,
+0,
+0,
+127,
+62,
+0,
+62,
+0,
+57,
+101
+],
+"sw1": 76,
+"sw2": 24,
+"notes": [
+"Chorus I: the part's CHORUS send at 39 % as the sound loads (a JU-06 sound carries it; the chorus's rate and depth are the FM-1's, FX layer > Chorus)",
+"LFO RATE 0: FM-106 holds its LFO still there; played at a Juno-106's slowest, about 0.1 Hz",
+"HPF 0 (bass boost): played flat",
+"RES 127: the Juno's filter self-oscillates; the VA's resonance rings but does not"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B51 Clav",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0I1MSBDbGF2AAAAAKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BARkBwQIBAVFsAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAAAxAAAEBWAxAbgEBBwBAAAEAABhAAAAAAAAGAAAAcBQAbDQbFABsNxsAAEAAKAAAQAAoAFsBf1YARgB/AABbAQBWAEYAfwAABQFABQ5ABQtADBx/BwF4AABAAABAAABAQAAAAAACWAAAEAA="
+},
+"juno": {
+"name": "B51 Clav",
+"program": 32,
+"sliders": [
+50,
+11,
+0,
+91,
+0,
+32,
+0,
+63,
+0,
+0,
+108,
+0,
+43,
+55,
+0,
+7
+],
+"sw1": 41,
+"sw2": 9,
+"notes": [
+"HPF 2 (236 Hz): the VA has no high-pass beside its low-pass; the sub and the level are lowered instead"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B52 Organ 2",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0I1MiBPcmdhbiAyAKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEByQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAcr9FQIBARlAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAPwxAAAEBAAxAfgEBAABAAAEAABhAAAAAAAAyfwB+RQYAAH8QFAAbABsAAEAAKAAAQAAoAGUBfwAARgB/AABlAQAAAEYAfwAABQFABQ5ABQtADBx/BwF4AABAAABAAABAQAAAAAACQAAAEAA="
+},
+"juno": {
+"name": "B52 Organ 2",
+"program": 33,
+"sliders": [
+81,
+0,
+0,
+104,
+0,
+54,
+106,
+7,
+0,
+127,
+79,
+0,
+0,
+0,
+0,
+0
+],
+"sw1": 81,
+"sw2": 29,
+"notes": [
+"Chorus I: the part's CHORUS send at 39 % as the sound loads (a JU-06 sound carries it; the chorus's rate and depth are the FM-1's, FX layer > Chorus)",
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B53 Bassoon",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0I1MyBCYXNzb29uAKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAS0BhQIBAdWcAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAAAxAAAEBXgxAbQEBAABAAAEAABhAAAAAAAALAABhYTUAf2gnNQB/aicAAEAAKAAAQAAoAGUBf2EARgB/AABlAQBhAEYAfwAABQFEBQ5jBQtADBx/BwF4AABAAABAAABAQAAAAAACGwAAEwA="
+},
+"juno": {
+"name": "B53 Bassoon",
+"program": 34,
+"sliders": [
+84,
+38,
+9,
+90,
+0,
+35,
+0,
+43,
+9,
+98,
+127,
+5,
+127,
+106,
+2,
+0
+],
+"sw1": 41,
+"sw2": 1,
+"notes": [
+"HPF 3 (754 Hz): the VA has no high-pass beside its low-pass; the sub and the level are lowered instead",
+"ENV D 127 (106 s): the VA's longest decay is 10 s"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B54 Auto Nos",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0I1NCBBdXRvIE5vc6hKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEByQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAuEAEQIBAVLsAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAACRAAAEBACRAAAEBABhAAAEAahhAAAAAAAB4AAAABBQAeTZ7FAB5OXsAAEAAKAAAQAAoAG0BfwAARgB/AABtAQAAAEYAfwAABQFABQ5ABQtADBx/BwF4AABAAABAAABAQAAAAAACAAAAEAA="
+},
+"juno": {
+"name": "B54 Auto Noise",
+"program": 35,
+"sliders": [
+127,
+0,
+0,
+0,
+127,
+127,
+0,
+127,
+0,
+104,
+107,
+0,
+79,
+57,
+83,
+0
+],
+"sw1": 68,
+"sw2": 26,
+"notes": [
+"Chorus I: the part's CHORUS send at 39 % as the sound loads (a JU-06 sound carries it; the chorus's rate and depth are the FM-1's, FX layer > Chorus)",
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B55 Brss Ens",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0I1NSBCcnNzIEVuc6hKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEByQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAYX5bQIBAd6EAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAOBhAAAEBMxhALAEBAAxAAAEAABhAAAAAAAAhPgBAWzcAdkFhNwB2Q2EAAEAAKAAAQAAoAE4Bf2wARgB/AABOAQBsAEYAfwAABQFABQ5ABQtWDBx/BwF4AABAAABAAABAQAAAAAACFQAAEAA="
+},
+"juno": {
+"name": "B55 Brass Ensem",
+"program": 36,
+"sliders": [
+25,
+94,
+0,
+73,
+0,
+47,
+34,
+35,
+0,
+65,
+39,
+6,
+68,
+67,
+38,
+0
+],
+"sw1": 90,
+"sw2": 24,
+"notes": [
+"Chorus I: the part's CHORUS send at 39 % as the sound loads (a JU-06 sound carries it; the chorus's rate and depth are the FM-1's, FX layer > Chorus)",
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B56 Ethereal",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0I1NiBFdGhlcmVhbKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgECQQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAaL9AQIBAorAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUANRhAAAEBMBhAQAEBJgxAAAEAABhAAAAAAAAofwB+QGIAbn9wYgBuf3AAAEAAKAAAQAAoAGIBfwAARgB/AABiAQAAAEYAfwAABQFABQ5ABQtgDBx/BwF4AABAAABAAABAQAAAAAACAAAAEAA="
+},
+"juno": {
+"name": "B56 Ethereal",
+"program": 37,
+"sliders": [
+69,
+0,
+0,
+105,
+0,
+47,
+120,
+0,
+0,
+127,
+60,
+92,
+50,
+127,
+55,
+59
+],
+"sw1": 26,
+"sw2": 24,
+"notes": [
+"Chorus II: the part's CHORUS send at 63 % as the sound loads (a JU-06 sound carries it; the chorus's rate and depth are the FM-1's, FX layer > Chorus)",
+"HPF 0 (bass boost): played flat",
+"RES 120: the Juno's filter self-oscillates; the VA's resonance rings but does not"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B57 Chrs Bll",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0I1NyBDaHJzIEJsbKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEByQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAQL9fQIBAVL8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAKBhAAAEBJRhAIwEBAAxAAAEAABhAAAAAAAAAfwBfXxQAfwB/GAB/AH8AAEAAKAAAQAAoAGIBf2MARgB/AABiAQBjAEYAfwAABQFABQ5ABQtADBx/BwF4AABAAABAAABAQAAAAAACCAAAEAA="
+},
+"juno": {
+"name": "B57 Chorus Bell",
+"program": 38,
+"sliders": [
+72,
+45,
+0,
+29,
+0,
+0,
+102,
+62,
+0,
+90,
+30,
+0,
+117,
+0,
+120,
+0
+],
+"sw1": 90,
+"sw2": 25,
+"notes": [
+"Chorus I: the part's CHORUS send at 39 % as the sound loads (a JU-06 sound carries it; the chorus's rate and depth are the FM-1's, FX layer > Chorus)",
+"HPF 0 (bass boost): played flat",
+"ENV D 117 (32 s): the VA's longest decay is 10 s",
+"ENV R 120 (46 s): the VA's longest release is 10 s"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B58 Blizzard",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0I1OCBCbGl6emFyZKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAdbpFQIBAnLkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAACRAAAEBACRAQAEBABhAAAEAWBhAAAAAAAA1egB5RVwAf1V5XAB/V3kAAEAAKAAAQAAoABEBfwAARgB/AAARAQAAAEYAfwAABQFABQ5PBQtgDBx/BwF4AABAAABAAABAQAAAAAACIQAAEAA="
+},
+"juno": {
+"name": "B58 Blizzard",
+"program": 39,
+"sliders": [
+1,
+0,
+0,
+105,
+127,
+56,
+89,
+7,
+38,
+121,
+127,
+78,
+98,
+87,
+78,
+0
+],
+"sw1": 36,
+"sw2": 0,
+"notes": [
+"HPF 3 (754 Hz): the VA has no high-pass beside its low-pass; the sub and the level are lowered instead"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B61 E Pin Tr",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0I2MSBFIFBpbiBUcqhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAQEBWQIBAVL8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAACRAAAEBQyRADQEBUhhAAAEAABhAAAAAAAAAAABrVhQAdjp/FgByPH0AAEAAKAAAQAAoAFkBfwAARgB/AABZAQAAAEYAfwAABQFABQ5ABQtGDBx/BwF4AABAAABAAABAQAAAAAACJQAAEAA="
+},
+"juno": {
+"name": "B61 E Piano Tre",
+"program": 40,
+"sliders": [
+44,
+0,
+0,
+21,
+0,
+22,
+0,
+35,
+7,
+107,
+103,
+0,
+65,
+60,
+98,
+127
+],
+"sw1": 44,
+"sw2": 16,
+"notes": []
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B62 Clarinet",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0I2MiBDbGFyaW5ldKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAS0BhQIBAdXYAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAABhAAAEBTRhAAAEBAAxAAAEAABhAAAAAAAALAABhYTUAf2g2NQB/ajYAAEAAKAAAQAAoAGIBf1wARgB/AABiAQBcAEYAfwAABQFEBQ5bBQtADBx/BwF4AABAAABAAABAQAAAAAACGwAAEwA="
+},
+"juno": {
+"name": "B62 Clarinet",
+"program": 41,
+"sliders": [
+69,
+22,
+9,
+0,
+0,
+35,
+0,
+43,
+7,
+98,
+104,
+5,
+127,
+106,
+7,
+0
+],
+"sw1": 42,
+"sw2": 1,
+"notes": [
+"HPF 3 (754 Hz): the VA has no high-pass beside its low-pass; the sub and the level are lowered instead",
+"ENV D 127 (106 s): the VA's longest decay is 10 s"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B63 Thunder",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0I2MyBUaHVuZGVyAKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAQEBnQIBAVL8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAAAxAAAEBAAxAAAEBAABAAAEAahhAAAAAAAAAAABsZxQAUmp/GABLbH8AAEAAKAAAQAAoAG0BfwAARgB/AABtAQAAAEYAfwAABQFABQ5ABQtADBx/BwF4AABAAABAAABAQAAAAAACIwAAEAA="
+},
+"juno": {
+"name": "B63 Thunder",
+"program": 42,
+"sliders": [
+127,
+0,
+0,
+0,
+127,
+2,
+0,
+77,
+0,
+104,
+107,
+0,
+22,
+108,
+120,
+0
+],
+"sw1": 33,
+"sw2": 24,
+"notes": [
+"HPF 0 (bass boost): played flat",
+"ENV R 120 (46 s): the VA's longest release is 10 s"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B64 Rdy Orgn",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0I2NCBSZHkgT3JnbqhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BASEBoQIBARlAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAABhAAAEBQxhALAEBAAxAAAEAABhAAAAAAAAIAABAaAYAAH8QLQBsbRsAAEAAKAAAQAAoAFUBf1oARgB/AABVAQBaAEYAfwAABQFABQ5ABQtWDBx/BwF4AABAAABAAABAQAAAAAACXgAAEAA="
+},
+"juno": {
+"name": "B64 Reedy Organ",
+"program": 43,
+"sliders": [
+35,
+18,
+0,
+73,
+0,
+33,
+0,
+53,
+0,
+65,
+69,
+3,
+44,
+109,
+0,
+0
+],
+"sw1": 42,
+"sw2": 28,
+"notes": [
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B65 Flt / Hr",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0I2NSBGbHQgLyBIcqhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgECQQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAQEBeQIBAiK4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAMAxAAAEBLAxAJAEBAABAAAEAABhAAAAAAAAAAABAXkgAeEVuSQB2R2wAAEAAKAAAQAAoAFQBfwAARgB/AABUAQAAAEYAfwAABQFABQ5ABQtSDBx/BwF4AABAAABAAABAQAAAAAACGAAAEAA="
+},
+"juno": {
+"name": "B65 Flute / Hor",
+"program": 44,
+"sliders": [
+34,
+0,
+0,
+59,
+0,
+25,
+0,
+42,
+0,
+65,
+22,
+21,
+73,
+71,
+48,
+0
+],
+"sw1": 25,
+"sw2": 24,
+"notes": [
+"Chorus II: the part's CHORUS send at 63 % as the sound loads (a JU-06 sound carries it; the chorus's rate and depth are the FM-1's, FX layer > Chorus)",
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B66 Toy Rhds",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0I2NiBUb3kgUmhkc6hKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAv0BAQIBAVKIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUDOSNFAAEBACRAAAEBABhAAAEAABhAAAAAAAB/AAAAQBQAfQBiFAB9AGIAAEAAKAAAQAAoAFIBf2MARgB/AABSAQBjAEYAfwAABQFABQ5ABQtADBx/BwF4AABAAABAAABAQAAAAAACAAAAEAA="
+},
+"juno": {
+"name": "B66 Toy Rhodes",
+"program": 45,
+"sliders": [
+30,
+45,
+127,
+0,
+0,
+58,
+127,
+0,
+0,
+127,
+107,
+0,
+89,
+0,
+39,
+0
+],
+"sw1": 36,
+"sw2": 0,
+"notes": [
+"HPF 3 (754 Hz): the VA has no high-pass beside its low-pass; the sub and the level are lowered instead",
+"No oscillator, RES 127: the Juno's filter sings on its own; here a sine at the cutoff (OSC 1, following the keys), the filter's envelope and LFO moving its pitch"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B67 Srf's Up",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0I2NyBTcmYncyBVcKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAmUBAQIBAjr8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAACRAAAEBACRAQAEBABhAAAEAYhhAAAAAAABZAAA2QE4Af39/TgB/f38AAEAAKAAAQAAoABEBfwAARgB/AAARAQAAAEYAfwAABQFABQ5TBQtgDBx/BwF4AABAAABAAABAQAAAAAACAAAAEAA="
+},
+"juno": {
+"name": "B67 Surf's Up",
+"program": 46,
+"sliders": [
+1,
+0,
+0,
+105,
+127,
+84,
+11,
+0,
+49,
+54,
+75,
+33,
+97,
+127,
+121,
+0
+],
+"sw1": 36,
+"sw2": 10,
+"notes": [
+"HPF 2 (236 Hz): the VA has no high-pass beside its low-pass; the sub and the level are lowered instead",
+"ENV R 121 (53 s): the VA's longest release is 10 s"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B68 OW Bass",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0I2OCBPVyBCYXNzAKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAf7ggQIBARlAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAPAxAAAEBNwxAPAEBJQBAAAEAABhAAAAAAAA/eAB/IAYAAH8QcAAbaxsAAEAAKAAAQAAoAFsBfwAARgB/AABbAQAAAEYAfwAABQFABQ5ABQtADBx/BwF4AABAAABAAABAQAAAAAACMgAAEAA="
+},
+"juno": {
+"name": "B68 OW Bass",
+"program": 47,
+"sliders": [
+50,
+0,
+0,
+50,
+0,
+63,
+84,
+65,
+0,
+127,
+70,
+127,
+0,
+107,
+0,
+47
+],
+"sw1": 57,
+"sw2": 31,
+"notes": [
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B71 Piccolo",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0I3MSBQaWNjb2xvAKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAQEBeQIBAhJIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUATiRAAAEBSCRAEQEBABhAAAEAABhAAAAAAAAAAABlXkQAf2hSSAB6akkAAEAAKAAAQAAoAGIBf14ARgB/AABiAQBeAEYAfwAABQFABQ5ABQtADBx/BwF4AABAAABAAABAQAAAAAACCwAAEAA="
+},
+"juno": {
+"name": "B71 Piccolo",
+"program": 48,
+"sliders": [
+70,
+28,
+0,
+14,
+0,
+4,
+0,
+63,
+16,
+98,
+87,
+16,
+103,
+106,
+21,
+0
+],
+"sw1": 60,
+"sw2": 9,
+"notes": [
+"HPF 2 (236 Hz): the VA has no high-pass beside its low-pass; the sub and the level are lowered instead",
+"ENV D 103 (13 s): the VA's longest decay is 10 s"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B72 Mldc Tap",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0I3MiBNbGRjIFRhcKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEByQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAj79AQIBAVJMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAAAxAAAEBAAxAAAEBAABAAAEAUxhAAAAAAABPfwB+QBQAUwBTFABTAFMAAEAAKAAAQAAoAGgBfwAARgB/AABoAQAAAEYAfwAABQFABQ5ABQtADBx/BwF4AABAAABAAABAQAAAAAACAAAAEAA="
+},
+"juno": {
+"name": "B72 Melodic Tap",
+"program": 49,
+"sliders": [
+99,
+0,
+0,
+0,
+127,
+72,
+112,
+0,
+0,
+127,
+127,
+0,
+24,
+0,
+24,
+0
+],
+"sw1": 65,
+"sw2": 0,
+"notes": [
+"Chorus I: the part's CHORUS send at 39 % as the sound loads (a JU-06 sound carries it; the chorus's rate and depth are the FM-1's, FX layer > Chorus)",
+"HPF 3 (754 Hz): the VA has no high-pass beside its low-pass; the sub and the level are lowered instead"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B73 Meow Bss",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0I3MyBNZW93IEJzc6hKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAZL9bQIBARlAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAQRhAAAEBABhALAEBAAxAAAEAABhAAAAAAAAkfwBAWwYAAH8QMQB9AFUAAEAAKAAAQAAoAFwBf28ARgB/AABcAQBvAEYAfwAABQFABQ5ABQtWDBx/BwF4AABAAABAAABAQAAAAAACJgAAEAA="
+},
+"juno": {
+"name": "B73 Meow Bass",
+"program": 50,
+"sliders": [
+51,
+127,
+0,
+73,
+0,
+45,
+100,
+35,
+0,
+65,
+84,
+4,
+90,
+0,
+27,
+0
+],
+"sw1": 50,
+"sw2": 28,
+"notes": [
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B74 Viln (hg",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0I3NCBWaWxuIChoZ6hKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAn0BAQIBAkZUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAVSRAAAEBACRAAAEBABhAAAEAABhAAAAAAABfAAB3QFEAbDZVUQBsOVUAAEAAKAAAQAAoAGIBf2MARgB/AABiAQBjAEYAfwAABQFKBQ5MBQtADBx/BwF4AABAAABAAABAQAAAAAACAAAAEwA="
+},
+"juno": {
+"name": "B74 Violin (hig",
+"program": 51,
+"sliders": [
+71,
+45,
+22,
+0,
+0,
+89,
+0,
+0,
+3,
+120,
+85,
+43,
+45,
+57,
+26,
+0
+],
+"sw1": 52,
+"sw2": 24,
+"notes": [
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B75 Hgh Blls",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0I3NSBIZ2ggQmxsc6hKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAv0BAQIBAVLIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUDOTB/AAEBACRAAAEBABhAAAEAABhAAAAAAAB/AAAAQBQAUjJyFABSNHIAAEAAKAAAQAAoAFIBf2MARgB/AABSAQBjAEYAfwAABQFABQ5ABQtADBx/BwF4AABAAABAAABAQAAAAAACAAAAEAA="
+},
+"juno": {
+"name": "B75 High Bells",
+"program": 52,
+"sliders": [
+30,
+45,
+127,
+0,
+0,
+76,
+127,
+0,
+0,
+127,
+111,
+0,
+22,
+52,
+59,
+0
+],
+"sw1": 36,
+"sw2": 0,
+"notes": [
+"HPF 3 (754 Hz): the VA has no high-pass beside its low-pass; the sub and the level are lowered instead",
+"The filter sings at 2000 Hz: past the VA's +-2 octaves around C4, the nearest instead",
+"No oscillator, RES 127: the Juno's filter sings on its own; here a sine at the cutoff (OSC 1, following the keys), the filter's envelope and LFO moving its pitch"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B76 Rllng Wh",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0I3NiBSbGxuZyBXaKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAc0BAQIBAjr8AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAABhAAAEBSBhAQAEBAAxAAAEAABhAAAAAAAAzAAAAQE4AcH9/TgBwf38AAEAAKAAAQAAoAFUBfwAARgB/AABVAQAAAEYAfwAABQFABQ5xBQtgDBx/BwF4AABAAABAAABAQAAAAAACAAAAEAA="
+},
+"juno": {
+"name": "B76 Rolling Wah",
+"program": 53,
+"sliders": [
+36,
+0,
+0,
+105,
+0,
+60,
+9,
+0,
+127,
+0,
+77,
+34,
+55,
+127,
+105,
+0
+],
+"sw1": 42,
+"sw2": 24,
+"notes": [
+"HPF 0 (bass boost): played flat",
+"ENV R 105 (14 s): the VA's longest release is 10 s"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B77 Ping Bll",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0I3NyBQaW5nIEJsbKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEByQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAlb9AQIBAVLEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAACRAAAEBOyRAPwEBABhAAAEAABhAAAAAAABVfwB+QBQAUxRxFABTF3EAAEAAKAAAQAAoAA0Bf1YARgB/AAANAQBWAEYAfwAABQFABQ5ABQtfDBx/BwF4AABAAABAAABAQAAAAAACAAAAEAA="
+},
+"juno": {
+"name": "B77 Ping Bell",
+"program": 54,
+"sliders": [
+0,
+11,
+0,
+104,
+0,
+76,
+127,
+0,
+0,
+127,
+83,
+0,
+23,
+23,
+57,
+0
+],
+"sw1": 76,
+"sw2": 24,
+"notes": [
+"Chorus I: the part's CHORUS send at 39 % as the sound loads (a JU-06 sound carries it; the chorus's rate and depth are the FM-1's, FX layer > Chorus)",
+"LFO RATE 0: FM-106 holds its LFO still there; played at a Juno-106's slowest, about 0.1 Hz",
+"HPF 0 (bass boost): played flat",
+"RES 127: the Juno's filter self-oscillates; the VA's resonance rings but does not"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B78 Brss Org",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0I3OCBCcnNzIE9yZ6hKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEByQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAQEBzQIBAVFsAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUALAxAAAEBKQxAKQEBHwBAAAEAABhAAAAAAAAAAAA1cxQAXmsbFwBZbRYAAEAAKAAAQAAoAEYBfwAARgB/AABGAQAAAEYAfwAABQFABQ5ABQtVDBx/BwF4AABAAABAAABAQAAAAAACSQAAEAA="
+},
+"juno": {
+"name": "B78 Brassy Orga",
+"program": 55,
+"sliders": [
+16,
+0,
+0,
+68,
+0,
+8,
+0,
+87,
+0,
+52,
+14,
+0,
+36,
+109,
+0,
+56
+],
+"sw1": 89,
+"sw2": 24,
+"notes": [
+"Chorus I: the part's CHORUS send at 39 % as the sound loads (a JU-06 sound carries it; the chorus's rate and depth are the FM-1's, FX layer > Chorus)",
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B81 Lw Dr St",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0I4MSBMdyBEciBTdKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgECQQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAg0BAQIBAnqkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAOAxAAAEBMwxAMQEBAABAAAEAABhAAAAAAABDAABnQF4AU2tpXgBTbWkAAEAAKAAAQAAoAEsBf2MARgB/AABLAQBjAEYAfwAABQFCBQ5ABQtYDBx/BwF4AABAAABAAABAQAAAAAACAAAAEQA="
+},
+"juno": {
+"name": "B81 Low Dark St",
+"program": 56,
+"sliders": [
+21,
+45,
+5,
+81,
+0,
+71,
+0,
+0,
+0,
+103,
+40,
+83,
+23,
+109,
+42,
+0
+],
+"sw1": 25,
+"sw2": 24,
+"notes": [
+"Chorus II: the part's CHORUS send at 63 % as the sound loads (a JU-06 sound carries it; the chorus's rate and depth are the FM-1's, FX layer > Chorus)",
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B82 Pccl Tru",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0I4MiBQY2NsIFRydahKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAQEByQIBARlAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAXhhAAAEBABhALAEBAAxAAAEAABhAAAAAAAAAAAB/cgYAAH8QMABmMzgAAEAAKAAAQAAoAFwBf28ARgB/AABcAQBvAEYAfwAABQFABQ5ABQtWDBx/BwF4AABAAABAAABAQAAAAAACWwAAEAA="
+},
+"juno": {
+"name": "B82 Piccolo Tru",
+"program": 57,
+"sliders": [
+51,
+127,
+0,
+73,
+0,
+0,
+0,
+94,
+0,
+127,
+97,
+3,
+44,
+51,
+11,
+0
+],
+"sw1": 50,
+"sw2": 28,
+"notes": [
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B83 Cello",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0I4MyBDZWxsbwAAAKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAiUBCQIBAk5sAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAaQxAAAEBAAxAAAEBAABAAAEAABhAAAAAAABJAAAtQlMAdlhbUwB2WlsAAEAAKAAAQAAoAF4Bf2MARgB/AABeAQBjAEYAfwAABQFJBQ5EBQtADBx/BwF4AABAAABAAABAQAAAAAACNAAAEwA="
+},
+"juno": {
+"name": "B83 Cello",
+"program": 58,
+"sliders": [
+57,
+45,
+21,
+0,
+0,
+75,
+0,
+3,
+1,
+45,
+109,
+48,
+65,
+90,
+34,
+0
+],
+"sw1": 49,
+"sw2": 24,
+"notes": [
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B84 Hgh Strn",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0I4NCBIZ2ggU3RybqhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgECQQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BApEBAQIBAi6YAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAPCRAAAEBNyRAKgEBABhAAAEAABhAAAAAAABkAABGQEsAcTZmSwBxOWYAAEAAKAAAQAAoAGQBfwAARgB/AABkAQAAAEYAfwAABQFEBQ5ABQtVDBx/BwF4AABAAABAAABAQAAAAAACAAAAEQA="
+},
+"juno": {
+"name": "B84 High String",
+"program": 59,
+"sliders": [
+80,
+0,
+10,
+70,
+0,
+92,
+0,
+0,
+0,
+71,
+48,
+27,
+57,
+57,
+41,
+0
+],
+"sw1": 28,
+"sw2": 24,
+"notes": [
+"Chorus II: the part's CHORUS send at 63 % as the sound loads (a JU-06 sound carries it; the chorus's rate and depth are the FM-1's, FX layer > Chorus)",
+"HPF 0 (bass boost): played flat"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B85 Rckt Men",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0I4NSBSY2t0IE1lbqhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgECQQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAv0BAQIBAVL0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUDDzB/AAABABhAAAEBAAxAAAEAABhAAAAAAAB/AAAAQBQAfzF9FAB/M30AAEAAKAAAQAAoAGoBfwAARgB/AABqAQAAAEYAfwAABQFABQ5ABQtADBx/BwF4AgIABQJmAABAQAAAAAACAAAAEAA="
+},
+"juno": {
+"name": "B85 Rocket Men",
+"program": 60,
+"sliders": [
+108,
+0,
+0,
+0,
+0,
+110,
+127,
+80,
+63,
+127,
+0,
+0,
+127,
+51,
+89,
+0
+],
+"sw1": 2,
+"sw2": 26,
+"notes": [
+"Chorus II: the part's CHORUS send at 63 % as the sound loads (a JU-06 sound carries it; the chorus's rate and depth are the FM-1's, FX layer > Chorus)",
+"HPF 0 (bass boost): played flat",
+"The filter sings at 18742 Hz: past the VA's +-2 octaves around C4, the nearest instead",
+"VCF ENV on the singing filter: deeper than the VA's matrix reaches, -64 instead of -530",
+"No oscillator, RES 127: the Juno's filter sings on its own; here a sine at the cutoff (OSC 1, at one pitch), the filter's envelope and LFO moving its pitch",
+"ENV D 127 (106 s): the VA's longest decay is 10 s"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B86 Frbddn P",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0I4NiBGcmJkZG4gUKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEByQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAQkB7QIBAVKkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAACRAAAEBPSRANQEBBBhAAAEAABhAAAAAAAACAABeexQAbhRpFABuF2kAAEAAKAAAQAAoAFsBf1YARgB/AABbAQBWAEYAfwAABQFABQ5TBQtADBx/BwF4AABAAABAAABAQAAAAAACHwAAEgA="
+},
+"juno": {
+"name": "B86 Forbidden P",
+"program": 61,
+"sliders": [
+50,
+11,
+0,
+44,
+0,
+29,
+4,
+88,
+5,
+95,
+79,
+0,
+48,
+23,
+42,
+9
+],
+"sw1": 76,
+"sw2": 1,
+"notes": [
+"Chorus I: the part's CHORUS send at 39 % as the sound loads (a JU-06 sound carries it; the chorus's rate and depth are the FM-1's, FX layer > Chorus)",
+"HPF 3 (754 Hz): the VA has no high-pass beside its low-pass; the sub and the level are lowered instead"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B87 Froggy",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0I4NyBGcm9nZ3kAAKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAdL8mQIBARlAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAAAxAAAEBNQxAAAEBQABAAAEAABhAAAAAAAA0fwB+JgYAAH8QFAAbABsAAEAAKAAAQAAoAGQBfwAARgB/AABkAQAAAEYAfwAABQFABQ5ABQtADBx/BwF4AABAAABAAABAQAAAAAACAAAAEAA="
+},
+"juno": {
+"name": "B87 Froggy",
+"program": 62,
+"sliders": [
+78,
+0,
+0,
+0,
+0,
+55,
+127,
+43,
+0,
+127,
+77,
+0,
+0,
+0,
+0,
+127
+],
+"sw1": 41,
+"sw2": 23,
+"notes": [
+"RES 127: the Juno's filter self-oscillates; the VA's resonance rings but does not"
+]
+}
+},
+{
+"format": "choralroot-sound",
+"version": 1,
+"firmware": null,
+"created": null,
+"slot": null,
+"name": "B88 Owgan",
+"engine": 17,
+"engineName": "JU-06",
+"binding": null,
+"record": "pQQRW0I4OCBPd2dhbgAAAKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAWLhYQIBAVFsAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAKYAAAAAAAAAAAAAAAAAAAAA",
+"patch": {
+"kind": "va",
+"data": "VgUAOwxAAAEBNQxANgEBKQBAAAEAABhAAAAAAAAYeAB+WBQAbjQbFABuNxsAAEAAKAAAQAAoAFsBfwAARgB/AABbAQAAAEYAfwAABQFABQ5ABQtADBx/BwF4AABAAABAAABAQAAAAAACYwAAEAA="
+},
+"juno": {
+"name": "B88 Owgan",
+"program": 63,
+"sliders": [
+50,
+0,
+0,
+45,
+0,
+38,
+84,
+32,
+0,
+127,
+101,
+0,
+49,
+55,
+0,
+56
+],
+"sw1": 57,
+"sw2": 25,
+"notes": [
+"HPF 0 (bass boost): played flat"
+]
+}
+}
+]
+}

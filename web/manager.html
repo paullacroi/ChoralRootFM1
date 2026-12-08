@@ -439,7 +439,7 @@ function renderTabs() {
 }
 function devRows() {
   if (!connected()) return [];
-  return ui.tab === "loops" ? managerLoops(session.objs) : managerPools(session.objs)[ui.tab];
+  return ui.tab === "loops" ? managerLoops(session.objs) : managerPools(session.objs, { firmware })[ui.tab];
 }
 const devSel = () => [...ui.dev.sel].sort((a, b) => a - b).map((i) => devRows()[i]).filter(Boolean);
 const devPrimary = () => (ui.dev.primary == null ? null : devRows()[ui.dev.primary] || null);
@@ -543,7 +543,7 @@ function refresh() {
   $("replace").disabled = !c || loops || !rItems.length || !free;
   $("replace").textContent = `Replace factory${rItems.length && !loops ? ` (${rItems.length})` : ""}`;
   // the factory presets' row (an engine tab): the selected / this engine's / every engine's presets replaced by a user sound
-  const selOver = loops ? [] : replacedRows(d), engOver = loops ? [] : replacedRows(devRows()), allOver = connected() ? replacedOf(session.objs) : [];
+  const selOver = loops ? [] : replacedRows(d), engOver = loops ? [] : replacedRows(devRows()), allOver = connected() ? replacedOf(session.objs, undefined, { firmware }) : [];
   $("dev-tools").hidden = loops;
   $("restore-factory").disabled = !c || loops || !engOver.length;
   $("restore-sel").disabled = !c || !selOver.length;
@@ -675,7 +675,7 @@ async function audition(row) {
 async function reselect(focus) {
   const f = focus || ui.playing;
   if (!f || !connected()) return;
-  const rows = managerPools(session.objs, { empty: false })[f.engine] || [];
+  const rows = managerPools(session.objs, { empty: false, firmware })[f.engine] || [];
   const row = (f.slot && rows.find((r) => r.slot === f.slot)) || rows[Math.min(f.pos ?? 0, rows.length - 1)];
   if (row) { const msg = $("status").textContent; await audition(row); if (ui.selectOk === false) say(msg); else say(`${msg} ${$("status").textContent}.`); }
 }
@@ -777,7 +777,7 @@ $("place-all").addEventListener("click", act(async () => {
 // Replace factory: the library's selection (or every sound shown) over the open engine's factory presets, from `from`
 const replaceItems = () => (libSel().length ? libSel() : libVisible().map(({ it }) => it)).filter((it) => it.type === "sound");
 async function replaceFactory(items, from = 1) {
-  const files = items.map((it) => it.file), plan = managerReplacePlan(session.objs, ui.tab, files, from);
+  const files = items.map((it) => it.file), plan = managerReplacePlan(session.objs, ui.tab, files, from, keepOpts());
   if (!plan.items.length) throw new Error(`None of the ${items.length} selected is a ${ENGINE_NAMES[ui.tab]} sound`);
   if (!plan.replace && !plan.extra) throw new Error(plan.free ? `No factory ${ENGINE_NAMES[ui.tab]} preset left to replace` : "No free user slot: delete a user sound first");
   if (!confirm(replaceFactoryText(plan, ui.tab, items.length))) return;
@@ -788,7 +788,7 @@ $("replace").addEventListener("click", act(() => replaceFactory(replaceItems()))
 $("restore-factory").addEventListener("click", act(async () => {
   const e = ui.tab, n = devRows().filter((r) => r.type === "user" && r.f >= 0).length;
   if (!confirm(`Bring back ${ENGINE_NAMES[e]}'s factory presets in their places? The ${n} user sound${n === 1 ? "" : "s"} over them stay on the FM-1, as added sounds after the factory ones.`)) return;
-  const res = managerRestoreFactory(session.objs, e);
+  const res = managerRestoreFactory(session.objs, e, { firmware });
   await run("Restore factory order", res, `${res.restored} factory ${ENGINE_NAMES[e]} presets are back; the user sounds follow them.`, { engine: e, pos: 1 });
 }));
 // Restore factory presets: the user sounds over them deleted (as Delete / Reset to factory on one row), the presets back
@@ -803,7 +803,7 @@ async function restorePresets(rows, label, { selected = replacedRows(rows).lengt
 }
 $("restore-sel").addEventListener("click", act(() => restorePresets(devSel(), "Restore selected factory presets", { selected: devSel().length })));
 $("restore-engine").addEventListener("click", act(() => restorePresets(devRows(), `Restore all ${ENGINE_NAMES[ui.tab]} factory presets`)));
-$("restore-every").addEventListener("click", act(() => restorePresets(replacedOf(session.objs), "Restore all factory presets", { focus: false })));
+$("restore-every").addEventListener("click", act(() => restorePresets(replacedOf(session.objs, undefined, { firmware }), "Restore all factory presets", { focus: false })));
 // Delete all user sounds / Reset sounds to factory: every bank that holds a sound written once (empty), the marks of
 // the user slots taken off; one Undo step
 async function deleteAll(reset) {

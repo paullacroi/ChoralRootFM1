@@ -146,7 +146,7 @@ export function parseJunoJson(src) {
   return { patches, notes: [] };
 }
 
-// the Juno-106's starting panel the firmware's INIT JU-06 is the conversion of (eng_va.c JUP_INIT; web/test_juno.mjs
+// the Juno-106's starting panel the firmware's INIT JU-06 is the conversion of (ju06_presets.h JUP_INIT; web/test_juno.mjs
 // compares it with sound_templates --ju06-init): the saw at 8', VCF FREQ 127, VCA 64, ENV 0 / 0 / 127 / 30, LFO RATE 64,
 // no modulation, the chorus off, HPF 1 (flat)
 export const JUNO_INIT = Object.freeze({ name: "INIT JU-06", program: 0, manual: false, extra: false,
@@ -244,6 +244,9 @@ export function junoVaPack(p) {
   for (let i = 0; i < JV_NP; i++) { const [lo, hi] = jvRange(i); b[2 + i] = jnClamp(Math.round(p[i]), lo, hi) - lo; }
   return b;
 }
+// .. and back: the blob's 108 values (va_unpack), and the init patch's (va_init_patch): tools/juno/make_ju06_presets.mjs
+export const junoVaValues = (b) => Array.from({ length: JV_NP }, (_, i) => b[2 + i] + jvRange(i)[0]);
+export const junoVaInit = () => jvInit();
 // the VA's scales (tools/gen_tables.py): CUTOFF_HZ 30 Hz .. 16 kHz in 127 steps, the times 1 ms .. 10 s, the LFO
 // 0.05 .. 40 Hz; the decay and release times are 99 % of the way (ENV_EXP: 4.6 time constants)
 const JV_CUT_OCT = 127 / Math.log2(16000 / 30);

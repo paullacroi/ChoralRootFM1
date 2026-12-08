@@ -95,7 +95,9 @@ int main(void)
     }
 
 #if FELUCCA_JU06
-    /* ---- JU-06 (engine 17, eng_va.c ENG_JU06): in the picker, its pool INIT JU-06 then the sounds saved on it; a sound
+    /* ---- JU-06 (engine 17, eng_va.c ENG_JU06): in the picker, its pool INIT JU-06, its 117 factory presets (the
+     * Juno-106's, ju06_presets.h: a preset loads its patch and sets the part's CHORUS send, cr_ui.c cu_load), then the
+     * sounds saved on it; a sound
      * saved on it is a record of engine 17 whose slot's patch header is the VA's (upool.c up_patch_hdr), back after a power
      * cycle byte for byte, in JU-06's pool and not the VA's ---- */
     {
@@ -105,8 +107,18 @@ int main(void)
         uint32_t pos;
         int32_t v;
         OK(ENGINES[ENGI_JU06] == &ENG_JU06 && d == &VA_DEEP && cu_engine_melodic(ENGI_JU06) && cu_engine_rank(ENGI_JU06) >= 0 &&
-           pool_count(ENGI_JU06) == 1u && pool_f0(ENGI_JU06) == 1u && !strcmp(eng_preset(&ENG_JU06, 0)->name, "INIT JU-06"),
-           "JU-06: in the picker; its pool INIT JU-06 alone (its preset 0, the pool's INIT)");
+           pool_count(ENGI_JU06) == 118u && pool_f0(ENGI_JU06) == 1u && !strcmp(eng_preset(&ENG_JU06, 0)->name, "INIT JU-06") &&
+           !strcmp(eng_preset(&ENG_JU06, 1)->name, "BRASS") && !strcmp(eng_preset(&ENG_JU06, 117)->name, "OWGAN"),
+           "JU-06: in the picker; its pool INIT JU-06 (its preset 0, the pool's INIT), BRASS .. OWGAN");
+        cu_pool_load(0, ENGI_JU06, 1);
+        va_preset_patch_of(ENGI_JU06, 1, ip);
+        va_pack(ip, ib);
+        d->blob_get(t, b0);
+        OK(t->eng_req == ENGI_JU06 && t->preset == 1u && !memcmp(b0, ib, VA_BLOB) && psnd[0].kind == PK_FACTORY &&
+           !strcmp(psnd[0].name, "BRASS") && cs.fx_amt[1] == 50u && t->p[P_E0] == eng_preset(&ENG_JU06, 1)->e[0],
+           "JU-06: PRESETS 01 loads BRASS: its patch, its macros, the part's CHORUS send its chorus I (50)");
+        cu_pool_load(0, ENGI_JU06, 4);
+        OK(!strcmp(psnd[0].name, "FLUTES") && cs.fx_amt[1] == 0u, "JU-06: FLUTES (chorus off): the part's CHORUS send 0");
         cu_pool_load(0, ENGI_JU06, 0);
         va_preset_patch_of(ENGI_JU06, 0, ip);
         va_pack(ip, ib);
@@ -121,14 +133,14 @@ int main(void)
            "JU-06: saved into U128: a record of engine 17, its patch header the VA's (14), 110 bytes");
         power_cycle();
         OK(up_engine(127) == ENGI_JU06 && up_patch_get(127, ENGI_VA, b1, VA_BLOB) == 0 && !memcmp(b0, b1, VA_BLOB) &&
-           pool_count(ENGI_JU06) == 2u && pool_pos_slot(ENGI_VA, 127) == 0u, "JU-06: after a power cycle, its patch byte for byte, in JU-06's pool, not the VA's");
+           pool_count(ENGI_JU06) == 119u && pool_pos_slot(ENGI_VA, 127) == 0u, "JU-06: after a power cycle, its patch byte for byte, in JU-06's pool, not the VA's");
         pos = pool_pos_slot(ENGI_JU06, 127);
         cu_pool_load(0, ENGI_VA, 1);                  /* (from the VA, then back: the engine switch) */
         cu_pool_load(0, ENGI_JU06, pos);
         d->blob_get(t, b1);
-        OK(pos == 1u && t->eng_req == ENGI_JU06 && psnd[0].kind == PK_USER && psnd[0].slot == 127 && !memcmp(b0, b1, VA_BLOB) &&
-           d->get(t, 8, 0) == v - 1, "JU-06: PRESETS reaches it at 01 after INIT; loaded from the VA, its patch is the saved one");
-        OK(up_put(127, 0) == 0 && !up_used(127) && pool_count(ENGI_JU06) == 1u, "JU-06: U128 erased, its pool INIT alone again");
+        OK(pos == 118u && t->eng_req == ENGI_JU06 && psnd[0].kind == PK_USER && psnd[0].slot == 127 && !memcmp(b0, b1, VA_BLOB) &&
+           d->get(t, 8, 0) == v - 1, "JU-06: PRESETS reaches it at 118, after the presets; loaded from the VA, its patch is the saved one");
+        OK(up_put(127, 0) == 0 && !up_used(127) && pool_count(ENGI_JU06) == 118u, "JU-06: U128 erased, its pool its presets again");
     }
 #endif
 

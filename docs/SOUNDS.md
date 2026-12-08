@@ -654,7 +654,8 @@ firmware without JU-06) with the notes of what does not carry over, as the Digit
 engine's curves are the reference. The device manager's **JU-06 packs** are converted this way
 (`tools/juno/make_juno_pack.mjs`, which also reads FM-106's JSON patch lists, `fm1juno.js parseJunoJson`): the
 Juno-106's factory banks A and B (FM-106's `Librarian.html`, its `FACTORY_PRESETS`: the installers place them after an
-install, docs/VA.md "JU-06"), FM-106's `presets/Future_Classic_Bank.syx` and its `presets/Lixor_Bank.json`, 64
+install on a firmware before 0.46-ju06.4, from which they are JU-06's factory presets, docs/VA.md "JU-06's factory
+presets"), FM-106's `presets/Future_Classic_Bank.syx` and its `presets/Lixor_Bank.json`, 64
 patches each (docs/DEVICE-MANAGER.md "The JU-06 packs").
 
 **The file.** One message a patch: `F0 41 3c bb pp <16 sliders> <sw1> <sw2> F7` (24 bytes; c 0 a patch, 1 the panel's

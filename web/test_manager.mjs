@@ -142,8 +142,8 @@ for (let k = 0; k < UNDO_DEPTH + 3; k++) await s2.apply(managerRename(s2.objs, P
 ok(s2.history.length === UNDO_DEPTH, `undo: at most ${UNDO_DEPTH} steps kept`);
 
 /* ------------------------------------- capacity, packs of one's own, factory keep, reorder --- */
-const PACKED = MANAGER_ENGINES.filter((e) => e !== 16 && e !== 17);   // (no factory pack: P5's are Sequential's programs, JU-06 has
-// INIT JU-06 alone, its sounds the JU-06 pack's: tools/make_packs.py NO_PACK)
+const PACKED = MANAGER_ENGINES.filter((e) => e !== 16);   // (no factory pack for P5: its programs are Sequential's, tools/make_packs.py
+// NO_PACK; JU-06's since 0.46-ju06.4, its Juno-106 factory presets)
 const fpacks = factoryFiles(PACKED.map((e) => ({ engine: e, sounds: packs[e].map((it) => it.file) })));
 { // the site's packs as the page passes them (every pack, in index.json's order): only the factory ones are factory files
   const all = factoryFiles(packIdx.map((p) => JSON.parse(readFileSync(join(HERE, p.url), "utf8"))));
@@ -214,14 +214,14 @@ ok(packIdx.slice(0, factoryIdx.length).every((p) => p.file.startsWith("factory-"
 ok(PACKED.every((e) => packs[e].length === FACTORY_PRESETS[e].length - FACTORY_FIRST[e] &&
    packs[e].every((it, k) => it.name === FACTORY_PRESETS[e][k + FACTORY_FIRST[e]] && it.engine === e && recordValid(readSoundFile(it.file).record))),
   "packs: every pack holds its engine's factory presets, named and valid");
-ok([12, 13, 14, 15].every((e) => packs[e].every((it) => it.patch)) && [7].every((e) => packs[e].every((it) => !it.patch)),
-  "packs: VA, FM6, CZ-1 and FM TONE carry their patches; the others are records (macros) only");
+ok([12, 13, 14, 15, 17].every((e) => packs[e].every((it) => it.patch)) && [7].every((e) => packs[e].every((it) => !it.patch)),
+  "packs: VA, FM6, CZ-1, FM TONE and JU-06 carry their patches; the others are records (macros) only");
 { // 0.18: PHASE, LOFI, VOICE, TRIO, NOISE, then PHYS retired: no pool, no pack; a record of one is an added row of the VA's pool
   const old = { record: Uint8Array.from(readSoundFile(packs[7][0].file).record), name: "PD BRASS", engine: 2, kind: null, patch: null };
   old.record[2] = 2;
   const withOld = managerPlace(objs0, old, null), row = P(withOld.objs)[13].at(-1);
-  ok(MANAGER_ENGINES.join() === "12,15,13,14,16,7,17" && [2, 3, 5, 6, 9, 11].every((e) => !(e in pools) && !(e in packs)) && Object.keys(packs).length === 5,
-    "0.18: five engines, 0.22 six (FM6, FM TONE, VA, CZ-1, P5, WHEEL), seven with JU-06, five factory packs (none for P5, JU-06)");
+  ok(MANAGER_ENGINES.join() === "12,15,13,14,16,7,17" && [2, 3, 5, 6, 9, 11].every((e) => !(e in pools) && !(e in packs)) && Object.keys(packs).length === 6,
+    "0.18: five engines, 0.22 six (FM6, FM TONE, VA, CZ-1, P5, WHEEL), seven with JU-06, six factory packs (none for P5)");
   { // .. and a PHYS sound (a 0.17 slot, an old pack's file): the same
     const ph = { record: Uint8Array.from(readSoundFile(packs[7][0].file).record), name: "HARP", engine: 9, kind: null, patch: null };
     ph.record[2] = 9;
@@ -884,19 +884,33 @@ ok(["view-tabs", "view-prog", "prog-view", "pg-slots", "pg-meter", "pg-bytes", "
 /* ---- JU-06 (engine 17, GitHub issue 81): its tab where the firmware has it, the JU-06 pack placed there; a VA sound where it has not */
 {
   const juPack = JSON.parse(readFileSync(join(HERE, "packs", "ju-06-factory-a.json"), "utf8")).sounds;   // (factory bank A)
-  const withJu = makeSimFM1(simObjects(0, true), { version: "ChoralRoot 0.46-ju06.1", ids: SIM_POOL_IDS }), sj = new ManagerSession(withJu.request);
+  // a firmware before JU-06's factory presets (0.46-ju06.4): its pool INIT alone, the sounds placed from 01
+  const OLD = "ChoralRoot 0.46-ju06.1", PO = (o) => managerPools(o, { empty: false, firmware: OLD });
+  const withJu = makeSimFM1(simObjects(0, true), { version: OLD, ids: SIM_POOL_IDS }), sj = new ManagerSession(withJu.request);
   await sj.read();
   const yes = await hasJu06(withJu.request);
   ok(yes && managerEngines(sj.objs, yes).join() === "12,15,13,14,16,7,17" && managerEngines(sj.objs, false).join() === "12,15,13,14,16,7" &&
-     P(sj.objs)[17].length === 1 && P(sj.objs)[17][0].type === "init", "JU-06: a firmware with it answers the probe, its tab last, its pool INIT alone (INIT JU-06)");
-  const all = managerPlaceAll(sj.objs, juPack, { ju06: yes });
+     PO(sj.objs)[17].length === 1 && PO(sj.objs)[17][0].type === "init", "JU-06: a firmware with it answers the probe, its tab last, its pool INIT alone before 0.46-ju06.4 (INIT JU-06)");
+  const all = managerPlaceAll(sj.objs, juPack, { ju06: yes, firmware: OLD });
   await sj.apply(all);
-  const ju = P(sj.objs)[17];
+  const ju = PO(sj.objs)[17];
   ok(all.placed === 64 && !all.skipped && ju.length === 65 && ju.slice(1).every((r) => r.type === "user" && r.recEngine === 17 && r.patch) &&
-     ju[1].name === juPack[0].name && !P(sj.objs)[13].some((r) => r.recEngine === 17),
+     ju[1].name === juPack[0].name && !PO(sj.objs)[13].some((r) => r.recEngine === 17),
      "JU-06: Place all 64 of a JU-06 pack (factory A): 64 user sounds in JU-06's pool, the VA's untouched, written and read back");
   const sel = await selectOnUnit(withJu.request, ju[5], {});
   ok(sel.ok && withJu.selected.engine === 17 && withJu.selected.pos === 5 && withJu.selected.name === ju[5].name, "JU-06: a row auditions on the unit (SELECT engine 17)");
+  // 0.46-ju06.4: INIT JU-06 and the Juno-106's 117 factory sounds (RES3), the user's after them (pool 118 on)
+  const NEW = "ChoralRoot 0.46-ju06.4", PN = (o) => managerPools(o, { empty: false, firmware: NEW });
+  const withP = makeSimFM1(simObjects(0, true), { version: NEW, ids: SIM_POOL_IDS }), sp = new ManagerSession(withP.request);
+  await sp.read();
+  const f17 = PN(sp.objs)[17];
+  ok(f17.length === 118 && f17[0].type === "init" && f17.slice(1).every((r) => r.type === "factory") && f17[1].name === "BRASS" && f17[117].name === "OWGAN",
+     "JU-06 0.46-ju06.4: its pool INIT JU-06 and 117 factory presets (BRASS .. OWGAN)");
+  await sp.apply(managerPlaceAll(sp.objs, juPack.slice(0, 3), { ju06: true, firmware: NEW }));
+  const jn = PN(sp.objs)[17], selN = await selectOnUnit(withP.request, jn[119], {});
+  ok(jn.length === 121 && jn.slice(118).every((r) => r.type === "user" && r.recEngine === 17) && jn[118].name === juPack[0].name &&
+     selN.ok && withP.selected.engine === 17 && withP.selected.pos === 119 && withP.selected.name === juPack[1].name,
+     "JU-06 0.46-ju06.4: 3 placed after the 117 presets (118..120); one auditions on the unit at its place (SELECT 119)");
   const without = makeSimFM1(simObjects(0, true), { version: "ChoralRoot 0.46", ids: SIM_POOL_IDS, ju06: false }), sn = new ManagerSession(without.request);
   await sn.read();
   const no = await hasJu06(without.request), one = managerPlace(sn.objs, juPack[0], null, { ju06: no });

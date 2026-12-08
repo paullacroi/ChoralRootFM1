@@ -347,22 +347,16 @@ whose flash has no room left; it needs P5's 16 before it).
   `done`, `.split`, the deep pages `VA_DEEP` and the 110-byte patch), its name and its presets. A part on JU-06 is a VA
   part: `va_is(e)` (the VA or JU-06) where the VA tested its own number (`va_track_loaded`, `va_pan`); the per-part
   state (`va_patch[]` etc.) is the same, so no RAM.
-- **Its one preset, INIT JU-06**, is its pool's INIT (`cr_bank.c pool_f0` 1, as the CZ-1's INIT TONE and P5's INIT P5):
+- **Its presets: INIT JU-06 and the Juno-106's 117 factory sounds** (0.46-ju06.4, 2026-12-08: "JU-06's factory
+  presets", below). INIT JU-06 is its pool's INIT (`cr_bank.c pool_f0` 1, as the CZ-1's INIT TONE and P5's INIT P5):
   a Juno-106's starting panel (`fm1juno.js JUNO_INIT`: the saw at 8', VCF FREQ 127, VCA 64, ENV 0 / 0 / 127 / 30, no
   modulation) as the converter makes it for the panel (`JUP_INIT`, 2026-12-02: the pulse, the sub and the noise on
   OSC 2 3 4 at LEVEL 0, LFO 1 the Juno's LFO, MOD 1 2 3 its routes at 0, MOD 4 5 the mod wheel's vibrato, so every
-  slider of the panel works from INIT; `web/test_juno.mjs` compares `sound_templates --ju06-init` with the JS). JU-06's macros' defaults are that preset's (CUT 120, ATK 20, REL 88), so its INIT loads it
-  (`va_track_loaded` takes a preset's patch when the macros are the preset's). An engine with no preset is not in the
-  picker (`cu_engine_melodic`): JU-06 needs this one.
-- **No other factory preset: the flash has no room** for 64 sounds (about 4.5 KB as presets: 0.46 left about 1 KB of
-  app space and 2 KB in the second resource region), let alone the Juno-106's 128 (measured 2026-12-08: about 6.4 KB as
-  edit lists, 17.6 of 108 values from the 128's common ones each, plus entry and name; 15.6 KB as patches, 7 KB in LZ4).
-  The only room is 0xE5000..0xE6FFF (8 KB after the update staging; Melodee reads 0xE7000), as a third resource region
-  the update loader would write like RES2's res2.bin (docs/BOOT-SAFETY.md): not done, as the loader is the risky part
-  and the pool's 128 slots stay shared by every engine anyway. They are user sounds: the installers
-  place the Juno-106's factory banks A and B in JU-06's pool after an install (below), and the device manager's JU-06
-  packs (factory A, factory B, Future Classic, Lixor: docs/DEVICE-MANAGER.md) place any of them; a sound saved on JU-06
-  stays there.
+  slider of the panel works from INIT; `web/test_juno.mjs` compares `sound_templates --ju06-init` with the JS). JU-06's
+  macros' defaults are that preset's (CUT 120, ATK 20, REL 88), so its INIT loads it (`va_track_loaded` takes a
+  preset's patch when the macros are the preset's). The pool's 01 .. 117 are BRASS (A11) .. OWGAN (B88); OPT +
+  PRESETS onto JU-06 lands on 01, as on every engine. Before 0.46-ju06.4 INIT JU-06 was its one preset (an engine with
+  no preset is not in the picker, `cu_engine_melodic`) and the factory sounds were user sounds the installers placed.
 - **Its records** are engine 17 with the VA's patch, and the slot's patch header names the VA (14: `upool.c
   up_patch_hdr`), so the VA's reader (`up_read_va`), `cr_backup.c crb_bank_ok` and the clients (a "va" patch, header
   14) take them unchanged; the record's engine says JU-06. A firmware without JU-06 (0.46 and older) reads a JU-06
@@ -421,9 +415,10 @@ whose flash has no room left; it needs P5's 16 before it).
   list; 180 B left; one core 569 516), RES2, RAM and POOL unchanged. The first build, with the sources and screens alone
   in the region, overflowed XIP by 60 B. The
   64 sounds as factory presets would take about 4.5 KB (each about 17 values from the bank's common ones, its entry
-  and name; measured: a build with them overflowed RES2 by 6 392 B): no region has it, so they stay the pack's. **The
-  installers place the factory sounds** (2026-12-08; until then the 64 Future Classic sounds): "Then place the
-  Juno-106's 128 factory sounds" (ticked) runs after an install (`web/index_pkg.html placeJu06`, `fm1sounds.js
+  and name; measured: a build with them overflowed RES2 by 6 392 B): no region had it, so they stayed the pack's,
+  until the third region ("JU-06's factory presets", below). **Until 0.46-ju06.4 the installers placed the factory
+  sounds** (2026-12-08; until then the 64 Future Classic sounds; from 0.46-ju06.4 they remove the copies instead):
+  "Then place the Juno-106's 128 factory sounds" (ticked; now "Then sort out the JU-06 sounds") runs after an install (`web/index_pkg.html placeJu06`, `fm1sounds.js
   installPack`): on a ChoralRoot with JU-06 (hasJu06), the packs `packs/ju-06-install.json` names (factory bank A,
   then B). The slots they take: those of the JU-06 sounds of their names already there (installed again: nothing
   written; an older layout of the pack: updated), then the free ones; the 128 fill the whole pool, so when those run
@@ -449,9 +444,63 @@ whose flash has no room left; it needs P5's 16 before it).
   `web/test_juno.mjs` (the converter's panel layout, the chorus send, the mod wheel's slots).
 - Tests: `tests/cr_pool_test.c` (the picker, INIT JU-06, a sound saved on JU-06 back after a power cycle byte for byte,
   its header the VA's, in JU-06's pool and not the VA's, a switch from the VA), the engine counts of `cr_fm6_test`,
-  `cr_prophet_test`, `cr_cz_test`, `tools/emu/scripts/ju06_chord.txt` (`test_cr.sh`: OPT + PRESETS -1 to JU-06, its
-  INIT JU-06, a held chord and a chord change, silence after; clicks counted from after the chord's attack from
-  silence, a Juno's ENV A 0).
+  `cr_prophet_test`, `cr_cz_test`, `tools/emu/scripts/ju06_chord.txt` (`test_cr.sh`: OPT + PRESETS -1 to JU-06, then
+  PRESETS -1 to its INIT JU-06, a held chord and a chord change, silence after; clicks counted from after the chord's
+  attack from silence, a Juno's ENV A 0).
+
+### JU-06's factory presets (0.46-ju06.4, 2026-12-08)
+
+JU-06 has the Juno-106's factory sounds as factory presets: INIT JU-06, then A11 .. B88 in FM-106's order but for the
+11 drums, percussion and effects (A32 Steel Drums, A64 Snare Drum, A65 Tom Toms, A66 Timpani, A67 Shaker, A81 Gong,
+A83 Drum Booms, A84 Dust Storm, A86 Hand Claps, B32 Helicopter, B63 Thunder): 118 presets, without the "A11" codes.
+
+- **The names** are Roland's full ones (synthmania's "Juno-106 Factory Preset Group A / B" pages, kept with their
+  source in `tools/juno/ju06_factory_names.json`), in capitals and shortened to 12 characters as PROPHET's are
+  (`tools/gen_prophet_factory.py`): a hand-written `SHORT` for the 25 longer ones ("MOVING STRGS", "E. PIANO I",
+  "AUTO REL SWP"), and `SHORT_AT` numbers Roland's 5 repeated names "2" (ORGAN I 2, BRASS 2, BRASS ENS 2, HIGH STRGS 2,
+  ROCKET MEN 2). The generator refuses an empty name, one over 12 characters or with a character the screen lacks,
+  two presets of one name and a `SHORT` entry nothing uses.
+- **The sound** of each is the converter's (`web/fm1juno.js junoToVa(..., {panel: true})`, as in the factory A / B
+  packs: the panel's layout, the mod wheel's vibrato), from FM-106's `FACTORY_PRESETS` as `tools/juno/make_juno_pack.mjs`.
+- **The format** (`tools/juno/make_ju06_presets.mjs` writes `firmware/src/ju06_presets.h`, generated and committed):
+  the 118 `preset_t` (as the VA's: `e[8]`, the macros, taken from the decoded patch so `va_track_loaded` reloads a
+  preset; `env[]` ENV 1; `fx = {0, chorus + 1, 0, 0}`), their names, INIT JU-06's edit list (`JUP_INIT`), then
+  `JU06_COLS` (the 38 patch values some preset sets) and per preset a 5-byte mask and the values of its set columns,
+  on INIT JU-06's patch (`eng_va.c ju06_preset_patch`). 7 000 B of 8 128, all in the third resource region
+  (`RES3_JU06`: docs/BOOT-SAFETY.md "The third resource region"; 0.46-ju06.3 left 180 B of app slot and 328 B of
+  RES2): only the decoder is in XIP. As the VA's edit lists they would take about 9 500 B, as one stream 8 600.
+- **The chorus** (off, I, II, I+II: CHORUS send 0, 50, 80, 110) is the preset's `fx[1] - 1`: loading a JU-06 factory
+  preset sets the part's CHORUS send, as a JU-06 user sound does (`cr_ui.c cu_load`); INIT JU-06's `fx` is 0 and
+  leaves the send as it is.
+- **When the region is missing** (an install cut short and not resumed, M-Flasher, the Transporter: docs/BOOT-SAFETY.md)
+  the splash says PRESETS MISSING; JU-06 keeps its 118 places, each named NO PRESET, and plays the init patch
+  (`va_track_loaded`: `CR_REGION_GONE`, as the VA's); the user sounds are untouched. The next install of ChoralRoot writes the region.
+- **The installers** ("Then sort out the JU-06 sounds", ticked: `web/index_pkg.html placeJu06`, `fm1_install.py
+  run_ju06_pack`): on 0.46-ju06.4 and later (`fm1sounds.js ju06PresetsOf`, `fm1_install.py ju06_presets_of`: a
+  "0.46-ju06.N" version with N below 4 is one without) they place nothing and remove the untouched copies of the 117
+  an earlier install placed in the user slots (`ju-06-install.json`'s `remove`: their slot digests, as `replaces`;
+  `removeUntouched` / `remove_untouched`), freeing their slots; a copy edited, renamed or saved over stays, and so do
+  the 11 sounds the firmware leaves out. The status says how many went and how many slots are free.
+  `--ju06-pack FILE` still places that pack. On an earlier firmware they place banks A and B as before.
+- **The clients** know the count by the firmware's version (`fm1sounds.js factoryOf(engine, version)`: INIT JU-06
+  alone before 0.46-ju06.4, the 118 from it), since a user sound's pool position follows the factory presets
+  (`1 + presets + rank`): the device manager's rows, SELECT, its simulator. The device manager has a JU-06 factory
+  pack (`web/packs/factory-ju-06.json`, `tools/make_packs.py`: Keep / Restore as for the other engines); the factory
+  A / B packs stay for the firmwares before.
+- **Limits**: a MIDI program change reaches pool positions 0 .. 127, so JU-06's user sounds after the 10th
+  (position 128 on) are reached on the unit and from the manager, not by a program change. The power-on sound is kept
+  as engine and position (`cr_settings.c crs_sound`): a JU-06 user sound chosen before the update names a factory
+  preset there now; choose it again (sessions reload by slot, unaffected). JU-06's factory presets cannot be marked as
+  favourites (the favourites' object has no room for a section of 118: `cr_favs.c CRF_PACK_MAX`); a mark on a user
+  slot the installer freed stays with its slot, as for a replaced factory preset.
+- **Tests**: `web/test_juno.mjs` (every preset's blob, name, macros and chorus against `junoToVa`, through
+  `sound_templates --ju06-presets`), `tests/cr_ju06_test.c` (the presets' macros and ranges, `va_track_loaded`, the
+  chorus loaded, INIT's none), `tests/cr_pool_test.c` (01 BRASS with chorus I, FLUTES chorus off, the first user sound at 118), `tests/cr_res2_test.c` (the
+  region refused: NO PRESET and the init patch, then back), `tests/ldr_test.c` (the loader's cuts with three regions),
+  `tests/regress.c` (four goldens: INIT, STRINGS, SYNTH BASS I, PLUCK BELL; a Juno's release reaches 12 s, and its
+  effect sounds ring past the suite's 12 s on purpose), `tools/emu/scripts/ju06_factory.txt` (BRASS with chorus I,
+  MOVING STRGS with chorus II), `web/test_sounds.mjs`, `web/test_manager.mjs`, `web/test_installer.mjs`,
+  `tests/install_test.py` (the version rule, the removal, the factory table).
 
 ## Tests
 

@@ -2554,16 +2554,27 @@ wc=$(python3 tools/emu/wavclicks.py "$OUT/va_chord.wav" --from 0.4 | tail -1)
 echo "$wc" | grep -q ': 0 jumps > 0.5 FS, 0 silent holes mid-sound, 0 clicks' && ok "va_chord: $wc" || bad "va_chord: $wc"
 [ -s "$OUT/va_chord_held.ppm" ] && ok "screenshot: $OUT/va_chord_held.ppm" || bad "no va_chord_held.ppm"
 
-echo "JU-06 (eng_va.c ENG_JU06, issue 81): the picker's last engine, its INIT JU-06, a held chord, a chord change"
+echo "JU-06 (eng_va.c ENG_JU06, issue 81): the picker's last engine, its INIT JU-06 (PRESETS -1 from 01), a held chord, a chord change"
 rm -f "$OUT"/ju06_chord*
 run ju06_chord --wav "$OUT/ju06_chord.wav"
-has 'part 0: JU-06 / INIT JU-06' "$OUT/ju06_chord.log" && ok "OPT + PRESETS -1: JU-06, its pool's INIT JU-06" || bad "ju06_chord: not JU-06's INIT JU-06"
+has 'part 0: JU-06 / INIT JU-06' "$OUT/ju06_chord.log" && ok "OPT + PRESETS -1, PRESETS -1: JU-06, its pool's INIT JU-06" || bad "ju06_chord: not JU-06's INIT JU-06"
 [ "$(grep -c '^expect .*: ok' "$OUT/ju06_chord.log")" = 3 ] && ok "ju06_chord: sound held, the tails, then silence" ||
     bad "ju06_chord: $(grep -c '^expect .*: ok' "$OUT/ju06_chord.log") of 3 expectations"
 # (from 1.3 s: the chord's attack from silence at 1.14 s is INIT JU-06's, a Juno's ENV A 0, one 4.2 ms tick, ATK 20 on a
 # saw with the filter open: the click docs/VA.md "Clicks" counts as an attack from silence; the chord change is checked)
 wc=$(python3 tools/emu/wavclicks.py "$OUT/ju06_chord.wav" --from 1.3 | tail -1)
 echo "$wc" | grep -q ': 0 jumps > 0.5 FS, 0 silent holes mid-sound, 0 clicks' && ok "ju06_chord: $wc" || bad "ju06_chord: $wc"
+# JU-06's factory presets (0.46-ju06.4, firmware/src/ju06_presets.h in the third resource region): the engine lands on
+# its pool's 01, BRASS (A11), chorus I as the part's CHORUS send (50); 05 MOVING STRGS (A15), chorus II (80); each sounds
+rm -f "$OUT"/ju06_factory*
+run ju06_factory
+has 'part 0: JU-06 / BRASS,' "$OUT/ju06_factory.log" && has 'part 0: JU-06 / MOVING STRGS,' "$OUT/ju06_factory.log" &&
+    has 'load: part 0 JU-06 (its chorus) sends: .* chorus 50$' "$OUT/ju06_factory.log" &&
+    has 'load: part 0 JU-06 (its chorus) sends: .* chorus 80$' "$OUT/ju06_factory.log" &&
+    ok "ju06_factory: OPT + PRESETS on JU-06 -> 01 BRASS (chorus I), PRESETS +4 -> 05 MOVING STRGS (chorus II)" ||
+    bad "ju06_factory: not JU-06's factory presets BRASS and MOVING STRGS with their chorus"
+[ "$(grep -c '^expect .*: ok' "$OUT/ju06_factory.log")" = 4 ] && ok "ju06_factory: both sound, the tail, then silence" ||
+    bad "ju06_factory: $(grep -c '^expect .*: ok' "$OUT/ju06_factory.log") of 4 expectations"
 # JU-06's panel (docs/VA.md "JU-06", design/layouts/designs/ju06-panel.json): EDIT on JU-06 opens the Juno-106's screens
 # DCO, VCF, ENV, LFO, MOD (shots build/emu/test/ju06_panel_*.png); VCF's FREQ and ENV's ATTACK turned (ENV 2, which
 # sets ENV 1 too: tests/cr_ju06_test.c); a chord through the edit, its tail, silence

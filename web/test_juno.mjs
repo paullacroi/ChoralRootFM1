@@ -4,7 +4,9 @@
 // patches: the frames (a Juno-106's, FM-106's named and extended ones, manual mode, parameter messages, errors), the
 // switch bytes, each control's place in the VA patch, the notes, the sound and its record, the manager's library items;
 // FM-106's JSON patch lists; the JU-06 packs (web/packs/ju-06-*.json) up to date with the converter; every blob checked by the firmware's own
-// va_blob_ok (build/host/sound_templates --va-check, built by tests/run_cr_tests.sh; skipped when missing).
+// va_blob_ok (build/host/sound_templates --va-check, built by tests/run_cr_tests.sh; skipped when missing); JU-06's
+// factory presets (firmware/src/ju06_presets.h) as tools/juno/make_ju06_presets.mjs writes them, and as the firmware
+// loads them (--ju06-presets).
 //   node web/test_juno.mjs
 import { existsSync, readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -12,6 +14,7 @@ import { fileURLToPath } from "node:url";
 import { isJunoSyx, parseJunoSyx, parseJunoJson, junoDecode, junoToVa, junoVaPack, junoCutoffHz, junoName, soundFromJuno, JUNO_SLIDERS, JUNO_INIT } from "./fm1juno.js";
 import { readSoundFile, recordValid, placeSound, parseSoundObjects, POOL_IDS, parseSyx, PATCH_SIZE } from "./fm1sounds.js";
 import { libraryItemsFromFile, importNotes, readPack } from "./fm1manager.js";
+import { ju06Presets, ju06Header, LEFT_OUT } from "../tools/juno/make_ju06_presets.mjs";
 
 let fails = 0;
 const ok = (c, what) => { console.log(`${what.padEnd(78)} ${c ? "ok" : "FAIL"}`); if (!c) fails++; };
@@ -301,6 +304,19 @@ ok(fa.every((s, k) => s.name.startsWith(`A${1 + (k >> 3)}${1 + (k & 7)} `) && s.
    "JU-06 packs: factory A11..A88 and B11..B88 in order, their places in their names; 256 names all different (a pack updates by name); index order A, B, Future Classic, Lixor");
 const files = fa;
 
+/* ------------------------------------------------------------- JU-06's presets --- */
+const jp = ju06Presets(), jh = ju06Header(jp);
+ok(readFileSync(new URL("../firmware/src/ju06_presets.h", import.meta.url), "utf8") === jh.text,
+   "JU-06 presets: firmware/src/ju06_presets.h is tools/juno/make_ju06_presets.mjs's");
+ok(jp.length === 118 && LEFT_OUT.length === 11 && jp[0].name === "INIT JU-06" && jp[1].name === "BRASS" && jp[117].name === "OWGAN" &&
+   jp.slice(1).every((p, k, a) => !k || p.place > a[k - 1].place) && jp.every((p) => /^[ -~]{1,12}$/.test(p.name) && !/["\\]/.test(p.name)) &&
+   new Set(jp.map((p) => p.name)).size === 118,
+   "JU-06 presets: INIT JU-06, then 117 of A11..B88 in order (BRASS .. OWGAN), 118 names of 1..12, all different");
+ok(["B14 ORGAN I 2", "B31 BRASS 2", "B55 BRASS ENS 2", "B84 HIGH STRGS 2", "B85 ROCKET MEN 2", "A62 CLAV.", "B51 CLAV", "B54 AUTO REL SWP"]
+     .every((x) => jp.some((p) => `${p.place} ${p.name}` === x)) && !jp.some((p) => LEFT_OUT.includes(p.place)),
+   "JU-06 presets: Roland's names (a second alike: \" 2\"; over 12: by hand), no drum, percussion nor effect");
+ok(jh.sizes.total <= 8128 - 512, `JU-06 presets: ${jh.sizes.total} bytes, the third region's 8128 with 512 to spare`);
+
 /* ------------------------------------------------------------------ the firmware --- */
 const bin = fileURLToPath(new URL("../build/host/sound_templates", import.meta.url));   // (a path with spaces: not .pathname)
 if (existsSync(bin)) {
@@ -313,7 +329,11 @@ if (existsSync(bin)) {
      `firmware: va_blob_ok takes ${made.length} made-up patches, its macros = ours`);
   const init = execFileSync(bin, ["--ju06-init"]).toString().trim().split(" "), ij = junoToVa(JUNO_INIT, { panel: true });
   ok(init[0] === Buffer.from(ij.blob).toString("hex") && init.slice(1, 4).join(" ") === "INIT JU-06 " + ij.macros[0] &&
-     init.slice(3).map(Number).join() === ij.macros.join(), "firmware: INIT JU-06 (eng_va.c JUP_INIT) is the panel's conversion of JUNO_INIT, its macros too");
+     init.slice(3).map(Number).join() === ij.macros.join(), "firmware: INIT JU-06 (ju06_presets.h JUP_INIT) is the panel's conversion of JUNO_INIT, its macros too");
+  const fw = execFileSync(bin, ["--ju06-presets"]).toString().trim().split("\n").map((l) => l.split("\t"));
+  ok(fw.length === jp.length && fw.every(([hex, name, mac, chor], k) => hex === Buffer.from(jp[k].blob).toString("hex") &&
+     name === jp[k].name && mac === jp[k].macros.join(" ") && Number(chor) === (k ? jp[k].chorus + 1 : 0)),
+     `firmware: JU-06's ${fw.length} presets load as their conversions (patch, name, macros, chorus)`);
   const pres = check(files.map((f) => Uint8Array.from(Buffer.from(f.patch.data, "base64"))));
   ok(pres.every((x, i) => { const r = Uint8Array.from(Buffer.from(files[i].record, "base64")); return x === "ok " + Array.from(r.subarray(16 + r[3] - 8, 16 + r[3]), (v) => v - 64).join(" "); }),
      "firmware: factory bank A's 64 patches taken, their macros = their records'");

@@ -250,7 +250,8 @@ static void cu_sends_load(track_t *t, const int16_t *v);   /* (an FM TONE sound 
 static int32_t cu_preset_drive(const preset_t *pr) { return pr->fx[0] ? (int32_t)pr->fx[0] - 1 : 0; }   /* core.h FX() */
 
 /* engine e's preset pi into part t, as ui.c set_engine_of + apply_preset_to: the sound only (not its sends: they are
- * the part's, cu_kept; an FM TONE preset's Drive is loaded: cu_drive_load); the part's
+ * the part's, cu_kept; an FM TONE preset's Drive is loaded: cu_drive_load; a JU-06 preset's chorus, the Juno's, sets
+ * the part's CHORUS send as a JU-06 user sound's: cu_sends_load); the part's
  * notes are released (panic_req: cr_out.c events_block, the audio side). bass: P_VOICE MONO, else POLY (a chord on a
  * mono preset) */
 static void cu_load(track_t *t, uint32_t e, uint32_t pi, int bass)
@@ -282,6 +283,12 @@ static void cu_load(track_t *t, uint32_t e, uint32_t pi, int bass)
     fm6_track_loaded(t);
     panic_req |= (uint8_t)(1u << (uint32_t)(t - trk));
     fm1_irq_on();
+#if defined(FELUCCA_JU06) && FELUCCA_JU06
+    if (e % NENGINES == ENGI_JU06 && pr->fx[1]) {   /* (INIT JU-06: none) */
+        t->p[P_CHOR] = (int16_t)(pr->fx[1] - 1u);
+        cu_sends_load(t, t->p);
+    }
+#endif
     if (t - trk < 2) {
         str_cpy(psnd[t - trk].name, pr->name, sizeof psnd[0].name);
         cu_snd_set((uint32_t)(t - trk), pool_f0(e % NENGINES) > pi ? PK_INIT : PK_FACTORY, pi, PF_NONE);

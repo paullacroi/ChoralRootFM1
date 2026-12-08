@@ -29,6 +29,11 @@ MEMORY
      * it as the package's res2.bin with its header at 0xDC000. The SMK-37's (3y309): flash 0xB0040..0xB2FFF, XIP
      * 0x020AC040, LENGTH 0x2FC0: tools/build.py moves and shortens this line in its copy for BOARD=smk37 */
     RES2   (r)   : ORIGIN = 0x020D8040, LENGTH = 0x3FC0
+    /* the FM-1's third resource region's data (cr_res.h CR_RES3, 2026-12-08: JU-06's factory presets): flash
+     * 0xE5040..0xE6FFF, XIP through the plain window; not in app.bin: tools/build.py takes .res3 alone,
+     * tools/fm1pkg_make.py --res3 packs it as the package's res3.bin with its header at 0xE5000. None on the SMK-37
+     * (0xE5000.. is its store; JU-06 is off there): its sections stay empty */
+    RES3   (r)   : ORIGIN = 0x020E1040, LENGTH = 0x1FC0
 }
 SECTIONS
 {
@@ -55,5 +60,6 @@ SECTIONS
     _guard1 = 0x01C7A000; _sstack_lo = 0x01C7A100; _sstack_top = 0x01C7C000;
     .res : { _res_start = .; KEEP(*(.res.*)) . = ALIGN(4); _res_end = .; } > RES
     .res2 : { _res2_start = .; KEEP(*(.res2.*)) . = ALIGN(4); _res2_end = .; } > RES2
+    .res3 : { _res3_start = .; KEEP(*(.res3.*)) . = ALIGN(4); _res3_end = .; } > RES3
     /DISCARD/ : { *(.comment) *(.note*) }
 }

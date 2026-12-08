@@ -410,7 +410,8 @@ The file is `choralroot-loops-<order>-YYYYMMDD.mid`.
   flat"), the status line counting them; docs/SOUNDS.md "Juno-106 .syx import".
 - **The JU-06 tab** (last, as on the unit's picker) where the firmware has JU-06: the manager asks at the connection
   (`fm1sounds.js hasJu06`: SELECT engine 17 at a position no pool has, rc 2 yes, rc 1 no; `ui.ju06`). Its pool: 00 INIT
-  (INIT JU-06), then the JU-06 sounds. On a firmware without JU-06 there is no tab, JU-06 sounds are listed on the VA's
+  (INIT JU-06), from 0.46-ju06.4 the Juno-106's 117 factory presets (01 BRASS .. 117 OWGAN: docs/VA.md "JU-06's
+  factory presets"; `fm1sounds.js factoryOf` by the firmware's version), then the JU-06 sounds. On a firmware without JU-06 there is no tab, JU-06 sounds are listed on the VA's
   tab ("this engine only") and Place writes them as VA sounds with a note (`importSound`'s `ju06`, `mgOpts`); the
   simulator: `?sim=pool` has JU-06, `?sim=pool&ju06=0` not. A DX7 or Casio `.syx` goes where it went
   (`isJunoSyx` looks at the first message: Roland, `30` / `31` / `32`).
@@ -418,7 +419,11 @@ The file is `choralroot-loops-<order>-YYYYMMDD.mid`.
   on the JU-06 tab puts one in JU-06's pool.
   - `ju-06-factory-a.json`, `ju-06-factory-b.json` ("JU-06: Juno-106 factory bank A / B"): the Juno-106's own factory
     patches A11..A88 and B11..B88, as FM-106's `Librarian.html` embeds them (its `FACTORY_PRESETS`), named with their
-    place ("A11 Brass", "A36 Strn III"). The installers place these two after an install (docs/VA.md "JU-06").
+    place ("A11 Brass", "A36 Strn III"). The installers place these two after an install on a firmware before
+    0.46-ju06.4; from it they remove their untouched copies instead, the sounds being JU-06's factory presets
+    (docs/VA.md "JU-06's factory presets").
+  - `factory-ju-06.json` ("JU-06 factory sounds", with the other factory packs, `tools/make_packs.py`): JU-06's 117
+    factory presets as the firmware has them, for Keep / Restore as on the other engines.
   - `ju-06-future-classic.json` ("JU-06: Future Classic bank", `ju-06.json` until 2026-12-08): FM-106's
     `presets/Future_Classic_Bank.syx`.
   - `ju-06-lixor.json` ("JU-06: Lixor bank"): FM-106's `presets/Lixor_Bank.json` (the same patches as its `.syx`,
@@ -429,7 +434,8 @@ The file is `choralroot-loops-<order>-YYYYMMDD.mid`.
   keeps the packs it does not make). Their sounds carry their Juno patch and notes, so the rows say what each
   approximates; `web/test_juno.mjs` checks every pack is what today's converter makes and that the 256 names are all
   different (a pack placed again updates its sounds by name). `web/packs/ju-06-install.json` is not a pack: what the
-  installers place (made by `tools/juno/make_ju06_install.mjs`). Licences: Future Classic and
+  installers place, the Future Classic sounds they may replace and the factory copies they remove from 0.46-ju06.4
+  (made by `tools/juno/make_ju06_install.mjs`). Licences: Future Classic and
   Lixor are FM-106's as it ships them (GPL-3.0), the factory patches Roland's; where each bank comes from is to be
   confirmed before the official site offers them (LICENSING.md).
 - Model: `fm1juno.js` (`isJunoSyx`, `parseJunoSyx`, `junoDecode`, `junoToVa`, `soundFromJuno`, `junoName`),

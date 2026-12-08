@@ -26,7 +26,11 @@
  * The second region (FM-1, HISTORY 3y296; the SMK-37's at 0xB0000, 3y309): a NEW with the entry res2.bin writes 0xDC000..0xDFFFF from it, before the
  * marker; every base starts with stale bytes there too (0.21's user banks), among them a valid-looking update record
  * at the end of a sector, which the record sweep must leave; B needs it whole as well. A NEW without the entry leaves
- * it as it was. */
+ * it as it was.
+ * The third region (the FM-1 alone, 2026-12-08: JU-06's factory presets, cr_res.h CR_RES3): a NEW with the entry
+ * res3.bin writes 0xE5000..0xE6FFF from it, after the second region and before the marker; every base starts with stale
+ * bytes there and a valid-looking record at the end of both its sectors, which the sweep must leave; B needs it whole.
+ * A NEW without it (a downgrade) leaves it as it was. */
 #include <setjmp.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -50,6 +54,8 @@
 #define T_OTA 0xE0000u
 #define T_RES2_LO 0xDC000u               /* the second region (ldr_core.c LDR_RES2_LO .. HI, 3y296) */
 #define T_RES2_HI 0xE0000u
+#define T_RES3_LO 0xE5000u               /* the third (ldr_core.c LDR_RES3_LO .. HI, 2026-12-08) */
+#define T_RES3_HI 0xE7000u
 #endif
 
 static uint8_t nor[0x100000], *logical;
@@ -149,6 +155,9 @@ static int ldr_prog(uint32_t off, const void *p, uint32_t n)
 #ifdef T_RES2_LO
     in |= off >= T_RES2_LO && off + n <= T_RES2_HI;
 #endif
+#ifdef T_RES3_LO
+    in |= off >= T_RES3_LO && off + n <= T_RES3_HI;
+#endif
     if (!in || ((off & 0xFFu) + n) > 256u) bad_range++;
     for (i = 0; i < n; i++) nor[off + i] &= s[i];
     op_done(off);
@@ -204,7 +213,7 @@ static uint32_t flash_len(const uint8_t *lg)        /* flash.bin's length in the
     return 0;
 }
 static uint32_t t_end;                              /* what NEW writes: T_RES_HI with the region, else T_APP_HI */
-static uint32_t t_res2(const uint8_t *lg)           /* the res2.bin entry's offset in a logical image, 0 = none */
+static uint32_t t_entry(const uint8_t *lg, uint32_t t)   /* the entry of type t's offset in a logical image, 0 = none */
 {
     uint8_t h[0x400];
     uint32_t i, n;
@@ -214,14 +223,33 @@ static uint32_t t_res2(const uint8_t *lg)           /* the res2.bin entry's offs
     for (i = 0; i < n; i++) {
         uint8_t *e = h + 0x40 + i * 0x50u;
         ota_jl_enc(e, 0x50);
-        if (ota_rd16(e) == 200u) return ota_rd32(e + 8);
+        if (ota_rd16(e) == t) return ota_rd32(e + 8);
     }
     return 0;
 }
+#define t_res2(lg) t_entry(lg, 200u)                /* res2.bin */
+#define t_res3(lg) t_entry(lg, 201u)                /* res3.bin */
 #ifdef T_RES2_LO
 static uint8_t res2_before[T_RES2_HI - T_RES2_LO];  /* the second region before an install of a NEW without it */
 #endif
-static uint32_t new_r2;                             /* NEW's res2.bin in logical, 0 = none */
+#ifdef T_RES3_LO
+static uint8_t res3_before[T_RES3_HI - T_RES3_LO];  /* the third region before an install of a NEW without it */
+#endif
+static uint32_t new_r2, new_r3;                     /* NEW's res2.bin, res3.bin in logical, 0 = none */
+static void res_record(uint32_t at)                 /* a valid-looking update record at the end of sector at - 0x1000 */
+{
+    uint8_t r[80] = {0};
+    r[2] = 0x0D; r[3] = 0x5A; r[4] = 0x01; r[5] = 0x5A; r[6] = 0x41; r[7] = 0x54;
+    ota_wr16(r, ota_crc16(r + 2, 78, 0));
+    memcpy(nor + at - 0x100u, r, sizeof r);
+}
+static void res3_record(void)                       /* (both of the third region's sectors: the sweep must leave them) */
+{
+#ifdef T_RES3_LO
+    res_record(T_RES3_LO + 0x1000u);
+    res_record(T_RES3_HI);
+#endif
+}
 static void res2_record(void)
 {
 #ifdef T_RES2_LO
@@ -243,14 +271,29 @@ static void stale_res(void)                         /* the region's sectors as a
     if (!new_r2)
         memcpy(res2_before, nor + T_RES2_LO, sizeof res2_before);
 #endif
+#ifdef T_RES3_LO
+    for (i = T_RES3_LO; i < T_RES3_HI; i++) nor[i] = (uint8_t)(0x3Cu ^ (i >> 4));
+    res3_record();
+    if (!new_r3)
+        memcpy(res3_before, nor + T_RES3_LO, sizeof res3_before);
+#endif
 }
-static int res2_done(void)                          /* the second region as the install must leave it */
+static int res3_done(void)                          /* the third region as the install must leave it */
 {
-#ifdef T_RES2_LO
-    return new_r2 ? !memcmp(nor + T_RES2_LO, logical + new_r2, T_RES2_HI - T_RES2_LO)
-                  : !memcmp(nor + T_RES2_LO, res2_before, T_RES2_HI - T_RES2_LO);
+#ifdef T_RES3_LO
+    return new_r3 ? !memcmp(nor + T_RES3_LO, logical + new_r3, T_RES3_HI - T_RES3_LO)
+                  : !memcmp(nor + T_RES3_LO, res3_before, T_RES3_HI - T_RES3_LO);
 #else
     return 1;
+#endif
+}
+static int res2_done(void)                          /* the second region (and the third) as the install must leave them */
+{
+#ifdef T_RES2_LO
+    return res3_done() && (new_r2 ? !memcmp(nor + T_RES2_LO, logical + new_r2, T_RES2_HI - T_RES2_LO)
+                                  : !memcmp(nor + T_RES2_LO, res2_before, T_RES2_HI - T_RES2_LO));
+#else
+    return res3_done();
 #endif
 }
 
@@ -380,8 +423,10 @@ int main(int argc, char **argv)
     nfo = flash_off(logical);
     t_end = flash_len(logical) >= T_RES_HI ? T_RES_HI : T_APP_HI;
     new_r2 = t_res2(logical);
-    printf("  NEW's flash.bin: %#x B (%s)%s\n", (unsigned)flash_len(logical),
-           t_end > T_APP_HI ? "with the resource region" : "no resource region", new_r2 ? ", res2.bin" : "");
+    new_r3 = t_res3(logical);
+    printf("  NEW's flash.bin: %#x B (%s)%s%s\n", (unsigned)flash_len(logical),
+           t_end > T_APP_HI ? "with the resource region" : "no resource region", new_r2 ? ", res2.bin" : "",
+           new_r3 ? ", res3.bin" : "");
     /* device: OLD installed (its region too when it has one, else stale bytes there), a valid update record at 0xE4F00 */
     memset(nor, 0xFF, sizeof nor);
     memcpy(nor, old + ofo, T_APP_HI);
@@ -394,6 +439,13 @@ int main(int argc, char **argv)
         res2_record();
         if (!new_r2)
             memcpy(res2_before, nor + T_RES2_LO, sizeof res2_before);
+    }
+#endif
+#ifdef T_RES3_LO
+    if (t_res3(old)) {                              /* (OLD's third region, as its install left it) */
+        memcpy(nor + T_RES3_LO, old + t_res3(old), T_RES3_HI - T_RES3_LO);
+        if (!new_r3)
+            memcpy(res3_before, nor + T_RES3_LO, sizeof res3_before);
     }
 #endif
     memcpy(head, nor, sizeof head);
@@ -420,6 +472,10 @@ int main(int argc, char **argv)
 #ifdef T_RES2_LO
     bad += check(new_r2 ? "second region == the package's res2.bin (T_RES2_LO..T_RES2_HI)"
                         : "no res2.bin: T_RES2_LO..T_RES2_HI as before, its record-like bytes kept", res2_done());
+#endif
+#ifdef T_RES3_LO
+    bad += check(new_r3 ? "third region == the package's res3.bin (T_RES3_LO..T_RES3_HI)"
+                        : "no res3.bin: T_RES3_LO..T_RES3_HI as before, its record-like bytes kept", res3_done());
 #endif
     bad += check("flash head [0, 0x4000) untouched", !memcmp(nor, head, sizeof head));
     bad += check("finish asked (0xF0000000)", f0_asked >= 1);

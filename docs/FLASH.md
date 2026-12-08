@@ -116,7 +116,8 @@ docs/BOOT-SAFETY.md. "Linked" sizes are from `nm -S` on build/choralroot.elf.
 | 0xC8000..0xDBFFF | the ten loop slots | live |
 | 0xDC000..0xDFFFF | **the second resource region since 3y296** (cr_res.h CR_RES2): its header, then the kerning of M and CRB, the factory presets' lists of PROPHET, CZ-1, VA and FM6, FM6's factory voices (12 540 of 16 320 B; room kept for drum kits). Before: 0.21's user banks (before them Felucca's user presets), free since 3y231 | the update loader writes it (the package's res2.bin); the app reads it |
 | 0xE0000..0xE4FFF | the update loader's staging | during an update only |
-| 0xE5000..0xE7FFF | 12 KB (fm1-base and FIZZ keep their BLE store here; Melodee reads 0xE7000 as a possible VM) | **never used** |
+| 0xE5000..0xE6FFF | **the third resource region since 0.46-ju06.4** (cr_res.h CR_RES3, FM-1 only): its header, then JU-06's factory presets (the Juno-106's, firmware/src/ju06_presets.h: 7 000 of 8 128 B). Before: never used (fm1-base and FIZZ keep their BLE store here) | the update loader writes it (the package's res3.bin); the app reads it |
+| 0xE7000..0xE7FFF | 4 KB (Melodee reads 0xE7000 as a possible VM) | **never used** |
 | 0xE8000 | the stock VM: the radio's factory calibration (records 106, 107, 108, 187) | kept, never written (Bluetooth would read it: docs/BLE-LINK.md) |
 | 0xE9000 | BTIF, the stock firmware's Bluetooth pairing | kept, never written |
 | 0xEA000..0xFBFFF | the stock firmware's resources (72 KB) | kept, never written |
@@ -131,7 +132,11 @@ Since 3y296 0xDC000..0xDFFFF is the FM-1's second resource region (docs/BOOT-SAF
 read-only tables only the main loop reads moved out of the app slot, XIP 566 012 -> 553 916 B (12 096 B freed), RES2
 12 540 of 16 320 B; free now are 0xB2000..0xB3FFF (8 KB, in the plain window, between the CZ-1 banks and the
 session) and 0xE5000..0xE7FFF (12 KB, after the staging). Since the progressions (GitHub issue 64,
-docs/PROGRESSIONS.md) 0xB2000..0xB3FFF holds their object (OBJ_PROG): free now is 0xE5000..0xE7FFF alone.
+docs/PROGRESSIONS.md) 0xB2000..0xB3FFF holds their object (OBJ_PROG): free now is 0xE5000..0xE7FFF alone. Since
+0.46-ju06.4 0xE5000..0xE6FFF is the FM-1's third resource region (docs/BOOT-SAFETY.md "The third resource region"):
+JU-06's 118 factory presets, which fit neither the app slot nor the first two regions; 0xE7000..0xE7FFF (4 KB) stays
+free, out of Melodee's way. fm1-base and FIZZ, installed after ChoralRoot, find the region's bytes where they keep
+their Bluetooth store and start it again (not tried); ChoralRoot's next install writes the region again.
 
 **What else only the main loop reads, and is big** (3y296's audit, `nm` sizes of the 0.39-based FM-1 build), for a
 third move or the second region's room (3 780 B free there, 2 056 of them meant for four drum kits):

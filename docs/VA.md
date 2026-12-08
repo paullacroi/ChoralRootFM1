@@ -413,7 +413,12 @@ whose flash has no room left; it needs P5's 16 before it).
   served `eng_deep_t`). **With the mod wheel** (the device build 0.46-ju06.3, 2026-12-02, GitHub Actions run
   46931426890 on the fork): XIP 573 260 B (+48 over 0.46-ju06.2: LFO 3 in `va_ju06_with`, INIT JU-06's longer edit
   list; 180 B left; one core 569 516), RES2, RAM and POOL unchanged. The first build, with the sources and screens alone
-  in the region, overflowed XIP by 60 B. The
+  in the region, overflowed XIP by 60 B. **With the factory presets** (the device build 0.46-ju06.4, 2026-12-08,
+  GitHub Actions run 48136560475 on the fork): XIP 573 276 B (+16 over 0.46-ju06.3: the decoder, the third region's
+  check, the chorus on load, less `JUP_INIT`, now in the region; 164 B left, so FM TONE's, GRAIN's and WHEEL's lists
+  stay in XIP; one core 569 180), RES 48 880 B unchanged, RES2 15 968 B (-24: INIT JU-06's entry, now in the third
+  region), RES3 7 004 B of 8 128 (86.2 %), RAM 95 328 B, the update loader `ota.bin` 7 939 B (+232: the third
+  region). The
   64 sounds as factory presets would take about 4.5 KB (each about 17 values from the bank's common ones, its entry
   and name; measured: a build with them overflowed RES2 by 6 392 B): no region had it, so they stayed the pack's,
   until the third region ("JU-06's factory presets", below). **Until 0.46-ju06.4 the installers placed the factory
@@ -501,6 +506,10 @@ A83 Drum Booms, A84 Dust Storm, A86 Hand Claps, B32 Helicopter, B63 Thunder): 11
   effect sounds ring past the suite's 12 s on purpose), `tools/emu/scripts/ju06_factory.txt` (BRASS with chorus I,
   MOVING STRGS with chorus II), `web/test_sounds.mjs`, `web/test_manager.mjs`, `web/test_installer.mjs`,
   `tests/install_test.py` (the version rule, the removal, the factory table).
+- **On the unit** (the user's FM-1, 2026-12-08: 0.46-ju06.4 installed over 0.46-ju06.3 with the local installer):
+  no PRESETS MISSING, JU-06 lists INIT JU-06 then BRASS .. OWGAN with their chorus, the installer removed the
+  untouched copies from the user slots; back to 0.46-ju06.3, JU-06 has no factory presets but INIT; installed again,
+  they are back.
 
 ## Tests
 

@@ -650,12 +650,15 @@ SMK-37 has none (its 0xE5000.. is its sound store, and it has no JU-06). The mod
   Bluetooth store at 0xE5000: installed after ChoralRoot they find the region's bytes there (not tried).
 - **The Transporter and M-Flasher** do not write it, as for the second: after either, PRESETS MISSING until ChoralRoot's
   own installer runs once more.
-- **Not tried on a unit** (2026-12-08): the install over 0.46-ju06.3, a cut install resumed, the downgrade and back.
-  `ota.bin`'s size with the third region (the loader slot is 0x4000) is measured by the device build.
+- **On a unit** (the user's FM-1, 2026-12-08): the install over 0.46-ju06.3, the downgrade to 0.46-ju06.3 and the
+  install again, as above. Not tried on a unit: a cut install resumed (the cut model's, above). The update loader
+  with the third region: `ota.bin` 7 939 B of the 0x4000 slot (+232 over 0.46-ju06.3's 7 707; the device build,
+  GitHub Actions run 48136560475 on the fork).
 
 ### Size and time
 
-Stub: 2268 B of 3808 (`build.py` stops above 3552). The loader: ota.bin 7157 B (unchanged since version 1).
+Stub: 2268 B of 3808 (`build.py` stops above 3552). The loader: ota.bin 7 939 B since 0.46-ju06.4 (7 707 in 0.46-ju06.3, 7 157 in version 1;
+the slot is 0x4000).
 
 Boot delay. Version 1 measured **17.2 ms** on the unit (`stub_us` 17240, warm and cold): 3.3 ms of key sampling
 and about 14 ms for the tables and the CRC-32 of the 439 KiB body (109 906 words x 21 instructions = 2.3 M

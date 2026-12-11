@@ -7,6 +7,8 @@
 # Left to tests-macos.yml, which runs alongside but is not required:
 #   - the emulator (CoreMIDI): emu_build, test_cr, test_persist;
 #   - regress.c's CPU budget, which reads the macOS kernel's instruction count; on Linux regress says it skips it.
+# On Linux, cc is clang with two things macOS's headers give the tests: glibc's POSIX names (-D_DEFAULT_SOURCE) and
+# <os/lock.h> (.github/ci/linux/os/lock.h, a real spin lock).
 # Not here at all:
 #   - build, test_retired, test_res and run_tests need the JieLi toolchain (release.yml makes the device build,
 #     through fm1-build);
@@ -49,9 +51,10 @@ jobs:
           # the suites call cc: clang, as on a Mac (gcc warns differently under -Werror), with glibc's POSIX and
           # math names visible under -std=c99 as macOS's headers have them (M_PI, clock_gettime, struct timespec..;
           # no test defines a feature macro of its own; _DEFAULT_SOURCE, not _GNU_SOURCE, whose C23 macros
-          # (memchr through _Generic) -std=c99 -pedantic refuses)
+          # (memchr through _Generic) -std=c99 -pedantic refuses), and macOS's <os/lock.h> from .github/ci/linux
           mkdir -p "$RUNNER_TEMP/bin"
-          printf '#!/bin/sh\nexec clang -D_DEFAULT_SOURCE "$@"\n' > "$RUNNER_TEMP/bin/cc"
+          printf '#!/bin/sh\nexec clang -D_DEFAULT_SOURCE -isystem %s/.github/ci/linux "$@"\n' "$GITHUB_WORKSPACE" \
+            > "$RUNNER_TEMP/bin/cc"
           chmod +x "$RUNNER_TEMP/bin/cc"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
           # Pillow's text layout (libraqm, the fonts' features) loads FriBiDi

@@ -1,0 +1,67 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# The host tests, on every pull request to main, every push to main, and by hand. The check "host" is the one main's
+# branch rule requires before a pull request merges (auto-merge waits for it).
+# They run on macOS, as the suites are written: clang, Homebrew's SDL2, CoreMIDI for the emulator, and the kernel's
+# instruction count for regress.c's CPU budget. Every suite of tests/run_all.sh runs except these:
+#   - build, test_retired, test_res and run_tests: they need the JieLi toolchain (the device build).
+#     release.yml makes that build, through fm1-build.
+#   - wasm_build, layout_build, layout_test and wasm_smk: they need Emscripten.
+# run_tests' regression suite (golden renders, health, voices, CPU budget) runs as its own step.
+# The logs of a failed suite (build/scratch/logs) are the run's artifact "logs".
+name: tests
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  host:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - name: Python packages and SDL2
+        run: |
+          python3 -m pip install --disable-pip-version-check Pillow fonttools numpy
+          brew install sdl2
+      - name: Generated headers (tools/build.py generate)
+        run: python3 -c "import sys; sys.path.insert(0, 'tools'); import build; build.generate()"
+      - name: Suites (tests/run_all.sh)
+        run: >-
+          sh tests/run_all.sh --only
+          cr_tests,cr_draw,emu_build,test_cr,test_persist,install,releases,layout_gen,web_backup,web_manager,web_prog,web_sounds,web_dnsnd,web_dn2,web_juno,web_installer,web_web
+      - name: Regression (tests/regress.c, as run_tests runs it)
+        run: |
+          cc -O2 -w -Ibuild/gen -Ifirmware/src -o build/host/regress tests/regress.c -lm
+          ./build/host/regress tests/golden.txt tests/cpu_baseline.txt
+      - name: JU-06's factory presets match their sources
+        run: node tools/juno/make_ju06_presets.mjs --check
+      - name: Logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: logs
+          path: |
+            build/scratch/logs
+            build/host/*.log
+          if-no-files-found: ignore

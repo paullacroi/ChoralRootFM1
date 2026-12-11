@@ -634,6 +634,49 @@ def mmio_check():
     return errors
 
 
+def measure_ju106(syms):
+    """A MEASUREMENT (tools/measure/ju106/README.md; this branch only, never merged): FM-106's Juno-106 voice compiled
+    for the FM-1 as its own object (not linked into the app: the app is unchanged), its code and tables by symbol,
+    and the VA's own code in this build beside it. Never fails the build."""
+    src = SRC / "tools" / "measure" / "ju106" / "ju106_measure.c"
+    if BOARD != "fm1" or not src.exists():
+        return
+    try:
+        obj = OUT / "ju106_measure.o"
+        # FM-106's own flags for its float DSP (fm-106 tools/build.py CFLAGS: the FPU, no fused multiply-add)
+        tc("cc", *CFLAGS, "-mcpu=r3", "-mfprev1", "-ffp-contract=off", "-c", src, "-o", obj)
+        rows, und = [], set()
+        for ln in tc("common/bin/objdump", "-t", obj).splitlines():
+            p = ln.split()
+            if "*UND*" in p and len(p) >= 3:
+                und.add(p[-1])
+            elif len(p) >= 5 and re.fullmatch(r"[0-9a-f]+", p[0]) and re.fullmatch(r"[0-9a-f]+", p[-2]):
+                rows.append((p[-3], int(p[-2], 16), p[-1], "F" in p[1:-3], "O" in p[1:-3]))
+        code = sorted(((s, n) for sect, s, n, f, o in rows if f and s), reverse=True)
+        data = sorted(((s, n, sect) for sect, s, n, f, o in rows if o and s), reverse=True)
+        print(f"measure ju106: code {sum(s for s, n in code)} B: " + ", ".join(f"{n} {s}" for s, n in code))
+        print(f"measure ju106: data {sum(s for s, n, c in data if not c.startswith('.bss'))} B in tables, "
+              f"{sum(s for s, n, c in data if c.startswith('.bss') or c == '*COM*')} B of state: "
+              + ", ".join(f"{n} {s} ({c})" for s, n, c in data))
+        print("measure ju106: calls out of the object: " + (", ".join(sorted(set(und))) or "none"))
+        print("measure ju106: section sizes: " + " ".join(
+            f"{p[1]}={int(p[2], 16)}" for p in (ln.split() for ln in tc("common/bin/objdump", "-h", obj).splitlines())
+            if len(p) > 3 and p[0].isdigit() and int(p[2], 16)))
+        va = {}
+        for ln in syms.splitlines():
+            p = ln.split()
+            if len(p) >= 5 and "F" in p[1:-3] and re.fullmatch(r"[0-9a-f]+", p[-2]):
+                n, s, sect = p[-1], int(p[-2], 16), p[-3]
+                if n.startswith(("va_", "ju06")) or "ju06" in n:
+                    va[n] = (s, sect)
+        tot = sum(s for s, c in va.values())
+        rt = sum(s for s, c in va.values() if c != ".text")
+        print(f"measure va: the VA's functions in this build (va_*, *ju06*): {tot} B, {rt} B of it outside .text "
+              f"(RAMTEXT): " + ", ".join(f"{n} {s}" for n, (s, c) in sorted(va.items(), key=lambda kv: -kv[1][0])))
+    except BaseException as e:              # a measurement: whatever happens, the build goes on
+        print(f"measure ju106: failed ({e})")
+
+
 def main():
     global VERSION, BOARD, PRODUCT
     ap = argparse.ArgumentParser()
@@ -753,6 +796,7 @@ def main():
         for doc in ("LICENSE", "LICENSING.md"):
             shutil.copy(SRC / doc, rel / doc)
         print(f"release  {rel}/")
+    measure_ju106(syms)
     return 0
 
 

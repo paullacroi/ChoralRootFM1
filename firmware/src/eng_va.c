@@ -1569,7 +1569,9 @@ typedef struct {
     uint8_t live;                                /* a voice sounded since the last silence */
 } va_jx_t;
 static va_jx_t va_jx[VA_NPART] __attribute__((section(".pool")));
-static int16_t va_cl[VA_NPART][VA_CLEN] __attribute__((section(".pool")));
+/* the lines (1 KB) in RAM, not the pool: the pool keeps its 8 KiB spare (tools/build.py; 0.46-ju06.5's first build
+ * had 7 920 B, the lines there) */
+static int16_t va_cl[VA_NPART][VA_CLEN];
 
 static inline __attribute__((always_inline)) int32_t va_m(int32_t a, int32_t b, uint32_t sh)
 {

@@ -437,7 +437,11 @@ whose flash has no room left; it needs P5's 16 before it).
   check, the chorus on load, less `JUP_INIT`, now in the region; 164 B left, so FM TONE's, GRAIN's and WHEEL's lists
   stay in XIP; one core 569 180), RES 48 880 B unchanged, RES2 15 968 B (-24: INIT JU-06's entry, now in the third
   region), RES3 7 004 B of 8 128 (86.2 %), RAM 95 328 B, the update loader `ota.bin` 7 939 B (+232: the third
-  region). The
+  region). **With the Juno settings** (the device build 0.46-ju06.5, 2026-12-11, GitHub Actions run 48793515761 on
+  the fork; "Closer to the Juno-106" below): XIP 573 028 B (-248 under 0.46-ju06.4, 412 B left; one core 568 884),
+  RAMTEXT 23 588 of 24 576 (`va_post` and the JUNO loop), RAM 96 352 B (+1 024: the chorus's lines), POOL 335 248 B
+  (+80: their states; 8 816 B spare), RES2 16 024 B (+56: three panel cells, the HPF's and chorus's names), RES3
+  7 996 B of 8 128 (+992: QUAD's, GRAIN's and WHEEL's lists in, JU-06's presets 763 B smaller). The
   64 sounds as factory presets would take about 4.5 KB (each about 17 values from the bank's common ones, its entry
   and name; measured: a build with them overflowed RES2 by 6 392 B): no region had it, so they stayed the pack's,
   until the third region ("JU-06's factory presets", below). **Until 0.46-ju06.4 the installers placed the factory
@@ -590,6 +594,16 @@ GPL-3.0-only as ChoralRoot: LICENSING.md), rewritten in fixed point; no code of 
 - **Limits**: past 30 s a decay or release is capped (a note); the chorus's Butterworths, soft limit and Hermite
   read are simplified (above); SPREAD and USPREAD's side passes the HPF and the chorus unfiltered; the
   self-oscillation is the plain low-pass's only.
+- **Room** (the device build, GitHub Actions run 48793515761 on the fork): the new code is about 1 900 B of XIP
+  (`va_post` 1 KB and the JUNO loop, both in RAMTEXT and so in the image too; the columns, `desc`, the version 6),
+  and 0.46-ju06.4 had 164 B left. The first build failed the pool's 8 KiB rule (7 920 B spare with the chorus's
+  lines there: they are in RAM, 1 KB of its 2.9), the second overflowed XIP by 1 428 B. Found: QUAD's lists and
+  patches (1 344 B) and GRAIN's and WHEEL's (312 B) in the third region (their readers ask `CR_REGION_GONE`: refused,
+  NO PRESET), with room made there by JU-06's presets dropping the columns their `preset_t` carries (the macros and
+  ENV 1, -763 B: the 118 patches decode byte for byte as before); 88 more of the engines' main-loop functions built
+  for size on the FM-1 (`tools/size_fns.py SIZE_FUNCS_FM1`: the deep pages, blobs, preset patches and sound loads,
+  about 540 B; no audio function touched, the SMK-37 build as it was). XIP 573 028 B of 573 440: 412 B left. Not
+  taken: the JUNO loop folded into the plain one (-450 B on a Thumb build, but a test a sample in every VA voice).
 - **Cost**: host instructions a sample (`tests/regress.c`, 8 notes): INIT JU-06 1347 (1350 before), STRINGS (BOOST,
   chorus II) 1733 (1638), PLUCK BELL (BOOST, chorus II) 1782 (1684), SYNTH BASS I 1836 (1791), CLOCK CHIMES (BOOST,
   chorus I, RES 127) 1673: under the VA's heaviest (2648).

@@ -1405,14 +1405,17 @@ CR_HOT_VA static int va_render(track_t *t, voice_t *v, int32_t *out, int32_t *si
     spr = dspr ? clamp(p[VA_FSPREAD] + (dspr >> 14), 0, 127) : p[VA_FSPREAD];   /* SPREAD: the left SVF's cutoff
                                                                                   * down, the right's up, +-1 octave */
     /* FTYPE's position, 1/8192 of a type (LP BP HP NOTCH at 0 8192 16384 24576), round the cycle; the matrix's FTYPE
-     * at most one cycle either way */
-    fpos = ((uint32_t)p[VA_FTYPE] << 8) + (uint32_t)clamp(dfm >> 6, -32767, 32767);
-    fpos &= 32767u;
-    if (side && t->p[P_VOICE] == V_UNISON && p[VA_USPREAD]) {     /* USPREAD: voice i of 8 at (2i - 7) / 7 */
-        int32_t kk = 2 * (int32_t)(v - t->v) - (NPOLY - 1);
-        up = clamp(kk * p[VA_USPREAD] * 37, -32767, 32767) >> 4;   /* Q11 */
+     * at most one cycle either way. USPREAD: voice i of 8 at (2i - 7) / 7, Q11. Before the coefficients on the FM-1
+     * (JUNO's law below reads them), after them on the SMK-37 (its image as it was) */
+#define VA_FPOS_UP()                                                                                                \
+    fpos = ((uint32_t)p[VA_FTYPE] << 8) + (uint32_t)clamp(dfm >> 6, -32767, 32767);                                 \
+    fpos &= 32767u;                                                                                                 \
+    if (side && t->p[P_VOICE] == V_UNISON && p[VA_USPREAD]) {                                                       \
+        int32_t kk = 2 * (int32_t)(v - t->v) - (NPOLY - 1);                                                         \
+        up = clamp(kk * p[VA_USPREAD] * 37, -32767, 32767) >> 4;                                                    \
     }
 #if VA_JN
+    VA_FPOS_UP()
     /* JUNO (VA_JUNO) on the plain low-pass (no SPREAD, USPREAD or FTYPE between types): RES above 96 on the Juno's
      * law, the damping (VA_JK0 + VA_JKB) u^2 / 31^2 - VA_JKB with u = 127 - RES: 2432 at 96 as the VA's, 0 at
      * ~120.3 (the Juno-106 at ~119 of 127, its ladder's k at 4), -0.03 at 127: the filter sings at its cutoff (the
@@ -1435,6 +1438,10 @@ CR_HOT_VA static int va_render(track_t *t, voice_t *v, int32_t *out, int32_t *si
     } else {
         tsvf_coef_k(&c, cut, kd);
     }
+#if !VA_JN
+    VA_FPOS_UP()
+#endif
+#undef VA_FPOS_UP
     /* the amplitude: ENV 1 by velocity, the matrix's AMP, the voice's (fades, LFO -> AMP); UNISON as FM6 */
     {
         int32_t vel = v->mvel ? v->mvel : v->vel, va = p[VA_VEL];

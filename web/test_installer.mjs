@@ -352,8 +352,10 @@ if (existsSync(built920)) ok(productOf(readFileSync(built920)) === META.product,
   const served = Object.fromEntries(["ju-06-install.json", "ju-06-factory-a.json", "ju-06-factory-b.json"]
     .map((f) => [`packs/${f}`, JSON.parse(readFileSync(join(HERE, "packs", f), "utf8"))]));
   const fa = served["packs/ju-06-factory-a.json"].sounds, fb = served["packs/ju-06-factory-b.json"].sounds;
-  const fc = JSON.parse(readFileSync(join(HERE, "packs/ju-06-future-classic.json"), "utf8")).sounds
-    .map((x) => (x.name === "LFO Lf Up FX" ? { ...x, name: "LFO Lft Up F" } : x));   // (as 0.46-ju06.3 placed it)
+  // the sounds as the installers placed them until 0.46-ju06.4 (the packs are converted anew since; the copies on the
+  // FM-1s, which ju-06-install.json's digests stand for, are these)
+  const placed = JSON.parse(readFileSync(join(HERE, "../tests/fixtures/ju06-placed.json"), "utf8"));
+  const fc = placed.future_classic.map((x) => (x.name === "LFO Lf Up FX" ? { ...x, name: "LFO Lft Up F" } : x));   // (as 0.46-ju06.3 placed it)
   const mine = readSoundFile(fa[5]);
   const run = async (side, tick = true) => {
     const dev = new FakeFM1(image, { identity: "FM-1_920", bk: (id) => (id === "FM-1_920" ? side : null) });
@@ -380,6 +382,7 @@ if (existsSync(built920)) ok(productOf(readFileSync(built920)) === META.product,
     });
     for (const id of POOL_IDS) cr.objs.set(id, m.get(id));
   }
+  const start = new Map(cr.objs);
   const a = await run(cr);
   const slots = parseSoundObjects(cr.objs).slots, names = slots.map((x) => x.name);
   ok(a.dev.bad === 0 && slots[0].engine === 13 && slots[0].name === mine.name && names[1] === readSoundFile(fa[0]).name &&
@@ -397,14 +400,17 @@ if (existsSync(built920)) ok(productOf(readFileSync(built920)) === META.product,
      !c.fetched.some((u) => u.startsWith("packs/")) && !c.p.$.done.hidden, "JU-06 packs: on a firmware without JU-06, not placed (no fetch, nothing written), the install done");
   const d = await run(cr, false);
   ok(!d.fetched.some((u) => u.startsWith("packs/")) && d.p.$.status.textContent === en.done, "JU-06 packs: unticked, nothing asked of them");
-  // 0.46-ju06.4 (JU-06's factory presets in the firmware, RES3): nothing placed; the untouched A/B copies placed above
-  // removed (ju-06-install.json remove), but for the 11 the firmware leaves out; U001 (the user's) and U011 (an edited
-  // Future Classic sound) kept; again: nothing written
+  // 0.46-ju06.4 (JU-06's factory presets in the firmware, RES3): nothing placed; the untouched A/B copies an earlier
+  // installer placed (as above, the packs of then: the fixture's) removed (ju-06-install.json remove), but for the 11
+  // the firmware leaves out; U001 (the user's) and U011 (an edited Future Classic sound) kept; again: nothing written
   const LEFT = ["A32", "A64", "A65", "A66", "A67", "A81", "A83", "A84", "A86", "B32", "B63"];
-  const nw = backupSide("ChoralRoot 0.46-ju06.4", [...CR_BACKUP_IDS, ...POOL_IDS], [...cr.objs]);
+  const { installPack } = await import("./fm1sounds.js");
+  const then = installPack(start, [...placed.factory_a, ...placed.factory_b],
+    { ju06: true, vaV6: false, replaces: served["packs/ju-06-install.json"].replaces.digests }).objs;
+  const nw = backupSide("ChoralRoot 0.46-ju06.4", [...CR_BACKUP_IDS, ...POOL_IDS], [...then]);
   nw.ju06 = true;
   const e = await run(nw), kept = parseSoundObjects(nw.objs).slots.filter((x) => x.used);
-  const keptAB = [...fa, ...fb].slice(0, 126).filter((x) => LEFT.includes(String(x.juno && x.juno.name || x.name).slice(0, 3))).map((x) => readSoundFile(x).name);
+  const keptAB = [...placed.factory_a, ...placed.factory_b].slice(0, 126).filter((x) => LEFT.includes(String(x.juno && x.juno.name || x.name).slice(0, 3))).map((x) => readSoundFile(x).name);
   ok(e.dev.bad === 0 && e.p.$.status.textContent === "Installed. JU-06 has the Juno-106's factory sounds as factory presets: 115 untouched copies removed from the user slots (115 free)" &&
      kept.length === 13 && kept[0].slot === 1 && kept[0].name === mine.name && kept.some((x) => x.slot === 11 && x.name === readSoundFile(fc[9]).name) &&
      kept.filter((x) => x.slot !== 1 && x.slot !== 11).map((x) => x.name).join() === keptAB.join() && !e.p.$.done.hidden,

@@ -114,8 +114,8 @@ int main(void)
                 if (!same_desc(&d->pages[k].col[c], &b->pages[bp].col[bc]) || d->desc(t, k, c) != b->desc(t, bp, bc))
                     bad++;
             }
-    OK(!bad && copies == 30u, "JU-06: each of the panel's 30 columns a copy of its VA descriptor, field for field; the knob "
-       "steps by the VA's own");
+    OK(!bad && copies == 33u, "JU-06: each of the panel's 33 columns a copy of its VA descriptor, field for field (HPF, CHORUS, "
+       "JUNO among them; the times by JUNO's desc); the knob steps by the VA's own");
     cu_pool_load(0, ENGI_VA, 0);
     OK(cp_deep(t) == &VA_DEEP, "the VA keeps its own pages and screens");
     cu_pool_load(0, ENGI_JU06, 0);
@@ -177,7 +177,7 @@ int main(void)
                 }
         }
     }
-    OK(turned == 30u && inert == 9u * 4u - 30u && !bad, "every cell of the panel turned through KNOB 1..4 (%u): its VA "
+    OK(turned == 33u && inert == 9u * 4u - 33u && !bad, "every cell of the panel turned through KNOB 1..4 (%u): its VA "
        "parameter moves, the sound edited, the cell hot with the panel's label; the empty slots (%u) inert", turned, inert);
     b->blob_get(t, b1);
     OK(memcmp(b0, b1, b->blob_size) != 0, "the patch blob carries the edits");
@@ -188,8 +188,8 @@ int main(void)
     ce_knob(0, 5, 0);                                /* ATTACK */
     ce_knob(1, -3, 0);                               /* DECAY */
     ce_knob(3, 4, 0);                                /* RELEASE */
-    OK(b->get(t, 12, 0) > 20 && b->get(t, 10, 0) == b->get(t, 12, 0) && b->get(t, 12, 1) < 27 &&
-       b->get(t, 10, 1) == b->get(t, 12, 1) && b->get(t, 12, 3) > 88 && b->get(t, 10, 3) == b->get(t, 12, 3) &&
+    OK(b->get(t, 12, 0) > 20 && b->get(t, 10, 0) == b->get(t, 12, 0) && b->get(t, 12, 1) < 12 &&
+       b->get(t, 10, 1) == b->get(t, 12, 1) && b->get(t, 12, 3) > 73 && b->get(t, 10, 3) == b->get(t, 12, 3) &&
        t->p[P_E6] == b->get(t, 10, 0) && t->p[P_E7] == b->get(t, 10, 3),
        "ENV (the Juno's): ATTACK, DECAY, RELEASE set ENV 2 and ENV 1 alike (A %d, D %d, R %d), the macros ATK REL with them",
        (int)b->get(t, 10, 0), (int)b->get(t, 10, 1), (int)b->get(t, 10, 3));
@@ -321,10 +321,12 @@ int main(void)
         OK(cs.fx_amt[ich] == 80, "INIT JU-06 (a factory sound) leaves the sends");
         cs.fx_amt[ich] = 10;
         cu_pool_load(0, ENGI_JU06, 5);
-        OK(!strcmp(psnd[0].name, "MOVING STRGS") && cs.fx_amt[ich] == 80 && cs.fx_amt[irev] == 33 && cs.fx_amt[idly] == 21 &&
-           t->p[P_CHOR] == 80, "a JU-06 preset (MOVING STRGS, chorus II): the part's CHORUS send 80, the reverb and the delay left");
+        OK(!strcmp(psnd[0].name, "MOVING STRGS") && cs.fx_amt[ich] == 0 && cs.fx_amt[irev] == 33 && cs.fx_amt[idly] == 21 &&
+           t->p[P_CHOR] == 0 && b->get(t, 23, 1) == 2, "a JU-06 preset (MOVING STRGS, chorus II): the Juno's chorus II in its patch "
+           "(0.46-ju06.5), the part's CHORUS send 0, the reverb and the delay left");
         cu_pool_load(1, ENGI_JU06, 1);
-        OK(!strcmp(psnd[1].name, "BRASS") && trk[CR_PART_BASS].p[P_CHOR] == 50, "on the bass part (BRASS, chorus I): its track's CHORUS 50");
+        OK(!strcmp(psnd[1].name, "BRASS") && trk[CR_PART_BASS].p[P_CHOR] == 0 && b->get(&trk[CR_PART_BASS], 23, 1) == 1,
+           "on the bass part (BRASS, chorus I): its patch's chorus I, its track's CHORUS 0");
         cu_pool_load(0, ENGI_VA, 1);
         cs.fx_amt[ich] = 80;
         cu_fx_apply();

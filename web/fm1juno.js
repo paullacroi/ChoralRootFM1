@@ -198,9 +198,8 @@ const JN_W_SAW = 0.6, JN_W_PULSE = 0.5, JN_W_SUB = 0.75, JN_W_NOISE = 0.65 / 0.5
 // same timbre
 const JN_PW_MAX = 105, JN_PW_SHAPE = (18407003 / 2 ** 32) / (258 * 0xE666 / 2 ** 32);
 // the chorus (fm106_chorus.h): its wet path's delay swings as a triangle (I+II: smoothed to a sine-like curve), so a
-// copy of the sound drifts by 4 x depth x rate (I+II: 1.5 times that, peak) either way: in cents, and its rate
-// .. on a JU-06 sound: the part's CHORUS send (0 .. 127; the FM-1's chorus has one rate and depth, its FX layer's)
-const JN_CHORUS_SEND = { off: 0, I: 50, II: 80, "I+II": 110 };
+// copy of the sound drifts by 4 x depth x rate (I+II: 1.5 times that, peak) either way: in cents, and its rate. A JU-06
+// sound carries FM-106's chorus itself (eng_va.c va_post: value 107's CHORUS bits)
 const JN_CHORUS = {
   I: { hz: 0.514, cents: 1200 * Math.log2(1 + 4 * 1.845e-3 * 0.514), wave: 3 },      // SQR: the triangle's slope
   II: { hz: 0.863, cents: 1200 * Math.log2(1 + 4 * 1.705e-3 * 0.863), wave: 3 },
@@ -215,6 +214,9 @@ const JV_L = (k, f) => 53 + k * 5 + f;                      // LFO k: RATE WAVE 
 const JV_M = (k, f) => 73 + k * 3 + f;                      // MOD k: SRC DST AMT
 const JV_CUT = 27, JV_RES = 28, JV_DRIVE = 29, JV_FKTRK = 30, JV_FENV = 31, JV_VEL = 52, JV_OMIX = 97, JV_DTN = 98;
 const JV_OMODE = 99, JV_FENVF = 103, JV_MFINE0 = 106, JV_MFINE1 = 107;
+// value 107's bits above slot 8's tenths (eng_va.c VA_JHPF / VA_JCHO / VA_JUNO, version 6): HPF 1..2 (0 flat, 1 236 Hz,
+// 2 754 Hz, 3 the bass boost), CHORUS 3..4 (off, I, II, I+II), JUNO 5 (DEC and REL x 3, RES able to self-oscillate)
+const JV_HPF = (hpf) => ((hpf + 3) & 3) << 1, JV_CHO = { off: 0, I: 1 << 3, II: 2 << 3, "I+II": 3 << 3 }, JV_JUNO = 1 << 5;
 const JW_SAW = 0, JW_SQR = 1, JW_SIN = 3, JL_TRI = 1, JM_NOISE = 2;
 const JS_ENV2 = 2, JS_LFO1 = 5, JS_LFO2 = 6, JS_LFO3 = 7, JS_MODW = 12;
 const JD_PITCH = 1, JD_PIT = (k) => 2 + k, JD_SHP = (k) => 10 + k, JD_CUT = 14, JD_DEP = (k) => 26 + k;
@@ -234,13 +236,14 @@ function jvRange(i) {
   if (i < 97) return [[0, 12, 0], [0, 29, 0], [-64, 63, 0]][(i - 73) % 3];
   if (i === 97) return [0, 127, 64];
   if (i < 103) return i === 98 ? [0, 127, 0] : [0, 2, 0];
-  return [[0, 99, 0], [0, 127, 0], [0, 127, 0], [0, 127, 0], [0, 1, 0]][i - 103];
+  return [[0, 99, 0], [0, 127, 0], [0, 127, 0], [0, 127, 0], [0, 63, 0]][i - 103];
 }
 const jvInit = () => Array.from({ length: JV_NP }, (_, i) => jvRange(i)[2]);
-// the values -> the 110-byte blob: version 5 when a matrix slot is in tenths, else 4 (va_pack)
+// the values -> the 110-byte blob: version 6 with value 107's Juno bits, 5 when a matrix slot is in tenths, else 4
+// (va_pack)
 export function junoVaPack(p) {
   const b = new Uint8Array(JV_BLOB);
-  b[0] = 0x56; b[1] = p[JV_MFINE0] || p[JV_MFINE1] ? 5 : 4;
+  b[0] = 0x56; b[1] = p[JV_MFINE1] > 1 ? 6 : p[JV_MFINE0] || p[JV_MFINE1] ? 5 : 4;
   for (let i = 0; i < JV_NP; i++) { const [lo, hi] = jvRange(i); b[2 + i] = jnClamp(Math.round(p[i]), lo, hi) - lo; }
   return b;
 }
@@ -252,19 +255,31 @@ export const junoVaInit = () => jvInit();
 const JV_CUT_OCT = 127 / Math.log2(16000 / 30);
 const jvCutOf = (hz) => JV_CUT_OCT * Math.log2(hz / 30);
 const jvTimeOf = (ms) => jnClamp(Math.round(127 * Math.log10(Math.max(1, ms)) / 4), 0, 127);
+// the resonance: the Juno's feedback k -> the VA's RES by the peak's height over the passband, (1 + k) / (4 - k) for the
+// ladder, Q for the SVF: its damping kd = 4096 / Q = 4096 (4 - k) / (1 + k) (Q12). The VA's law: kd = 8192 - RES x 60
+// (its top, 572, near the Juno's 75 %); with JUNO (eng_va.c va_render) the same to 96, then kd = 2552 u^2 / 961 - 120
+// (u = 127 - RES): 0 between 120 and 121, so RES 121 .. 127 self-oscillates as the Juno's k >= 4 (its slider 119 on)
+const jvResOf = (k, juno) => {
+  const kd = 4096 * (4 - k) / (1 + k);
+  if (!juno) return k >= 3.95 ? 127 : jnClamp(Math.round((8192 - kd) / 60), 0, 127);
+  if (kd >= 2432) return jnClamp(Math.round((8192 - kd) / 60), 0, 96);
+  const r = Math.round(127 - Math.sqrt(Math.max(0, (kd + 120) * 961 / 2552)));
+  return k >= 4 ? jnClamp(r, 121, 127) : jnClamp(r, 97, 120);
+};
 const jvLfoOf = (hz) => jnClamp(Math.round(127 * Math.log(hz / 0.05) / Math.log(800)), 0, 127);
 const JV_PITCH_CT = 18.75;                                // PITCH / PITn: 18.75 ct an AMT step at a full source
 const jvPitchAmt = (cents) => cents / JV_PITCH_CT;
 const jnSecs = (ms) => (ms >= 10000 ? `${Math.round(ms / 1000)} s` : `${(ms / 1000).toFixed(1)} s`);
 
 // a Juno-106 patch (parseJunoSyx's) -> {blob: the VA patch (110 bytes), values, macros: P_E0..P_E7 (CUT RES FENV DRIVE
-// MIX DTN ATK REL), chorus: the CHORUS send a JU-06 sound carries (0 .. 127; panel only), notes: what is approximated or
-// left out, one line each}. panel: a JU-06 sound, laid out for JU-06's panel on the device (design/layouts/designs/
-// ju06-panel.json): OSC 1 saw, 2 pulse, 3 sub, 4 noise always (a level 0 when off, so the panel's sliders bring them
-// in), LFO 1 the Juno's LFO always, MOD 1 / 2 / 3 its DCO, VCF and PWM routes always (AMT 0 when off), MOD 4 / 5 the
-// mod wheel's vibrato (LFO 3), the chorus the part's CHORUS send (the sound carries it, cr_ui.c cu_sends_load). Else (a
-// VA sound): the oscillators and slots in turn, the wheel's two last, the chorus a drifting copy of the main wave on a
-// free oscillator
+// MIX DTN ATK REL), chorus: the part's CHORUS send the sound carries (0: the chorus is the sound's, or the VA sound's
+// copy), notes: what is approximated or left out, one line each}. panel: a JU-06 sound, laid out for JU-06's panel on
+// the device (design/layouts/designs/ju06-panel.json): OSC 1 saw, 2 pulse, 3 sub, 4 noise always (a level 0 when off,
+// so the panel's sliders bring them in), LFO 1 the Juno's LFO always, MOD 1 / 2 / 3 its DCO, VCF and PWM routes always
+// (AMT 0 when off), MOD 4 / 5 the mod wheel's vibrato (LFO 3); the Juno's HPF, chorus and ranges (version 6: value
+// 107's bits, eng_va.c va_post, va_render). Else (a VA sound, that any firmware plays): the oscillators and slots in
+// turn, the wheel's two last, the HPF approximated by the levels, the chorus a drifting copy of the main wave on a free
+// oscillator, the VA's ranges
 export function junoToVa(patch, { panel = false } = {}) {
   const j = junoDecode(patch), p = jvInit(), notes = [];
   for (let k = 0; k < 4; k++) p[JV_O(k, 1)] = 0;
@@ -281,7 +296,7 @@ export function junoToVa(patch, { panel = false } = {}) {
     p[JV_M(k, 0)] = src; p[JV_M(k, 1)] = dst;
     if (Math.abs(tenths) < 60) {
       p[JV_M(k, 2)] = tenths;
-      if (tenths) { if (k < 7) p[JV_MFINE0] |= 1 << k; else p[JV_MFINE1] = 1; }
+      if (tenths) { if (k < 7) p[JV_MFINE0] |= 1 << k; else p[JV_MFINE1] |= 1; }
     } else p[JV_M(k, 2)] = jnClamp(Math.round(a), -64, 63);
   };
   // .. in slot order (the panel's: after its three routes and the wheel's two); nothing for an amount of 0
@@ -324,7 +339,9 @@ export function junoToVa(patch, { panel = false } = {}) {
 
   // ---- the oscillators: OSC 1 saw, 2 pulse, 3 sub, 4 noise; an extra (the chorus's copy, the singing filter's sine)
   // takes a free one
-  const vca = JN_VCA[j.vca] / 4096, hp = [1, 1, 0.85, 0.7][j.hpf], subHp = [1, 1, 0.5, 0.3][j.hpf];
+  // (the HPF: JU-06's own on the panel; a VA sound's sub and level lowered instead)
+  if (panel) p[JV_MFINE1] |= JV_HPF(j.hpf) | JV_CHO[j.chorus] | JV_JUNO;
+  const vca = JN_VCA[j.vca] / 4096, hp = panel ? 1 : [1, 1, 0.85, 0.7][j.hpf], subHp = panel ? 1 : [1, 1, 0.5, 0.3][j.hpf];
   const src = [];                                          // {k: the OSC, w: its Juno amplitude, wave, shape, co: COARSE, pwm | noise}
   // PWM MAN: the width itself; PWM LFO: FM-106's width runs 0 .. the slider with the LFO (fm106_osc.h: slider x (1 +
   // lfo) / 2), so the middle and the matrix's swing (SHPn: 2 SHAPE an AMT step at a full source)
@@ -347,9 +364,8 @@ export function junoToVa(patch, { panel = false } = {}) {
   // would move it
   const main = src.find((s) => s.k === 0) || src.find((s) => s.k === 1);
   let copy = null;
-  const chorus = panel ? JN_CHORUS_SEND[j.chorus] : 0;
-  if (panel && chorus) notes.push(`Chorus ${j.chorus}: the part's CHORUS send at ${Math.round(chorus * 100 / 127)} % as the sound loads (a JU-06 sound carries it; the chorus's rate and depth are the FM-1's, FX layer > Chorus)`);
-  else if (j.chorus !== "off") {
+  const chorus = 0;
+  if (!panel && j.chorus !== "off") {
     const c = JN_CHORUS[j.chorus];
     if (main && free.length) {
       copy = { ...main, k: free.shift() };
@@ -364,8 +380,8 @@ export function junoToVa(patch, { panel = false } = {}) {
   // stays and its peak grows (Q): the levels lowered by the fourth root of the SVF's Q (up to 4.3 dB) keep the patches'
   // loudness to one another nearest FM-106's (its renders of the JU-06 bank against the VA's: the spread least), the
   // pack's median beside the VA's factory presets' (tests/va_levels.c "va")
-  const kRes = jnResK(j.res), vaRes = kRes >= 3.95 ? 127 : jnClamp(Math.round((8192 - 4096 * (4 - kRes) / (1 + kRes)) / 60), 0, 127);
-  const resGain = Math.max(1, 4096 / (8192 - vaRes * 60)) ** -0.25;
+  const kRes = jnResK(j.res), vaRes = jvResOf(kRes, false);
+  const resGain = Math.max(1, 4096 / (8192 - vaRes * 60)) ** -0.25;   // (on the VA's law, with JUNO too: its Q to 7)
   for (const s of src) {
     const lvl = jnClamp(Math.round(127 * Math.sqrt(s.w * vca * hp * scale * resGain)), 1, 127);   // (LEVEL: square law)
     p[JV_O(s.k, 1)] = lvl;
@@ -378,16 +394,15 @@ export function junoToVa(patch, { panel = false } = {}) {
     p[JV_L(1, 0)] = jvLfoOf(c.hz); p[JV_L(1, 1)] = c.wave; p[JV_L(1, 2)] = 127;
     mod(JS_LFO2, JD_PIT(copy.k), jvPitchAmt(c.cents), "Chorus");
   }
-  if (j.hpf === 0) notes.push("HPF 0 (bass boost): played flat");
-  if (j.hpf >= 2) notes.push(`HPF ${j.hpf} (${j.hpf === 2 ? 236 : 754} Hz): the VA has no high-pass beside its low-pass; the sub and the level are lowered instead`);
+  if (j.hpf === 0 && !panel) notes.push("HPF 0 (bass boost): played flat");
+  if (j.hpf >= 2 && !panel) notes.push(`HPF ${j.hpf} (${j.hpf === 2 ? 236 : 754} Hz): the VA has no high-pass beside its low-pass; the sub and the level are lowered instead`);
   if (pure && !sing) notes.push("No oscillator is on: silent, as on the Juno");
 
   // ---- the filter: FM-106's 24 dB ladder -> the VA's 12 dB SVF, LP. Cutoff by its frequency (the measured curve), 10
   // steps (0.7 octave) lower without resonance (a 12 dB slope is brighter above its cutoff: the renders of the JU-06 bank
   // through FM-106's engine and the VA match best in brightness and envelope there), the shift gone by RES 96 (the
-  // peak stays on the Juno's pitch). RES (vaRes, above) by the peak's height over the passband, (1 + k) / (4 - k) for
-  // the ladder, Q for the SVF (eng_va.c: damping (8192 - RES x 60) / 4096 = 1 / Q); the VA's top (Q about 7) is reached
-  // near the Juno's 75 %, and the VA does not self-oscillate
+  // peak stays on the Juno's pitch). RES by the peak's height (jvResOf): a VA sound's top (Q about 7) is reached near
+  // the Juno's 75 % and does not self-oscillate; a JU-06 sound's (JUNO) goes on and self-oscillates as the Juno's
   const off = -10 * (1 - Math.min(1, j.res / 96));
   let floorF = 0.5;                                        // (ENV 2's floor correction, below: 0.5 none)
   const cutAt = (s) => jnClamp(jvCutOf(junoCutoffHz(s)) + off, 0, 127);
@@ -418,8 +433,8 @@ export function junoToVa(patch, { panel = false } = {}) {
     notes.push(`No oscillator, RES ${j.res}: the Juno's filter sings on its own; here a sine at the cutoff (OSC 1, ${track >= 0.5 ? "following the keys" : "at one pitch"}), the filter's envelope and LFO moving its pitch`);
   } else {
     p[JV_CUT] = Math.round(cutAt(j.cutoff));
-    p[JV_RES] = vaRes;
-    if (j.res >= 115 && !pure) notes.push(`RES ${j.res}: the Juno's filter self-oscillates; the VA's resonance rings but does not`);
+    p[JV_RES] = panel ? jvResOf(kRes, true) : vaRes;
+    if (j.res >= 115 && !pure && !panel) notes.push(`RES ${j.res}: the Juno's filter self-oscillates; the VA's resonance rings but does not`);
     p[JV_FKTRK] = jnClamp(Math.round(127 * track), 0, 127);
     if (track > 1.1) notes.push(`VCF KYBD ${j.kbd}: the Juno's filter follows the keys at ${Math.round(track * 100)} %, the VA's at most 100 %`);
     if (j.env) fenv((cutAt(envTop) - p[JV_CUT]) / 2);       // (FENV: 2 cutoff steps a unit at ENV 2's top)
@@ -435,15 +450,19 @@ export function junoToVa(patch, { panel = false } = {}) {
   if (j.dcoLfo && !pure) { useLfo(); route(0, jvPitchAmt(1200 * Math.log2(1 + j.dcoLfo / 2048)), "DCO LFO"); }
 
   // ---- the envelope: one ADSR on the Juno, the VCA's (or a gate) and the filter's: ENV 1 and ENV 2 of the VA
+  // (JUNO, a JU-06 sound: DEC and REL on a scale 3 times as long, 3 ms .. 30 s, eng_va.c va_env_c; the attack as it is)
+  const tx = panel ? 3 : 1, most = panel ? "JU-06's longest" : "the VA's longest", most_s = panel ? "30 s" : "10 s";
+  const dr = (ms) => jvTimeOf(Math.max(JN_TICK, ms) / tx);
   const atk = jvTimeOf(jnAtkMs(j.A)), dms = 4.6 * jnTauMs(j.D), rms = 4.6 * jnTauMs(j.R);
-  const dec = jvTimeOf(Math.max(JN_TICK, dms)), rel = jvTimeOf(Math.max(JN_TICK, rms));
-  if (dms > 12500 && j.S < 127) notes.push(`ENV D ${j.D} (${jnSecs(dms)}): the VA's longest decay is 10 s`);
-  if (rms > 12500) notes.push(`ENV R ${j.R} (${jnSecs(rms)}): the VA's longest release is 10 s`);
+  const dec = dr(dms), rel = dr(rms);
+  if (dms > 12500 * tx && j.S < 127) notes.push(`ENV D ${j.D} (${jnSecs(dms)}): ${most} decay is ${most_s}`);
+  if (rms > 12500 * tx) notes.push(`ENV R ${j.R} (${jnSecs(rms)}): ${most} release is ${most_s}`);
   if (floorF > 0.5) {                                       // (ENV 2: the floor's correction, above)
     const dk = Math.log2(1 / floorF);
-    [jvTimeOf(jnAtkMs(j.A) * 2 * floorF), 0, jvTimeOf(Math.max(JN_TICK, dms * dk)), j.S, jvTimeOf(Math.max(JN_TICK, rms * dk))].forEach((v, f) => { p[JV_E(1, f)] = v; });
+    [jvTimeOf(jnAtkMs(j.A) * 2 * floorF), 0, dr(dms * dk), j.S, dr(rms * dk)].forEach((v, f) => { p[JV_E(1, f)] = v; });
   } else [atk, 0, dec, j.S, rel].forEach((v, f) => { p[JV_E(1, f)] = v; });
-  if (j.gate) [jvTimeOf(1.5), 0, 0, 127, jvTimeOf(3.2)].forEach((v, f) => { p[JV_E(0, f)] = v; });   // (the VCA's 0.7 ms RC)
+  // (the VCA's 0.7 ms RC: REL 16, 3.2 ms, with JUNO 9.6 ms; eng_va.c va_ju06_with knows the gate by these values)
+  if (j.gate) [jvTimeOf(1.5), 0, 0, 127, jvTimeOf(3.2)].forEach((v, f) => { p[JV_E(0, f)] = v; });
   else {
     const sus = Math.round(127 * JN_VCA_HW[Math.min(255, Math.floor(j.S * 16383 / 127) >> 6)] / 32767);   // the VCA's response
     [atk, 0, dec, sus, rel].forEach((v, f) => { p[JV_E(0, f)] = v; });

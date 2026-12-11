@@ -3,7 +3,7 @@
   "version": 1,
   "generated": "by lay_catalog from the firmware's built-in tables: do not edit (tools/layout/dump_catalogs.mjs writes it; read-only in step 2, docs/LAYOUT-TOOL.md). The firmware version is not in it: params_hash binds it to the parameters",
   "engine": {"index": 17, "name": "JU-06"},
-  "params_hash": "11d4c2bfe2a76f05",
+  "params_hash": "908bc1ef4d3464c7",
   "pages": [
     {
       "page": 0,
@@ -100,7 +100,7 @@
       "title": "FILTER+",
       "cols": [
         {"short": "KTRK", "fmt": "pct", "min": 0, "max": 127, "def": 64, "names": null, "unit": null},
-        null,
+        {"short": "HPF", "fmt": "enum", "min": 0, "max": 3, "def": 1, "names": ["BOOST", "FLAT", "236HZ", "754HZ"], "unit": null},
         {"short": "SPREAD", "fmt": "pct", "min": 0, "max": 127, "def": 0, "names": null, "unit": null},
         {"short": "DRIVE", "fmt": "pct", "min": 0, "max": 127, "def": 0, "names": null, "unit": null}
       ]
@@ -240,8 +240,8 @@
       "title": "VOICE",
       "cols": [
         {"short": "USPREAD", "fmt": "pct", "min": 0, "max": 127, "def": 0, "names": null, "unit": null},
-        null,
-        null,
+        {"short": "CHORUS", "fmt": "enum", "min": 0, "max": 3, "def": 0, "names": ["OFF", "I", "II", "I+II"], "unit": null},
+        {"short": "JUNO", "fmt": "onoff", "min": 0, "max": 1, "def": 0, "names": null, "unit": null},
         null
       ]
     },
@@ -326,7 +326,7 @@
       ]
     }
   ],
-  "page_cells": 103,
+  "page_cells": 106,
   "layout": {"design": "design/layouts/designs/ju06-panel.json", "pages": 9, "screens": 5},
   "header": null,
   "groups": [
@@ -350,20 +350,20 @@
               "lane": 0,
               "title": "DCO",
               "cells": [
-                {"knob": 1, "bind": "deep", "page": 0, "col": 1, "page_title": "OSC 1", "label": "SAW", "short": "LEVEL", "fmt": "pct", "min": 0, "max": 127, "def": 0, "names": null, "unit": null, "style": "bar"},
-                {"knob": 2, "bind": "deep", "page": 2, "col": 1, "page_title": "OSC 2", "label": "PULSE", "short": "LEVEL", "fmt": "pct", "min": 0, "max": 127, "def": 0, "names": null, "unit": null, "style": "bar"},
-                {"knob": 3, "bind": "deep", "page": 4, "col": 1, "page_title": "OSC 3", "label": "SUB", "short": "LEVEL", "fmt": "pct", "min": 0, "max": 127, "def": 0, "names": null, "unit": null, "style": "bar"},
-                {"knob": 4, "bind": "deep", "page": 6, "col": 1, "page_title": "OSC 4", "label": "NOISE", "short": "LEVEL", "fmt": "pct", "min": 0, "max": 127, "def": 0, "names": null, "unit": null, "style": "bar"}
+                {"knob": 1, "bind": "deep", "page": 0, "col": 1, "page_title": "OSC 1", "label": "SAW", "short": "LEVEL", "fmt": "pct", "min": 0, "max": 127, "def": 0, "names": null, "unit": null, "style": "bar", "by_mode": true},
+                {"knob": 2, "bind": "deep", "page": 2, "col": 1, "page_title": "OSC 2", "label": "PULSE", "short": "LEVEL", "fmt": "pct", "min": 0, "max": 127, "def": 0, "names": null, "unit": null, "style": "bar", "by_mode": true},
+                {"knob": 3, "bind": "deep", "page": 4, "col": 1, "page_title": "OSC 3", "label": "SUB", "short": "LEVEL", "fmt": "pct", "min": 0, "max": 127, "def": 0, "names": null, "unit": null, "style": "bar", "by_mode": true},
+                {"knob": 4, "bind": "deep", "page": 6, "col": 1, "page_title": "OSC 4", "label": "NOISE", "short": "LEVEL", "fmt": "pct", "min": 0, "max": 127, "def": 0, "names": null, "unit": null, "style": "bar", "by_mode": true}
               ]
             },
             {
               "lane": 1,
               "title": "DCO",
               "cells": [
-                {"knob": 1, "bind": "deep", "page": 24, "col": 2, "page_title": "MOD 1", "label": "LFO", "short": "AMT", "fmt": "fix2", "min": -6400, "max": 6300, "def": 0, "names": null, "unit": null, "style": "bar"},
-                {"knob": 2, "bind": "deep", "page": 3, "col": 1, "page_title": "OSC 2+", "label": "PWM", "short": "SHAPE", "fmt": "pct", "min": 0, "max": 127, "def": 0, "names": null, "unit": null, "style": "bar"},
-                {"knob": 3, "bind": "deep", "page": 26, "col": 2, "page_title": "MOD 3", "label": "PWM LFO", "short": "AMT", "fmt": "fix2", "min": -6400, "max": 6300, "def": 0, "names": null, "unit": null, "style": "bar"},
-                {"knob": 4, "bind": "deep", "page": 0, "col": 2, "page_title": "OSC 1", "label": "RANGE", "short": "COARSE", "fmt": "semi", "min": -24, "max": 24, "def": 0, "names": null, "unit": null, "style": "num"}
+                {"knob": 1, "bind": "deep", "page": 24, "col": 2, "page_title": "MOD 1", "label": "LFO", "short": "AMT", "fmt": "fix2", "min": -6400, "max": 6300, "def": 0, "names": null, "unit": null, "style": "bar", "by_mode": true},
+                {"knob": 2, "bind": "deep", "page": 3, "col": 1, "page_title": "OSC 2+", "label": "PWM", "short": "SHAPE", "fmt": "pct", "min": 0, "max": 127, "def": 0, "names": null, "unit": null, "style": "bar", "by_mode": true},
+                {"knob": 3, "bind": "deep", "page": 26, "col": 2, "page_title": "MOD 3", "label": "PWM LFO", "short": "AMT", "fmt": "fix2", "min": -6400, "max": 6300, "def": 0, "names": null, "unit": null, "style": "bar", "by_mode": true},
+                {"knob": 4, "bind": "deep", "page": 0, "col": 2, "page_title": "OSC 1", "label": "RANGE", "short": "COARSE", "fmt": "semi", "min": -24, "max": 24, "def": 0, "names": null, "unit": null, "style": "num", "by_mode": true}
               ]
             }
           ]
@@ -390,19 +390,19 @@
               "lane": 0,
               "title": "VCF",
               "cells": [
-                {"knob": 1, "bind": "deep", "page": 8, "col": 0, "page_title": "FILTER", "label": "FREQ", "short": "CUT", "fmt": "cutoff", "min": 0, "max": 127, "def": 100, "names": null, "unit": null, "style": "bar"},
-                {"knob": 2, "bind": "deep", "page": 8, "col": 1, "page_title": "FILTER", "label": "RES", "short": "RES", "fmt": "pct", "min": 0, "max": 127, "def": 0, "names": null, "unit": null, "style": "bar"},
-                {"knob": 3, "bind": "deep", "page": 8, "col": 3, "page_title": "FILTER", "label": "ENV", "short": "FENV", "fmt": "fix2", "min": -6400, "max": 6399, "def": 0, "names": null, "unit": null, "style": "bar"},
-                {"knob": 4, "bind": "deep", "page": 9, "col": 0, "page_title": "FILTER+", "label": "KYBD", "short": "KTRK", "fmt": "pct", "min": 0, "max": 127, "def": 64, "names": null, "unit": null, "style": "bar"}
+                {"knob": 1, "bind": "deep", "page": 8, "col": 0, "page_title": "FILTER", "label": "FREQ", "short": "CUT", "fmt": "cutoff", "min": 0, "max": 127, "def": 100, "names": null, "unit": null, "style": "bar", "by_mode": true},
+                {"knob": 2, "bind": "deep", "page": 8, "col": 1, "page_title": "FILTER", "label": "RES", "short": "RES", "fmt": "pct", "min": 0, "max": 127, "def": 0, "names": null, "unit": null, "style": "bar", "by_mode": true},
+                {"knob": 3, "bind": "deep", "page": 8, "col": 3, "page_title": "FILTER", "label": "ENV", "short": "FENV", "fmt": "fix2", "min": -6400, "max": 6399, "def": 0, "names": null, "unit": null, "style": "bar", "by_mode": true},
+                {"knob": 4, "bind": "deep", "page": 9, "col": 0, "page_title": "FILTER+", "label": "KYBD", "short": "KTRK", "fmt": "pct", "min": 0, "max": 127, "def": 64, "names": null, "unit": null, "style": "bar", "by_mode": true}
               ]
             },
             {
               "lane": 1,
               "title": "VCF",
               "cells": [
-                {"knob": 1, "bind": "deep", "page": 25, "col": 2, "page_title": "MOD 2", "label": "LFO", "short": "AMT", "fmt": "fix2", "min": -6400, "max": 6300, "def": 0, "names": null, "unit": null, "style": "bar"},
-                {"knob": 2, "bind": "deep", "page": 9, "col": 3, "page_title": "FILTER+", "label": "DRIVE", "short": "DRIVE", "fmt": "pct", "min": 0, "max": 127, "def": 0, "names": null, "unit": null, "style": "bar"},
-                {"knob": 3, "bind": "none"},
+                {"knob": 1, "bind": "deep", "page": 25, "col": 2, "page_title": "MOD 2", "label": "LFO", "short": "AMT", "fmt": "fix2", "min": -6400, "max": 6300, "def": 0, "names": null, "unit": null, "style": "bar", "by_mode": true},
+                {"knob": 2, "bind": "deep", "page": 9, "col": 3, "page_title": "FILTER+", "label": "DRIVE", "short": "DRIVE", "fmt": "pct", "min": 0, "max": 127, "def": 0, "names": null, "unit": null, "style": "bar", "by_mode": true},
+                {"knob": 3, "bind": "deep", "page": 9, "col": 1, "page_title": "FILTER+", "label": "HPF", "short": "HPF", "fmt": "enum", "min": 0, "max": 3, "def": 1, "names": ["BOOST", "FLAT", "236HZ", "754HZ"], "unit": null, "style": "text", "by_mode": true},
                 {"knob": 4, "bind": "none"}
               ]
             }
@@ -430,20 +430,20 @@
               "lane": 0,
               "title": "ENV",
               "cells": [
-                {"knob": 1, "bind": "deep", "page": 12, "col": 0, "page_title": "ENV 2", "label": "ATTACK", "short": "ATK", "fmt": "time", "min": 0, "max": 127, "def": 0, "names": null, "unit": null, "style": "bar"},
-                {"knob": 2, "bind": "deep", "page": 12, "col": 1, "page_title": "ENV 2", "label": "DECAY", "short": "DEC", "fmt": "time", "min": 0, "max": 127, "def": 64, "names": null, "unit": null, "style": "bar"},
-                {"knob": 3, "bind": "deep", "page": 12, "col": 2, "page_title": "ENV 2", "label": "SUSTAIN", "short": "SUS", "fmt": "pct", "min": 0, "max": 127, "def": 127, "names": null, "unit": null, "style": "bar"},
-                {"knob": 4, "bind": "deep", "page": 12, "col": 3, "page_title": "ENV 2", "label": "RELEASE", "short": "REL", "fmt": "time", "min": 0, "max": 127, "def": 40, "names": null, "unit": null, "style": "bar"}
+                {"knob": 1, "bind": "deep", "page": 12, "col": 0, "page_title": "ENV 2", "label": "ATTACK", "short": "ATK", "fmt": "time", "min": 0, "max": 127, "def": 0, "names": null, "unit": null, "style": "bar", "by_mode": true},
+                {"knob": 2, "bind": "deep", "page": 12, "col": 1, "page_title": "ENV 2", "label": "DECAY", "short": "DEC", "fmt": "time", "min": 0, "max": 127, "def": 64, "names": null, "unit": null, "style": "bar", "by_mode": true},
+                {"knob": 3, "bind": "deep", "page": 12, "col": 2, "page_title": "ENV 2", "label": "SUSTAIN", "short": "SUS", "fmt": "pct", "min": 0, "max": 127, "def": 127, "names": null, "unit": null, "style": "bar", "by_mode": true},
+                {"knob": 4, "bind": "deep", "page": 12, "col": 3, "page_title": "ENV 2", "label": "RELEASE", "short": "REL", "fmt": "time", "min": 0, "max": 127, "def": 40, "names": null, "unit": null, "style": "bar", "by_mode": true}
               ]
             },
             {
               "lane": 1,
-              "title": "VCA",
+              "title": "ENV",
               "cells": [
-                {"knob": 1, "bind": "deep", "page": 10, "col": 0, "page_title": "ENV 1", "label": "VCA ATK", "short": "ATK", "fmt": "time", "min": 0, "max": 127, "def": 0, "names": null, "unit": null, "style": "bar"},
-                {"knob": 2, "bind": "deep", "page": 10, "col": 1, "page_title": "ENV 1", "label": "VCA DEC", "short": "DEC", "fmt": "time", "min": 0, "max": 127, "def": 64, "names": null, "unit": null, "style": "bar"},
-                {"knob": 3, "bind": "deep", "page": 10, "col": 2, "page_title": "ENV 1", "label": "VCA SUS", "short": "SUS", "fmt": "pct", "min": 0, "max": 127, "def": 127, "names": null, "unit": null, "style": "bar"},
-                {"knob": 4, "bind": "deep", "page": 10, "col": 3, "page_title": "ENV 1", "label": "VCA REL", "short": "REL", "fmt": "time", "min": 0, "max": 127, "def": 40, "names": null, "unit": null, "style": "bar"}
+                {"knob": 1, "bind": "deep", "page": 10, "col": 0, "page_title": "ENV 1", "label": "VCA ATK", "short": "ATK", "fmt": "time", "min": 0, "max": 127, "def": 0, "names": null, "unit": null, "style": "bar", "by_mode": true},
+                {"knob": 2, "bind": "deep", "page": 10, "col": 1, "page_title": "ENV 1", "label": "VCA DEC", "short": "DEC", "fmt": "time", "min": 0, "max": 127, "def": 64, "names": null, "unit": null, "style": "bar", "by_mode": true},
+                {"knob": 3, "bind": "deep", "page": 10, "col": 2, "page_title": "ENV 1", "label": "VCA SUS", "short": "SUS", "fmt": "pct", "min": 0, "max": 127, "def": 127, "names": null, "unit": null, "style": "bar", "by_mode": true},
+                {"knob": 4, "bind": "deep", "page": 10, "col": 3, "page_title": "ENV 1", "label": "VCA REL", "short": "REL", "fmt": "time", "min": 0, "max": 127, "def": 40, "names": null, "unit": null, "style": "bar", "by_mode": true}
               ]
             }
           ]
@@ -464,16 +464,16 @@
           "header": false,
           "plan": 3,
           "plan_band": "none",
-          "pages": [18],
+          "pages": [18, 23],
           "lanes": [
             {
               "lane": 0,
               "title": "LFO",
               "cells": [
-                {"knob": 1, "bind": "deep", "page": 18, "col": 0, "page_title": "LFO 1", "label": "RATE", "short": "RATE", "fmt": "lfohz", "min": 0, "max": 127, "def": 70, "names": null, "unit": null, "style": "bar"},
-                {"knob": 2, "bind": "deep", "page": 18, "col": 3, "page_title": "LFO 1", "label": "DELAY", "short": "FADE", "fmt": "time", "min": 0, "max": 127, "def": 0, "names": null, "unit": null, "style": "bar"},
-                {"knob": 3, "bind": "none"},
-                {"knob": 4, "bind": "none"}
+                {"knob": 1, "bind": "deep", "page": 18, "col": 0, "page_title": "LFO 1", "label": "RATE", "short": "RATE", "fmt": "lfohz", "min": 0, "max": 127, "def": 70, "names": null, "unit": null, "style": "bar", "by_mode": true},
+                {"knob": 2, "bind": "deep", "page": 18, "col": 3, "page_title": "LFO 1", "label": "DELAY", "short": "FADE", "fmt": "time", "min": 0, "max": 127, "def": 0, "names": null, "unit": null, "style": "bar", "by_mode": true},
+                {"knob": 3, "bind": "deep", "page": 23, "col": 1, "page_title": "VOICE", "label": "CHORUS", "short": "CHORUS", "fmt": "enum", "min": 0, "max": 3, "def": 0, "names": ["OFF", "I", "II", "I+II"], "unit": null, "style": "text", "by_mode": true},
+                {"knob": 4, "bind": "deep", "page": 23, "col": 2, "page_title": "VOICE", "label": "JUNO", "short": "JUNO", "fmt": "onoff", "min": 0, "max": 1, "def": 0, "names": null, "unit": null, "style": "text", "by_mode": true}
               ]
             }
           ]
@@ -498,21 +498,21 @@
           "lanes": [
             {
               "lane": 0,
-              "title": "MOD 4",
+              "title": "MOD",
               "cells": [
-                {"knob": 1, "bind": "deep", "page": 27, "col": 0, "page_title": "MOD 4", "label": "SRC", "short": "SRC", "fmt": "enum", "min": 0, "max": 12, "def": 0, "names": ["OFF", "ENV1", "ENV2", "ENV3", "ENV4", "LFO1", "LFO2", "LFO3", "LFO4", "VEL", "KEY", "RAND", "MODW"], "unit": null, "style": "text"},
-                {"knob": 2, "bind": "deep", "page": 27, "col": 1, "page_title": "MOD 4", "label": "DST", "short": "DST", "fmt": "enum", "min": 0, "max": 29, "def": 0, "names": ["OFF", "PITCH", "PIT1", "PIT2", "PIT3", "PIT4", "LVL1", "LVL2", "LVL3", "LVL4", "SHP1", "SHP2", "SHP3", "SHP4", "CUT", "RES", "AMP", "PAN", "RATE1", "RATE2", "RATE3", "RATE4", "FTYPE", "DRIVE", "SPRD", "FENV", "DEP1", "DEP2", "DEP3", "DEP4"], "unit": null, "style": "text"},
-                {"knob": 3, "bind": "deep", "page": 27, "col": 2, "page_title": "MOD 4", "label": "AMT", "short": "AMT", "fmt": "fix2", "min": -6400, "max": 6300, "def": 0, "names": null, "unit": null, "style": "num"},
+                {"knob": 1, "bind": "deep", "page": 27, "col": 0, "page_title": "MOD 4", "label": "SRC", "short": "SRC", "fmt": "enum", "min": 0, "max": 12, "def": 0, "names": ["OFF", "ENV1", "ENV2", "ENV3", "ENV4", "LFO1", "LFO2", "LFO3", "LFO4", "VEL", "KEY", "RAND", "MODW"], "unit": null, "style": "text", "by_mode": true},
+                {"knob": 2, "bind": "deep", "page": 27, "col": 1, "page_title": "MOD 4", "label": "DST", "short": "DST", "fmt": "enum", "min": 0, "max": 29, "def": 0, "names": ["OFF", "PITCH", "PIT1", "PIT2", "PIT3", "PIT4", "LVL1", "LVL2", "LVL3", "LVL4", "SHP1", "SHP2", "SHP3", "SHP4", "CUT", "RES", "AMP", "PAN", "RATE1", "RATE2", "RATE3", "RATE4", "FTYPE", "DRIVE", "SPRD", "FENV", "DEP1", "DEP2", "DEP3", "DEP4"], "unit": null, "style": "text", "by_mode": true},
+                {"knob": 3, "bind": "deep", "page": 27, "col": 2, "page_title": "MOD 4", "label": "AMT", "short": "AMT", "fmt": "fix2", "min": -6400, "max": 6300, "def": 0, "names": null, "unit": null, "style": "num", "by_mode": true},
                 {"knob": 4, "bind": "none"}
               ]
             },
             {
               "lane": 1,
-              "title": "MOD 5",
+              "title": "MOD",
               "cells": [
-                {"knob": 1, "bind": "deep", "page": 28, "col": 0, "page_title": "MOD 5", "label": "SRC", "short": "SRC", "fmt": "enum", "min": 0, "max": 12, "def": 0, "names": ["OFF", "ENV1", "ENV2", "ENV3", "ENV4", "LFO1", "LFO2", "LFO3", "LFO4", "VEL", "KEY", "RAND", "MODW"], "unit": null, "style": "text"},
-                {"knob": 2, "bind": "deep", "page": 28, "col": 1, "page_title": "MOD 5", "label": "DST", "short": "DST", "fmt": "enum", "min": 0, "max": 29, "def": 0, "names": ["OFF", "PITCH", "PIT1", "PIT2", "PIT3", "PIT4", "LVL1", "LVL2", "LVL3", "LVL4", "SHP1", "SHP2", "SHP3", "SHP4", "CUT", "RES", "AMP", "PAN", "RATE1", "RATE2", "RATE3", "RATE4", "FTYPE", "DRIVE", "SPRD", "FENV", "DEP1", "DEP2", "DEP3", "DEP4"], "unit": null, "style": "text"},
-                {"knob": 3, "bind": "deep", "page": 28, "col": 2, "page_title": "MOD 5", "label": "AMT", "short": "AMT", "fmt": "fix2", "min": -6400, "max": 6300, "def": 0, "names": null, "unit": null, "style": "num"},
+                {"knob": 1, "bind": "deep", "page": 28, "col": 0, "page_title": "MOD 5", "label": "SRC", "short": "SRC", "fmt": "enum", "min": 0, "max": 12, "def": 0, "names": ["OFF", "ENV1", "ENV2", "ENV3", "ENV4", "LFO1", "LFO2", "LFO3", "LFO4", "VEL", "KEY", "RAND", "MODW"], "unit": null, "style": "text", "by_mode": true},
+                {"knob": 2, "bind": "deep", "page": 28, "col": 1, "page_title": "MOD 5", "label": "DST", "short": "DST", "fmt": "enum", "min": 0, "max": 29, "def": 0, "names": ["OFF", "PITCH", "PIT1", "PIT2", "PIT3", "PIT4", "LVL1", "LVL2", "LVL3", "LVL4", "SHP1", "SHP2", "SHP3", "SHP4", "CUT", "RES", "AMP", "PAN", "RATE1", "RATE2", "RATE3", "RATE4", "FTYPE", "DRIVE", "SPRD", "FENV", "DEP1", "DEP2", "DEP3", "DEP4"], "unit": null, "style": "text", "by_mode": true},
+                {"knob": 3, "bind": "deep", "page": 28, "col": 2, "page_title": "MOD 5", "label": "AMT", "short": "AMT", "fmt": "fix2", "min": -6400, "max": 6300, "def": 0, "names": null, "unit": null, "style": "num", "by_mode": true},
                 {"knob": 4, "bind": "none"}
               ]
             }

@@ -95,7 +95,8 @@ enum { VD_OFF, VD_PITCH, VD_PIT1, VD_LVL1 = VD_PIT1 + 4, VD_SHP1 = VD_LVL1 + 4, 
 #endif
 #define VA_JK0 2432              /* .. at RES 96, the VA's (8192 - 96 x 60) */
 #ifndef VA_JKNEE
-#define VA_JKNEE 24000           /* .. the band-pass state's knee (the self-oscillation's level) */
+#define VA_JKNEE 6000            /* .. the band-pass state's knee (the self-oscillation's level: 0.25 .. 0.37 of a
+                                  * voice, the factory sounds that sing nearest FM-106's renders against the others) */
 #endif
 #ifndef VA_JSEED
 #define VA_JSEED 1024            /* .. a fresh voice's band-pass state at RES's top (it sings from silence) */
@@ -1415,8 +1416,8 @@ CR_HOT_VA static int va_render(track_t *t, voice_t *v, int32_t *out, int32_t *si
     /* JUNO (VA_JUNO) on the plain low-pass (no SPREAD, USPREAD or FTYPE between types): RES above 96 on the Juno's
      * law, the damping (VA_JK0 + VA_JKB) u^2 / 31^2 - VA_JKB with u = 127 - RES: 2432 at 96 as the VA's, 0 at
      * ~120.3 (the Juno-106 at ~119 of 127, its ladder's k at 4), -0.03 at 127: the filter sings at its cutoff (the
-     * JUNO loop below: its band-pass state soft-saturated, the level settles at ~0.8 of a voice; from a fresh
-     * voice in 0 .. 0.25 s, the lowest cutoffs slowest: the SVF's Q13 coefficients round there) */
+     * JUNO loop below: its band-pass state soft-saturated, the level settles at 0.25 .. 0.37 of a voice; from a
+     * fresh voice in 10 .. 160 ms, the lowest cutoffs slowest: the SVF's Q13 coefficients round there) */
     jk = 0;
     if (VA_JUNO(p) && !fpos && !spr && !up) {
         int32_t r = clamp(p[VA_RES] + (dres >> 14), 0, 127), u = 127 - r;
@@ -1775,7 +1776,8 @@ static const engine_t ENG_VA = {
  * patch state is the VA's (va_patch[] etc. are per part); a part on JU-06 is a VA part (va_is) */
 static const engine_t ENG_JU06 = {
     .name = "JU-06",
-    VA_ENGINE_COMMON(120, 20, 88),               /* (INIT JU-06's CUT, ATK, REL: its pool's INIT is that preset) */
+    VA_ENGINE_COMMON(120, 20, 73),               /* (INIT JU-06's CUT, ATK, REL: its pool's INIT is that preset; REL
+                                                  * 73 on JUNO's scale since 0.46-ju06.5, 88 before) */
     .presets = JU06_PRESETS,
     .npresets = JU06_NPRESETS,
 };

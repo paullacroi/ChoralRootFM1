@@ -3,7 +3,7 @@
   "version": 1,
   "generated": "by lay_catalog from the firmware's built-in tables: do not edit (tools/layout/dump_catalogs.mjs writes it; read-only in step 2, docs/LAYOUT-TOOL.md). The firmware version is not in it: params_hash binds it to the parameters",
   "engine": {"index": 13, "name": "VA"},
-  "params_hash": "79cc2c49b170c732",
+  "params_hash": "002b0143f060cbee",
   "pages": [
     {
       "page": 0,
@@ -100,7 +100,7 @@
       "title": "FILTER+",
       "cols": [
         {"short": "KTRK", "fmt": "pct", "min": 0, "max": 127, "def": 64, "names": null, "unit": null},
-        null,
+        {"short": "HPF", "fmt": "enum", "min": 0, "max": 3, "def": 1, "names": ["BOOST", "FLAT", "236HZ", "754HZ"], "unit": null},
         {"short": "SPREAD", "fmt": "pct", "min": 0, "max": 127, "def": 0, "names": null, "unit": null},
         {"short": "DRIVE", "fmt": "pct", "min": 0, "max": 127, "def": 0, "names": null, "unit": null}
       ]
@@ -240,8 +240,8 @@
       "title": "VOICE",
       "cols": [
         {"short": "USPREAD", "fmt": "pct", "min": 0, "max": 127, "def": 0, "names": null, "unit": null},
-        null,
-        null,
+        {"short": "CHORUS", "fmt": "enum", "min": 0, "max": 3, "def": 0, "names": ["OFF", "I", "II", "I+II"], "unit": null},
+        {"short": "JUNO", "fmt": "onoff", "min": 0, "max": 1, "def": 0, "names": null, "unit": null},
         null
       ]
     },
@@ -326,7 +326,7 @@
       ]
     }
   ],
-  "page_cells": 103,
+  "page_cells": 106,
   "header": null,
   "groups": [
     {
@@ -490,7 +490,7 @@
               "title": "FILTER",
               "cells": [
                 {"knob": 1, "bind": "deep", "page": 9, "col": 0, "page_title": "FILTER+", "label": "Key trk", "short": "KTRK", "fmt": "pct", "min": 0, "max": 127, "def": 64, "names": null, "unit": null, "by_mode": true},
-                {"knob": 2, "bind": "none"},
+                {"knob": 2, "bind": "deep", "page": 9, "col": 1, "page_title": "FILTER+", "label": "HPF", "short": "HPF", "fmt": "enum", "min": 0, "max": 3, "def": 1, "names": ["BOOST", "FLAT", "236HZ", "754HZ"], "unit": null, "by_mode": true},
                 {"knob": 3, "bind": "deep", "page": 9, "col": 2, "page_title": "FILTER+", "label": "Spread", "short": "SPREAD", "fmt": "pct", "min": 0, "max": 127, "def": 0, "names": null, "unit": null, "by_mode": true},
                 {"knob": 4, "bind": "deep", "page": 9, "col": 3, "page_title": "FILTER+", "label": "Drive", "short": "DRIVE", "fmt": "pct", "min": 0, "max": 127, "def": 0, "names": null, "unit": null, "by_mode": true}
               ]
@@ -753,8 +753,8 @@
               "title": "VOICE",
               "cells": [
                 {"knob": 1, "bind": "deep", "page": 23, "col": 0, "page_title": "VOICE", "label": "Uspread", "short": "USPREAD", "fmt": "pct", "min": 0, "max": 127, "def": 0, "names": null, "unit": null, "by_mode": true},
-                {"knob": 2, "bind": "none"},
-                {"knob": 3, "bind": "none"},
+                {"knob": 2, "bind": "deep", "page": 23, "col": 1, "page_title": "VOICE", "label": "Chorus", "short": "CHORUS", "fmt": "enum", "min": 0, "max": 3, "def": 0, "names": ["OFF", "I", "II", "I+II"], "unit": null, "by_mode": true},
+                {"knob": 3, "bind": "deep", "page": 23, "col": 2, "page_title": "VOICE", "label": "Juno", "short": "JUNO", "fmt": "onoff", "min": 0, "max": 1, "def": 0, "names": null, "unit": null, "by_mode": true},
                 {"knob": 4, "bind": "none"}
               ]
             }

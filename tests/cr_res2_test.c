@@ -141,8 +141,9 @@ int main(void)
         uint32_t nj = pool_count(ENGI_JU06), bad3 = 0;
         int8_t ip[VA_NP];
         cu_pool_load(0, ENGI_JU06, pool_pos_factory(ENGI_JU06, 1));
-        OK(!strcmp(psnd[0].name, "BRASS") && !strcmp(cu_preset_name(ENGI_JU06, 1), "BRASS") && t->p[P_CHOR] == 50,
-           "region 3 in place: JU-06's first factory preset loads as BRASS, the chorus I");
+        OK(!strcmp(psnd[0].name, "BRASS") && !strcmp(cu_preset_name(ENGI_JU06, 1), "BRASS") && t->p[P_CHOR] == 0 &&
+           ENGINES[ENGI_JU06]->deep->get(t, 23, 1) == 1,
+           "region 3 in place: JU-06's first factory preset loads as BRASS, the chorus I (the Juno's, in its patch; the send 0)");
 
         /* ---- the third refused alone: JU-06's presets go, the second region's stay ---- */
         cr_res3_ok = 0;

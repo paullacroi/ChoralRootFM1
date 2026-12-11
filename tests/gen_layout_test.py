@@ -84,10 +84,10 @@ ju = json.loads((ROOT / "design/layouts/designs/ju06-panel.json").read_text(enco
 cj = G.compile_design(copy.deepcopy(ju), G.load_catalog("JU-06"))
 jl, jsrc = cj["classic"], [c["src"] for p in cj["classic"]["pages"] for c in p["cols"] if c]
 ok(not cj["screens"] and len(jl["pages"]) == 9 and len(jl["screens"]) == 5 and jl["section"] == [0, 2, 4, 6, 7, 255, 255, 255] and
-   len(jsrc) == 30 and len(set(jsrc)) == 30 and [s["band"] for s in jl["screens"]] == [0, 2, 1, 0, 0] and
+   len(jsrc) == 33 and len(set(jsrc)) == 33 and [s["band"] for s in jl["screens"]] == [0, 2, 1, 0, 0] and
    jl["pages"][0]["cols"][2] == {"src": (4, 1), "label": "SUB", "style": 9} and jl["pages"][4]["cols"][0]["src"] == (12, 0) and
    jl["pages"][5]["cols"][0]["src"] == (10, 0),
-   f"ju06-panel: a screen plan of 5 screens over 9 pages, 30 VA parameters once; SUB = OSC 3 LEVEL (a bar), ENV = ENV 2, VCA = ENV 1 ({G.cost(cj)})")
+   f"ju06-panel: a screen plan of 5 screens over 9 pages, 33 VA parameters once (HPF, CHORUS and JUNO with them); SUB = OSC 3 LEVEL (a bar), ENV = ENV 2, VCA = ENV 1 ({G.cost(cj)})")
 cr = G.compile_design(copy.deepcopy(rows), cat)
 cl, nr = cr["classic"], G.cost(cr)
 srcs = [c["src"] for p in cl["pages"] for c in p["cols"] if c]

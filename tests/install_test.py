@@ -2389,7 +2389,11 @@ def ju06_pack():
     install_pack's update in place, its left out, its replaces; slot_digest = fm1sounds.js slotDigest"""
     import json
     rd = lambda f: [I.read_sound_file(x) for x in json.loads((ROOT / "web/packs" / f).read_text(encoding="utf-8"))["sounds"]]
-    pack, fb, fc = rd("ju-06-factory-a.json"), rd("ju-06-factory-b.json"), rd("ju-06-future-classic.json")
+    pack, fb = rd("ju-06-factory-a.json"), rd("ju-06-factory-b.json")
+    # the sounds as the installers placed them until 0.46-ju06.4 (the packs are converted anew since; the copies on the
+    # FM-1s, which ju-06-install.json's digests stand for, are these)
+    fx = json.loads((ROOT / "tests/fixtures/ju06-placed.json").read_text(encoding="utf-8"))
+    oa, ob, fc = ([I.read_sound_file(x) for x in fx[k]] for k in ("factory_a", "factory_b", "future_classic"))
     plan = json.loads((ROOT / "web/packs/ju-06-install.json").read_text(encoding="utf-8"))
     # the Future Classic sounds as 0.46-ju06.3 placed them (one name shortened another way since)
     fc3 = [(r[:4] + b"LFO Lft Up F" + r[16:], "LFO Lft Up F", e, p) if n == "LFO Lf Up FX" else (r, n, e, p) for r, n, e, p in fc]
@@ -2464,16 +2468,20 @@ def ju06_pack():
     ok(not I.ju06_presets_of("ChoralRoot 0.46-ju06.3") and not I.ju06_presets_of("ChoralRoot 0.46-ju06.1 1-core") and
        I.ju06_presets_of("ChoralRoot 0.46-ju06.4") and I.ju06_presets_of("ChoralRoot 0.46-JU06.12") and
        I.ju06_presets_of("ChoralRoot 0.46") and I.ju06_presets_of(None) and len(gone) == 117 == len(plan["remove"]["digests"]) and
-       all((I.slot_digest(I._imported(pool, 1, s), 1) in gone) == (code(k) not in LEFT) for k, s in enumerate(pack + fb)) and
+       all((I.slot_digest(I._imported(pool, 1, s), 1) in gone) == (code(k) not in LEFT) for k, s in enumerate(oa + ob)) and
        not gone & set(plan["replaces"]["digests"]),
        "ju06_presets_of: from 0.46-ju06.4 (a dev build, no version: yes); ju-06-install.json remove: the 117 A/B sounds "
        "but for the 11 drums/percussion/effects, none a Future Classic one")
-    rec9, name9, eng9, (kind9, data9) = (pack + fb)[9]
-    ab = I._imported(dict(side.objs), 10, (rec9, name9, eng9, (kind9, bytes([*data9[:30], data9[30] ^ 1, *data9[31:]]))))
-    keep = [(k + 1, s[1]) for k, s in enumerate(pack + fb) if k == 9 or code(k) in LEFT]
+    # A + B as an earlier installer placed them (the packs of then: the fixture's), U010 edited since
+    rec9, name9, eng9, (kind9, data9) = (oa + ob)[9]
+    ab = dict(pool)
+    for k, s in enumerate(oa + ob):
+        ab = I._imported(ab, k + 1, s)
+    ab = I._imported(ab, 10, (rec9, name9, eng9, (kind9, bytes([*data9[:30], data9[30] ^ 1, *data9[31:]]))))
+    keep = [(k + 1, s[1]) for k, s in enumerate(oa + ob) if k == 9 or code(k) in LEFT]
     ch, removed = I.remove_untouched(ab, gone)
     after = I.parse_sound_objects({**ab, **dict(ch)})
-    ok(len(removed) == 116 and removed[0] == (1, pack[0][1]) and [(r["slot"], r["name"]) for r in after if r["used"]] == keep,
+    ok(len(removed) == 116 and removed[0] == (1, oa[0][1]) and [(r["slot"], r["name"]) for r in after if r["used"]] == keep,
        "remove_untouched: A + B placed, U010 edited: 116 removed; U010 and the 11 left out stay in their slots")
     new = BackupSide("ChoralRoot 0.46-ju06.4", I.CR_IDS + list(I.POOL_IDS), ab.items())
     new.ju06 = True

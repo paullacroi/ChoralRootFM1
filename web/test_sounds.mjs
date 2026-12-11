@@ -656,8 +656,8 @@ const QUAD_FX_V1 = "UQEBAwMjGgoAP2RkZGQAUBhIAC4ALAABAQEAAQFkACgAQAAofwAAQAAAAH8A
   const ju = Uint8Array.from(atob(SOUND_TEMPLATES.ju06), (c) => c.charCodeAt(0)), va = Uint8Array.from(atob(SOUND_TEMPLATES.va), (c) => c.charCodeAt(0));
   const npj = ju[3], mac = (r) => Array.from(r.subarray(16 + npj - 8, 16 + npj), (x) => x - 64);
   ok(ju[2] === JU06_ENGINE && va[2] === 13 && ju.every((b, i) => i === 2 || (i >= 16 + npj - 8 && i < 16 + npj) || b === va[i]) &&
-     mac(ju).join() === "120,0,0,0,64,0,20,88" && mac(va).join() === "100,0,0,0,64,0,0,40",
-     "JU-06: its template is the VA's but for the engine (17) and the macros' defaults (INIT JU-06's: CUT 120, ATK 20, REL 88)");
+     mac(ju).join() === "120,0,0,0,64,0,20,73" && mac(va).join() === "100,0,0,0,64,0,0,40",
+     "JU-06: its template is the VA's but for the engine (17) and the macros' defaults (INIT JU-06's: CUT 120, ATK 20, REL 73, on JUNO's scale since 0.46-ju06.5)");
   const blob = new Uint8Array(PATCH_SIZE.va); blob[0] = 0x56; blob[1] = 4; blob[2 + 27] = 99;
   const sound = { record: ju.slice(), name: "JU TEST", engine: JU06_ENGINE, kind: "va", patch: blob };
   const blank = new Map(POOL_IDS.map((id) => [id, new Uint8Array(0)]));
@@ -703,7 +703,8 @@ const QUAD_FX_V1 = "UQEBAwMjGgoAP2RkZGQAUBhIAC4ALAABAQEAAQFkACgAQAAofwAAQAAAAH8A
   const c = installPack(full, pack);
   ok(c.placed.length === 28 && c.left.length === 36 && c.left[0] === readSoundFile(pack[28]).name, "installPack: 28 free slots -> 28 placed, 36 left out (named)");
   const d = installPack(empty, pack.slice(0, 2), { ju06: false });
-  ok(parseSoundObjects(d.objs).slots.slice(0, 2).every((x) => x.engine === 13) && d.notes.length === 1, "installPack: no JU-06 -> VA sounds, the note once");
+  ok(parseSoundObjects(d.objs).slots.slice(0, 2).every((x) => x.engine === 13) && d.notes.filter((n) => /no JU-06 engine/.test(n)).length === 1 &&
+     d.notes.some((n) => /^HPF BOOST: this firmware has no HPF/.test(n)), "installPack: no JU-06 -> VA sounds, the note once (and the version 5's: no HPF there)");
 
   // slotDigest: a slot's 384 bytes; a sound placed anywhere has the same, an edit, a rename or a VA copy another
   const { slotDigest } = await import("./fm1sounds.js");
@@ -752,8 +753,9 @@ const QUAD_FX_V1 = "UQEBAwMjGgoAP2RkZGQAUBhIAC4ALAABAQEAAQFkACgAQAAofwAAQAAAAH8A
   const plan = JSON.parse(readFileSync(new URL("./packs/ju-06-install.json", import.meta.url), "utf8"));
   const { slotDigest } = await import("./fm1sounds.js");
   const empty = new Map(POOL_IDS.map((id) => [id, new Uint8Array(0)]));
-  const fc = JSON.parse(readFileSync(new URL("./packs/ju-06-future-classic.json", import.meta.url), "utf8")).sounds;
-  // the Future Classic pack as 0.46-ju06.3 placed it: today's, one name shortened another way since ("LFO Lft Up F")
+  const fc = JSON.parse(readFileSync(new URL("../tests/fixtures/ju06-placed.json", import.meta.url), "utf8")).future_classic;
+  // the Future Classic pack as 0.46-ju06.3 placed it: 0.46-ju06.4's (tests/fixtures/ju06-placed.json), one name
+  // shortened another way since ("LFO Lft Up F")
   const as3 = fc.map((x) => (x.name === "LFO Lf Up FX" ? { ...x, name: "LFO Lft Up F" } : x));
   const set = new Set(plan.replaces.digests);
   ok(plan.format === "choralroot-ju06-install" && plan.packs.join() === "ju-06-factory-a.json,ju-06-factory-b.json" &&
@@ -774,8 +776,10 @@ const QUAD_FX_V1 = "UQEBAwMjGgoAP2RkZGQAUBhIAC4ALAABAQEAAQFkACgAQAAofwAAQAAAAH8A
      factoryOf(13, "ChoralRoot 0.46-ju06.3") === FACTORY_PRESETS[13] && factoryOf(2, "ChoralRoot 0.46-ju06.4") === undefined,
      "factoryOf: JU-06's INIT alone before 0.46-ju06.4, its 118 from it; another engine's the same either way");
   const empty = new Map(POOL_IDS.map((id) => [id, new Uint8Array(0)]));
-  const fa = JSON.parse(readFileSync(new URL("./packs/ju-06-factory-a.json", import.meta.url), "utf8")).sounds;
-  const fb = JSON.parse(readFileSync(new URL("./packs/ju-06-factory-b.json", import.meta.url), "utf8")).sounds;
+  // A and B as the installers placed them until 0.46-ju06.4 (the packs are converted anew since: the copies on the
+  // FM-1s are these, tests/fixtures/ju06-placed.json)
+  const placed = JSON.parse(readFileSync(new URL("../tests/fixtures/ju06-placed.json", import.meta.url), "utf8"));
+  const fa = placed.factory_a, fb = placed.factory_b;
   const ab = [...fa, ...fb], code = (x) => String(x.juno && x.juno.name || x.name).slice(0, 3);
   const dg = (x) => slotDigest(importSound(empty, 1, x).objs, 1), gone = new Set(plan.remove.digests), rep = new Set(plan.replaces.digests);
   ok(plan.remove.from.join() === "ju-06-factory-a.json,ju-06-factory-b.json" && plan.remove.digests.length === 117 && gone.size === 117 &&

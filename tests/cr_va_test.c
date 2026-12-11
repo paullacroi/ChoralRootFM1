@@ -1558,21 +1558,27 @@ static void t_jres(void)
     static const int CUTS[4] = {20, 50, 80, 110};
     uint32_t k, i, zc, on, bad;
     int32_t g, cut;
-    /* RES 127, no oscillator: it sings at its cutoff, settled by 0.25 s, at ~0.8 of a voice */
+    /* RES 127, no oscillator: it sings at its cutoff, settled by 0.25 s, at 0.25 .. 0.37 of a voice */
     for (k = 0; k < 4u; k++) {
-        double f, fc, a1, a2;
+        double f, fc, a1, a2, t0 = -1, t1 = 0;
         jres_run(b1, 88200, 1, 127, CUTS[k], 0, 0, 0, 1);
         a1 = jpk(b1, 44100, 66150);
         a2 = jpk(b1, 66150, 88200);
         for (on = 0; on < 88200u && fabs((double)b1[on]) < 0.9 * a2; on++)
             ;
-        for (i = 66150, zc = 0; i + 1 < 88200u; i++)
-            zc += (b1[i] < 0) != (b1[i + 1] < 0);
+        /* the pitch: the rising zero crossings of the last second, the first and last interpolated */
+        for (i = 44100, zc = 0; i + 1 < 88200u; i++)
+            if (b1[i] < 0 && b1[i + 1] >= 0) {
+                t1 = i + (double)-b1[i] / ((double)b1[i + 1] - b1[i]);
+                if (t0 < 0)
+                    t0 = t1;
+                zc++;
+            }
         cut = CUTS[k] << 8;
         g = SVF_G[cut >> 8];
         fc = atan(g / 4096.0) * 44100.0 / M_PI;
-        f = zc / 2.0 / 0.5;
-        CHECK(a2 > 60000 && a2 < 90000 && fabs(a1 / a2 - 1) < 0.03 && on < 44100u / 4u && fabs(1200 * log2(f / fc)) < 15,
+        f = zc > 1u ? (zc - 1u) * 44100.0 / (t1 - t0) : 0;
+        CHECK(a2 > 20000 && a2 < 40000 && fabs(a1 / a2 - 1) < 0.03 && on < 44100u / 4u && fabs(1200 * log2(f / fc)) < 15,
               "JUNO RES 127, CUT %d, no oscillator: %.0f Hz (the cutoff %.0f), %.0f then %.0f, at 90 %% after %u ms", CUTS[k], f,
               fc, a1, a2, on * 1000u / 44100u);
     }

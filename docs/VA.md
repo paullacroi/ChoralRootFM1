@@ -65,7 +65,7 @@ ENV uses 8 pages (each envelope's HOLD on its `+` page; VEL on `ENV 1+`). The `L
 | 6 | `OSC 4` | WAVE | LEVEL | COARSE | FINE |
 | 7 | `OSC 4+` | MODE | SHAPE | KTRK | RING |
 | 8 | `FILTER` | CUT | RES | FTYPE | FENV |
-| 9 | `FILTER+` | KTRK | - | SPREAD | DRIVE |
+| 9 | `FILTER+` | KTRK | - (FM-1: HPF) | SPREAD | DRIVE |
 | 10 | `ENV 1` | ATK | DEC | SUS | REL |
 | 11 | `ENV 1+` | HOLD | VEL | - | - |
 | 12 | `ENV 2` | ATK | DEC | SUS | REL |
@@ -79,8 +79,15 @@ ENV uses 8 pages (each envelope's HOLD on its `+` page; VEL on `ENV 1+`). The `L
 | 20 | `LFO 3` | RATE | WAVE | DEPTH | FADE |
 | 21 | `LFO 4` | RATE | WAVE | DEPTH | FADE |
 | 22 | `LFO SYN` | SYNC1 | SYNC2 | SYNC3 | SYNC4 |
-| 23 | `VOICE` | USPREAD | - | - | - |
+| 23 | `VOICE` | USPREAD | - (FM-1: CHORUS) | - (FM-1: JUNO) | - |
 | 24..31 | `MOD 1`..`MOD 8` | SRC | DST | AMT | - |
+
+On the FM-1 (`FELUCCA_JU06`, 0.46-ju06.5) three columns hold the Juno settings of the patch's version 6 ("JU-06",
+"Closer to the Juno-106" below): FILTER+ HPF (`F_ENUM` 0..3 `BOOST FLAT 236HZ 754HZ`, def FLAT: the Juno's four
+positions in its order), VOICE CHORUS (`F_ENUM` 0..3 `OFF I II I+II`) and JUNO (`F_ONOFF`). The VA has them as JU-06
+does (the pages are shared); off, the sound is the VA's as before. With JUNO on, `desc` gives ENV n's DEC and REL the
+glide's format (`F_GLIDE`, 3 ms .. 30 s), so the screen and the editor show the times they play. The SMK-37 has
+none of it.
 
 DST gained `FTYPE` at its end (value 22; version 2 named it `FMORPH`), then (2026-10-06, the editor's quick mapping)
 `DRIVE` 23, `SPRD` 24, `FENV` 25, `DEP1`..`DEP4` 26..29: appended, so stored patches keep their meaning and the blob
@@ -128,6 +135,17 @@ record's macros), as a version 4 is on 0.21. The device manager and the CLI take
 ("MOD 2 AMT +0.3: ChoralRoot 0.21 has whole amounts, 0 instead"). Every sound before version 5 has every slot whole
 and sounds as it did, bit for bit (`cr_va_test t_coarse_golden`).
 
+**Version 6** (2026-12-11, 0.46-ju06.5, the FM-1 only: `VA_JN`): the same 110 bytes; `VA_MFINE1` (value 107, byte
+109) keeps slot 8's fine flag in bit 0 and holds the Juno settings in bits 1..5: bits 1-2 the HPF (0 FLAT, 1 236 Hz,
+2 754 Hz, 3 the bass boost: the Juno's position + 3 & 3, so 0 is no filter), bits 3-4 the part's chorus (0 off, 1 I,
+2 II, 3 I+II), bit 5 JUNO (the Juno's ranges). `va_pack` writes version 6 only when one of them is set, else version
+5 or 4 as before, so every sound without them is the bytes it was. A firmware before 0.46-ju06.5 refuses a version 6
+(its `va_blob_ok` takes 1..5). The device manager and the CLI take it and write a version 5 for such a firmware
+(`fm1sounds.js vaV6Of` / `vaToV5`, `fm1_install.py va_v6_of` / `va_to_v5`; `vaToV3` goes through it): the bits
+dropped with a note each, the chorus as the part's CHORUS send (I 50, II 80, I+II 110, as before 0.46-ju06.5),
+JUNO's decays and releases moved up 15 steps (x 3 on the VA's scale, 10 s at most: the note counts those cut), ENV 1
+left when it is the VCA's gate, a RES above 96 the VA's RES of the same damping (127 at most).
+
 The blob (version 4, 2026-10-14; version 5 above) is 110 bytes: `'V'`, 4, then each value minus its minimum (all 7-bit; FTYPE 0..127 at
 byte 28, FENV's hundredths 0..99 at byte 105; a synced LFO's RATE is its index in the sync list), then 2 zero bytes.
 The size did not change: the pool, the sessions, the backups, `web/fm1sounds.js` and `tools/fm1_install.py` carry
@@ -154,7 +172,7 @@ the bytes as before (the two only widened their sound-file check to versions 1..
 - version 1 (`'V'`, 1, 99 values, zero padding to 104 bytes): its values keep their places, FTYPE = TYPE x 32, the
   new ones take their init values (MODE BASIC, SPREAD / USPREAD 0: the sound as it was).
 
-`va_pack` writes version 4, or 5 with a fine amount. `blob_set(0)` or a bad blob (magic, version, a value out of
+`va_pack` writes version 4, or 5 with a fine amount, or 6 with a Juno setting (the FM-1). `blob_set(0)` or a bad blob (magic, version, a value out of
 range, padding not 0, an erased 0xFF record) loads the init patch: OSC 1 SAW at 100, the others silent, LP 100,
 ENV 1 0/0/64/127/40, VEL 64, LFOs 70 Hz-index SIN at full depth, the matrix off, MIX 64. `blob_preset(k)` loads the
 init patch with preset k's edits (`VA_PRESET_EDITS`, (index, value) pairs; their `FLT(type, ..)` writes FTYPE = type x 32).
@@ -353,7 +371,7 @@ whose flash has no room left; it needs P5's 16 before it).
   modulation) as the converter makes it for the panel (`JUP_INIT`, 2026-12-02: the pulse, the sub and the noise on
   OSC 2 3 4 at LEVEL 0, LFO 1 the Juno's LFO, MOD 1 2 3 its routes at 0, MOD 4 5 the mod wheel's vibrato, so every
   slider of the panel works from INIT; `web/test_juno.mjs` compares `sound_templates --ju06-init` with the JS). JU-06's
-  macros' defaults are that preset's (CUT 120, ATK 20, REL 88), so its INIT loads it (`va_track_loaded` takes a
+  macros' defaults are that preset's (CUT 120, ATK 20, REL 73: 88 before 0.46-ju06.5, the VA's scale), so its INIT loads it (`va_track_loaded` takes a
   preset's patch when the macros are the preset's). The pool's 01 .. 117 are BRASS (A11) .. OWGAN (B88); OPT +
   PRESETS onto JU-06 lands on 01, as on every engine. Before 0.46-ju06.4 INIT JU-06 was its one preset (an engine with
   no preset is not in the picker, `cu_engine_melodic`) and the factory sounds were user sounds the installers placed.
@@ -373,9 +391,9 @@ whose flash has no room left; it needs P5's 16 before it).
   | Group (button) | Screen | Lane 1 | Lane 2 |
   | --- | --- | --- | --- |
   | OSC (FX) | `DCO` | SAW PULSE SUB NOISE: OSC 1..4 LEVEL | LFO (MOD 1 AMT, LFO 1 to PITCH), PWM (OSC 2 SHAPE), PWM LFO (MOD 3 AMT, LFO 1 to SHP2), RANGE (OSC 1 COARSE) |
-  | FILT (SEL) | `VCF`, the filter's curve | FREQ RES ENV KYBD: CUT RES FENV, FILTER+ KTRK | LFO (MOD 2 AMT, LFO 1 to CUT), DRIVE |
+  | FILT (SEL) | `VCF`, the filter's curve | FREQ RES ENV KYBD: CUT RES FENV, FILTER+ KTRK | LFO (MOD 2 AMT, LFO 1 to CUT), DRIVE, HPF (FILTER+ HPF, 0.46-ju06.5) |
   | ENV (ENV) | `ENV`, the envelope | ATTACK DECAY SUSTAIN RELEASE: ENV 2 | VCA ATK .. VCA REL: ENV 1 |
-  | LFO (LFO) | `LFO` | RATE, DELAY (LFO 1 FADE) | - |
+  | LFO (LFO) | `LFO` | RATE, DELAY (LFO 1 FADE), CHORUS, JUNO (VOICE's, 0.46-ju06.5) | - |
   | MOD (SEQ) | `MOD`, then EXPR | MOD 4: SRC DST AMT (the mod wheel: MODW to DEP3) | MOD 5 (the mod wheel: LFO3 to PITCH) |
 
   FX and MIX are every engine's. The Juno's behaviour, in `eng_va.c va_ju06_with` (JU-06 only, on every write of the
@@ -383,9 +401,10 @@ whose flash has no room left; it needs P5's 16 before it).
   ENV 1 is the VCA's gate (ATK 6, DEC 0, SUS 127, REL 16, the converter's VCA GATE), the VCA row setting ENV 1 alone;
   **RANGE** (OSC 1's COARSE; OPT snaps octaves: 16' 8' 4') moves the other pitched oscillators as far (the pulse, the
   sub; not the noise; each clamped to +-24); **LFO 1's RATE and DELAY** (FADE) set LFO 3's, the mod wheel's vibrato
-  (below). **The chorus**: a JU-06 sound carries the Juno's (off, I, II, I+II) as the
-  part's CHORUS send, 0 / 50 / 80 / 110 in its record's P_CHOR, set as it loads, its reverb and delay left (`cr_ui.c
-  cu_sends_own`, as an FM TONE sound with SENDS carries its three); saved, the part's amount (FX off too). The panel
+  (below). **The chorus**: a JU-06 sound carries its record's P_CHOR as the part's CHORUS send, set as it loads, its
+  reverb and delay left (`cr_ui.c cu_sends_own`, as an FM TONE sound with SENDS carries its three); saved, the part's
+  amount (FX off too). Until 0.46-ju06.5 the converter put the Juno's chorus (off, I, II, I+II) there, 0 / 50 / 80 /
+  110; since, it is in the patch (VOICE CHORUS, "Closer to the Juno-106" below) and the send is 0. The panel
   binds fixed places, so the converter lays a JU-06 sound out for it (`web/fm1juno.js junoToVa` with `panel`: OSC 1 saw,
   2 pulse, 3 sub, 4 noise always, a level 0 when off; LFO 1 the Juno's LFO; MOD 1 / 2 / 3 its three LFO routes, there at
   0; MOD 4 / 5 the mod wheel; no chorus copy on an oscillator); a VA sound keeps the VA's layout (the copy). Not on the panel (the patch keeps
@@ -469,14 +488,19 @@ A83 Drum Booms, A84 Dust Storm, A86 Hand Claps, B32 Helicopter, B63 Thunder): 11
   packs: the panel's layout, the mod wheel's vibrato), from FM-106's `FACTORY_PRESETS` as `tools/juno/make_juno_pack.mjs`.
 - **The format** (`tools/juno/make_ju06_presets.mjs` writes `firmware/src/ju06_presets.h`, generated and committed):
   the 118 `preset_t` (as the VA's: `e[8]`, the macros, taken from the decoded patch so `va_track_loaded` reloads a
-  preset; `env[]` ENV 1; `fx = {0, chorus + 1, 0, 0}`), their names, INIT JU-06's edit list (`JUP_INIT`), then
-  `JU06_COLS` (the 38 patch values some preset sets) and per preset a 5-byte mask and the values of its set columns,
-  on INIT JU-06's patch (`eng_va.c ju06_preset_patch`). 7 000 B of 8 128, all in the third resource region
-  (`RES3_JU06`: docs/BOOT-SAFETY.md "The third resource region"; 0.46-ju06.3 left 180 B of app slot and 328 B of
-  RES2): only the decoder is in XIP. As the VA's edit lists they would take about 9 500 B, as one stream 8 600.
-- **The chorus** (off, I, II, I+II: CHORUS send 0, 50, 80, 110) is the preset's `fx[1] - 1`: loading a JU-06 factory
-  preset sets the part's CHORUS send, as a JU-06 user sound does (`cr_ui.c cu_load`); INIT JU-06's `fx` is 0 and
-  leaves the send as it is.
+  preset; `env[]` ENV 1; `fx = {0, send + 1, 0, 0}`: the CHORUS send, 0 for all since 0.46-ju06.5), their names,
+  INIT JU-06's edit list (`JUP_INIT`), then `JU06_COLS` (the 32 patch values some preset sets, value 107 the Juno
+  settings among them) and per preset a 4-byte mask and the values of its set columns, on INIT JU-06's patch
+  (`eng_va.c ju06_preset_patch`); the macros' and ENV 1's values are not columns: the decoder writes them from the
+  preset's `e[]` and `env[]`, which are its patch's (since 0.46-ju06.5: 9 columns and a mask byte fewer, -763 B, for
+  QUAD's lists in the region). 6 339 B (7 000 in 0.46-ju06.4), in the third resource region with QUAD's, GRAIN's and
+  WHEEL's lists (`RES3_JU06`, `RES_PRESET_SMK`: docs/BOOT-SAFETY.md "The third resource region"; 0.46-ju06.3 left
+  180 B of app slot and 328 B of RES2): only the decoder is in XIP. As the VA's edit lists they would take about
+  9 500 B, as one stream 8 600; LZ4 (CZ-1's `cz_lz4_block`) gives back under 100 B of them.
+- **The chorus**: the preset's `fx[1] - 1` is the part's CHORUS send its load sets, as a JU-06 user sound's
+  (`cr_ui.c cu_load`); INIT JU-06's `fx` is 0 and leaves the send as it is. In 0.46-ju06.4 it was the Juno's chorus
+  (off, I, II, I+II: 0, 50, 80, 110); since 0.46-ju06.5 the chorus is in the preset's patch (VOICE CHORUS) and the
+  send is 0.
 - **When the region is missing** (an install cut short and not resumed, M-Flasher, the Transporter: docs/BOOT-SAFETY.md)
   the splash says PRESETS MISSING; JU-06 keeps its 118 places, each named NO PRESET, and plays the init patch
   (`va_track_loaded`: `CR_REGION_GONE`, as the VA's); the user sounds are untouched. The next install of ChoralRoot writes the region.
@@ -501,15 +525,87 @@ A83 Drum Booms, A84 Dust Storm, A86 Hand Claps, B32 Helicopter, B63 Thunder): 11
 - **Tests**: `web/test_juno.mjs` (every preset's blob, name, macros and chorus against `junoToVa`, through
   `sound_templates --ju06-presets`), `tests/cr_ju06_test.c` (the presets' macros and ranges, `va_track_loaded`, the
   chorus loaded, INIT's none), `tests/cr_pool_test.c` (01 BRASS with chorus I, FLUTES chorus off, the first user sound at 118), `tests/cr_res2_test.c` (the
-  region refused: NO PRESET and the init patch, then back), `tests/ldr_test.c` (the loader's cuts with three regions),
-  `tests/regress.c` (four goldens: INIT, STRINGS, SYNTH BASS I, PLUCK BELL; a Juno's release reaches 12 s, and its
-  effect sounds ring past the suite's 12 s on purpose), `tools/emu/scripts/ju06_factory.txt` (BRASS with chorus I,
+  region refused: NO PRESET and the init patch, then back; BRASS's chorus I in its patch), `tests/ldr_test.c` (the
+  loader's cuts with three regions),
+  `tests/regress.c` (five goldens: INIT, STRINGS, SYNTH BASS I, PLUCK BELL, and since 0.46-ju06.5 CLOCK CHIMES, whose
+  filter sings; a Juno's release reaches 30 s, and its effect sounds ring past the suite's 12 s on purpose), `tools/emu/scripts/ju06_factory.txt` (BRASS with chorus I,
   MOVING STRGS with chorus II), `web/test_sounds.mjs`, `web/test_manager.mjs`, `web/test_installer.mjs`,
   `tests/install_test.py` (the version rule, the removal, the factory table).
 - **On the unit** (the user's FM-1, 2026-12-08: 0.46-ju06.4 installed over 0.46-ju06.3 with the local installer):
   no PRESETS MISSING, JU-06 lists INIT JU-06 then BRASS .. OWGAN with their chorus, the installer removed the
   untouched copies from the user slots; back to 0.46-ju06.3, JU-06 has no factory presets but INIT; installed again,
   they are back.
+
+### Closer to the Juno-106 (0.46-ju06.5, 2026-12-11)
+
+A Juno engine of its own (FM-106's, measured 2026-12-11) does not fit the FM-1: 6 to 17 KB of code against 164 B
+left, about 45 % more CPU than JU-06. So JU-06 came closer to the Juno inside the VA's voice, on what set the
+conversion furthest from it over the 117 factory presets: the HPF played flat (92 presets), the chorus as the FM-1's
+send (60), a resonance that would not self-oscillate (17 at RES 115 and up), decays and releases past the VA's 10 s
+(13 and 9). Three settings of the patch's version 6 ("The patch and the blob"), the FM-1 only (`VA_JN`, under
+`FELUCCA_JU06`: the SMK-37's build is the bytes it was), each off by default, so every sound saved before plays as it
+did, bit for bit (`tests/golden.txt`: every VA render the same). The constants are FM-106's (PatttF/fm-106 a17aeb5,
+GPL-3.0-only as ChoralRoot: LICENSING.md), rewritten in fixed point; no code of it is copied.
+
+- **HPF** (FILTER+ col 1; the panel's VCF lane 2): the Juno's four positions, on the part after its voices
+  (`engine_t.post`, `eng_va.c va_post`, in RAM with `CR_HOT_VA`), as the Juno has its HPF after the VCA and FM-106
+  filters the sum of its voices (`fm106_hpf_process`). BOOST: two 1-pole TPT shelves, +10.5 dB at DC, +1.4 dB up
+  high; FLAT: nothing runs; 236HZ and 754HZ: a 1-pole TPT high-pass. Not FLAT, FM-106's 0.35 Hz DC blocker (C38) runs
+  before it. Its output saturates at the mix's 884000. It takes the part's mid: the side of SPREAD and USPREAD passes
+  unfiltered.
+- **CHORUS** (VOICE col 1; the panel's LFO screen): FM-106's model of the Juno's BBD chorus (`fm106_chorus_process`),
+  in the part (`va_post`): I 0.514 Hz +-81 samples, II 0.863 Hz +-75, I+II 9.75 Hz +-9 (the triangle rounded towards
+  a sine), round 154 samples (3.5 ms); I and II read the line left and right in antiphase (the part's side: L = mid -
+  side, R = mid + side, so `engine_t.post` takes the side and its flag), I+II both at once (a vibrato, mono); dry x
+  0.647, wet x 0.943 (FM-106's IC6 0.863 : 1.257). Simplified: two 1-pole 9.6 kHz low-passes into the line instead of
+  its two 2nd-order Butterworths, a linear read as the FM-1's own chorus (`cr_fx.c xc_block`) instead of its Hermite,
+  no soft limit, the delay moved by the block. The line: 256 `int16` a part (the part / 32), 1 KB in RAM; the
+  states (the HPF's, the triangle, the line's filters) in the pool, afresh at the part's first block without a voice.
+  The FM-1's CHORUS send stays the part's: the converter writes 0, the user may add it.
+- **JUNO** (VOICE col 2; the panel's LFO screen; on in INIT JU-06 and every new conversion): the Juno's ranges.
+  ENV n's DEC and REL last 3 times as long (`va_env_c`: a third of the coefficient), 3 ms .. 30 s instead of 1 ms ..
+  10 s, shown on the glide's scale (`F_GLIDE`); the VCA gate's values (ATK 6, DEC 0, SUS 127, REL 16) stay the
+  converter's, its release 9.6 ms. RES up to 96 is the VA's law, above it the Juno's: the damping (2432 + 120) u^2 /
+  961 - 120 with u = 127 - RES (`VA_JK0`, `VA_JKB`), 0 at about RES 120 (the Juno-106 at about 119 of 127, its
+  ladder's k at 4), slightly negative from 121: the filter sings at its cutoff. On the plain low-pass alone (no
+  SPREAD, USPREAD or FTYPE between types: those keep the VA's law, and do not self-oscillate), through a loop whose
+  band-pass state is soft-saturated (`soft_knee`, `VA_JKNEE` 6000) instead of the hard clamp: the oscillation
+  settles at 0.25 .. 0.37 of a voice, THD under 0.4 %, its pitch the cutoff's; a fresh voice at RES's top is seeded
+  (`VA_JSEED`), so the filter sings with no oscillator, from 10 to 160 ms (the lowest cutoffs slowest).
+- **The converter** (`web/fm1juno.js junoToVa`, `panel`): the HPF's position (`(hpf + 3) & 3`), the chorus, JUNO;
+  DEC and REL on the x3 scale; RES on the Juno's law (`jvResOf`: 127 when the Juno's k is 4 or more); P_CHOR 0; the
+  `hp` and `subHp` level factors gone (the HPF acts); a note past 30 s ("JU-06's longest decay / release is 30 s":
+  6 decays and 4 releases of the presets go up to 106 s at FM-106). A VA sound (no `panel`) keeps its layout, the
+  VA's ranges and the drifting copy for the chorus. The presets, INIT JU-06 and the packs are converted again
+  (`ju06_presets.h`, the factory A / B, Future Classic, Lixor and `factory-ju-06` packs).
+- **Levels** against FM-106's renders (`tests/va_levels.c`, the 128 factory sounds, VA minus FM-106 about their
+  median): the spread from 6.75 dB to 5.72 dB; the sounds at Juno RES 115 and up from -7.1 dB to -1.3 dB, the knee
+  chosen for it (24000: +4.5 dB, three of them +12 .. +19; 3000: -5.2). The HPF groups closer to 0. No global trim:
+  the pack's median against the VA factory's moved nearer (held -21.9 to -19.2 LUFS against -16.3, phrase -20.3 to
+  -18.5 against -17.9, notes -26.0 to -23.9 against -23.5).
+- **The sounds already on an FM-1** (Future Classic and Lixor placed by the manager, user sounds) stay as they are:
+  version 5, the VA's ranges, their chorus the send. Placed again from the manager, they get the new conversion.
+  The installers' `ju-06-install.json` keeps the digests of the copies they placed until 0.46-ju06.4 (the copies on
+  the units; `tests/fixtures/ju06-placed.json` holds those sounds for the tests).
+- **Limits**: past 30 s a decay or release is capped (a note); the chorus's Butterworths, soft limit and Hermite
+  read are simplified (above); SPREAD and USPREAD's side passes the HPF and the chorus unfiltered; the
+  self-oscillation is the plain low-pass's only.
+- **Cost**: host instructions a sample (`tests/regress.c`, 8 notes): INIT JU-06 1347 (1350 before), STRINGS (BOOST,
+  chorus II) 1733 (1638), PLUCK BELL (BOOST, chorus II) 1782 (1684), SYNTH BASS I 1836 (1791), CLOCK CHIMES (BOOST,
+  chorus I, RES 127) 1673: under the VA's heaviest (2648).
+- **Tests**: `tests/cr_va_test.c` (`t_juno`: the columns and their bits beside slot 8's fine flag, versions 4 / 5 /
+  6 and the round trip, DEC / REL on the glide's scale and a release 3 times as long; `t_jres`: RES 127 with no
+  oscillator sings at the cutoff (the pitch from interpolated zero crossings), settled by 0.25 s at 0.25 .. 0.37 of
+  a voice, at several cutoffs; RES 118 rings and does not sing, JUNO off at 127 is silent; RES 0 / 48 / 96 the VA's
+  samples bit for bit; RES 127 with DRIVE 127, FENV 63 and 6 voices within 6 voices' peak; `t_jdsp`: FLAT and OFF
+  touch nothing; the HPF's gain at 9 frequencies within 0.05 dB of FM-106's float reference, -3 dB at 236 Hz and
+  754 Hz, BOOST +10.1 dB at 20 Hz and +1.4 high; BOOST on a loud low note within the mix's bound; the chorus's taps
+  (left 154 - depth, right 154 + depth, I+II both at 154 - 9 and no side) and its triangle within the line; the
+  state afresh at rest), `tests/cr_ju06_test.c` (33 panel columns), `tests/cr_layout_test.c`,
+  `tests/gen_layout_test.py`, `tests/cr_pool_test.c` and `tests/cr_res2_test.c` (BRASS's chorus I in its patch, the
+  send 0), `tests/regress.c` (the five JU-06 goldens), `web/test_juno.mjs` (the converter: the bits, the x3 times
+  within 4 %, the RES law's damping against the VA's, the gate), `web/test_sounds.mjs` and `tests/install_test.py`
+  (`vaV6Of` / `vaToV5`, `va_v6_of` / `va_to_v5`: the notes, the remapped RES, the chorus as the send).
 
 ## Tests
 

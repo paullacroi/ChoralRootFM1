@@ -336,7 +336,11 @@ ok(jp.length === 118 && LEFT_OUT.length === 11 && jp[0].name === "INIT JU-06" &&
 ok(["B14 ORGAN I 2", "B31 BRASS 2", "B55 BRASS ENS 2", "B84 HIGH STRGS 2", "B85 ROCKET MEN 2", "A62 CLAV.", "B51 CLAV", "B54 AUTO REL SWP"]
      .every((x) => jp.some((p) => `${p.place} ${p.name}` === x)) && !jp.some((p) => LEFT_OUT.includes(p.place)),
    "JU-06 presets: Roland's names (a second alike: \" 2\"; over 12: by hand), no drum, percussion nor effect");
-ok(jh.sizes.total <= 8128 - 512, `JU-06 presets: ${jh.sizes.total} bytes, the third region's 8128 with 512 to spare`);
+// the third region holds QUAD's, GRAIN's and WHEEL's lists too since 0.46-ju06.5 (1656 B, firmware/src/cr_res.h): the
+// device build's linker is the guard, this one keeps the generator from growing past it
+ok(jh.sizes.total + 1656 <= 8128 - 64, `JU-06 presets: ${jh.sizes.total} bytes, with the other lists' 1656 the third region's 8128 with 64 to spare`);
+ok(jh.cols.every((i) => ![27, 28, 31, 29, 97, 98, 32, 34, 35, 36].includes(i)),
+   "JU-06 presets: no column for the macros nor ENV 1 (the reader takes them from the preset_t)");
 
 /* ------------------------------------------------------------------ the firmware --- */
 const bin = fileURLToPath(new URL("../build/host/sound_templates", import.meta.url));   // (a path with spaces: not .pathname)

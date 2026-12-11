@@ -140,11 +140,11 @@ none and keep the title rules:
 | OSC | 1 | `stack`, 4 rows | OSC 1–4 | Wave · Level · Coarse · Fine (pages `OSC n`) | `OSC 2 · A` |
 | OSC | 2 | `stack`, 4 rows | OSC 1–4 | whatever the `OSC n+` pages publish (Mode · Shape · Key trk · Sync/Ring today; `–` where an oscillator has none) | `OSC 2 · B` |
 | OSC | 3 | `edit8` `tall`, one row | the mixer (one lane) | the LEVEL of OSC 1 · 2 · 3 · 4, four tall bars | `OSC · MIX` |
-| FILT | 1 | `edit8`, wide filter curve | A, B | A: Cutoff · Reso · Ftype · Env amt (`FILTER`: CUT RES FTYPE FENV); B: the `FILTER+` page (Key trk · (blank) · Spread · Drive) | `FILTER` |
-| ENV | 1–4 | `edit8`, wide AHDSR of that envelope | A, B | A: Attack · Decay · Sustain · Release (`ENV n`); B: Hold (· Velocity on ENV 1) (`ENV n+`) | `ENV 1 · amp`, `ENV 2 · filter`, `ENV 3 · free` |
+| FILT | 1 | `edit8`, wide filter curve | A, B | A: Cutoff · Reso · Ftype · Env amt (`FILTER`: CUT RES FTYPE FENV); B: the `FILTER+` page (Key trk · (blank; on the FM-1 since 0.46-ju06.5 HPF: BOOST, FLAT, 236HZ, 754HZ) · Spread · Drive) | `FILTER` |
+| ENV | 1–4 | `edit8`, wide AHDSR of that envelope | A, B | A: Attack · Decay · Sustain · Release (`ENV n`; with Juno on, Decay and Release on `F_GLIDE`'s scale, 3 ms .. 30 s: `deep->desc`, fmt 20); B: Hold (· Velocity on ENV 1) (`ENV n+`) | `ENV 1 · amp`, `ENV 2 · filter`, `ENV 3 · free` |
 | LFO | 1 | `stack`, 4 rows | LFO 1–4 | Rate · Wave · Depth · Fade | `LFO 1 · A` |
 | LFO | 2 | `stack`, 4 rows | LFO 1–4 | Sync (`LFO SYN`, column n) | `LFO 1 · B` |
-| LFO | 3 | `edit8`, one row | one (the `VOICE` page, the LFO section's last: a page of its own) | Uspread (USPREAD, the unison's stereo spread: docs/VA.md); KNOB 2–4 blank | `VOICE` |
+| LFO | 3 | `edit8`, one row | one (the `VOICE` page, the LFO section's last: a page of its own) | Uspread (USPREAD, the unison's stereo spread: docs/VA.md); KNOB 2–4 blank (on the FM-1 since 0.46-ju06.5: Chorus, OFF I II I+II; Juno, OFF ON: docs/VA.md "Closer to the Juno-106") | `VOICE` |
 | MOD | 1 | `stack`, 8 rows, text only | slots 1–8 | Source · Dest · Amount (bipolar; hundredths, `+0.30` `+12.00`: tenths below 6, whole numbers from 6, docs/VA.md "matrix") | `MOD 3` |
 | FX | 1 | `edit8`, one row | one | Drive · Chorus · Delay · Reverb (the platform sends) | `FX` |
 | MIX | 1 | `edit8`, two rows | A, B | A: Level · Pan · Voice · Glide; B: Transpose · Detune · Priority · Gl. mode (Glide: the format `F_GLIDE`, 3 ms .. 30 s, the editor protocol's fmt 20; issue 46) | `MIX` |

@@ -19,7 +19,9 @@
 // patch of INIT JU-06 (JUP_INIT: pairs on the init patch), then per preset a mask of JU06_MASK bytes over the
 // JU06_COLS values that some preset sets, and the values of the set ones (eng_va.c ju06_preset_patch). A preset's
 // macros (e) are its patch's (va_track_loaded loads a preset's patch when the part's macros are its), its envelope
-// (env) ENV 1's, its sends (fx) the chorus alone (the Juno's chorus: the part's CHORUS send, cr_ui.c cu_load).
+// (env) ENV 1's, its sends (fx) the chorus alone (the Juno's chorus: the part's CHORUS send, cr_ui.c cu_load). The
+// macros' and ENV 1's values are not columns: the reader takes them from the preset_t (since 0.46-ju06.5: 9 columns,
+// 650 B fewer, for QUAD's lists in the region).
 // Deterministic.
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -46,6 +48,7 @@ const SHORT = {
 const SHORT_AT = { B14: "ORGAN I 2", B31: "BRASS 2", B55: "BRASS ENS 2", B84: "HIGH STRGS 2", B85: "ROCKET MEN 2" };
 const MACRO = [27, 28, 31, 29, 97, 98, 32, 36];             // eng_va.c VA_MACRO: CUT RES FENV DRIVE MIX DTN ATK REL
 const ENV1 = [32, 34, 35, 36];                               // ENV 1's ATK DEC SUS REL (preset_t.env)
+const OWN = new Set([...MACRO, ...ENV1]);                    // the values a preset_t carries: never columns nor pairs
 const PLACE = (k) => `${"AB"[k >> 6]}${1 + ((k >> 3) & 7)}${1 + (k & 7)}`;   // pack index 0..127 -> A11..B88
 
 // the presets: [{place, name, values (108), macros, env, chorus}], INIT JU-06 first
@@ -82,9 +85,12 @@ export function ju06Presets() {
 // the C header and its sizes
 export function ju06Header(list = ju06Presets()) {
   const init = junoVaInit(), base = list[0].values;
-  const cols = base.map((_, i) => i).filter((i) => list.some((p) => p.values[i] !== base[i]));
+  const cols = base.map((_, i) => i).filter((i) => !OWN.has(i) && list.some((p) => p.values[i] !== base[i]));
   const nmask = (cols.length + 7) >> 3, u8 = (v) => v & 0xFF;
-  const pairs = base.flatMap((v, i) => (v !== init[i] ? [i, u8(v)] : []));
+  const pairs = base.flatMap((v, i) => (v !== init[i] && !OWN.has(i) ? [i, u8(v)] : []));
+  for (const p of list)                        // the reader writes them back as int8_t, va_clampv'd: they must fit
+    for (const i of OWN)
+      if (p.values[i] < -128 || p.values[i] > 127) throw new Error(`${p.place}: value ${i} ${p.values[i]} is not an int8_t`);
   const rows = list.map((p) => {
     const mask = new Array(nmask).fill(0), vals = [];
     if (p !== list[0])
@@ -108,15 +114,17 @@ export function ju06Header(list = ju06Presets()) {
     " * patches (Roland's; web/packs/ju-06-factory-a.json, -b.json) and their names (tools/juno/ju06_factory_names.json):",
     ` * INIT JU-06 and ${list.length - 1} patches, A11..B88 but for ${LEFT_OUT.join(" ")}. ${sizes.total} bytes, in the FM-1's third`,
     " * resource region (cr_res.h RES3_JU06): the presets, their names, INIT JU-06's patch, the columns, the masks and",
-    " * values (eng_va.c ju06_preset_patch). Included by eng_va.c alone */",
+    " * values (eng_va.c ju06_preset_patch: the macros' and ENV 1's values from the preset_t). Included by eng_va.c alone */",
     "#pragma once",
     `#define JU06_NPRESETS ${list.length}u`,
     `#define JU06_NCOL ${cols.length}u           /* the patch values some preset sets */`,
     `#define JU06_MASK ${nmask}u            /* a preset's mask: bit c & 7 of byte c >> 3, column c set */`,
-    "/* INIT JU-06: the init patch (eng_va.c va_init_patch) with these (index, value) pairs, 0xFF ends */",
+    "/* INIT JU-06: the init patch (eng_va.c va_init_patch) with these (index, value) pairs, 0xFF ends, then its macros",
+    " * and ENV 1 (JU06_PRESETS[0]) */",
     "static const uint8_t JUP_INIT[] RES3_JU06 = {",
     ...wrap(pairs, "    "), "    0xFF};",
-    "/* the columns: the patch values (eng_va.c VA_NP) that some preset sets, the others stay INIT JU-06's */",
+    "/* the columns: the patch values (eng_va.c VA_NP) that some preset sets, the others stay INIT JU-06's (the macros'",
+    " * and ENV 1's: the preset's preset_t) */",
     "static const uint8_t JU06_COLS[JU06_NCOL] RES3_JU06 = {",
     ...wrap(cols, "    "), "};",
     "/* per preset (INIT JU-06 first, its mask 0): its mask, then the set columns' values in turn (int8_t) */",

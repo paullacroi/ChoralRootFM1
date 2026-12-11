@@ -599,6 +599,7 @@ static void va_edits(const uint8_t *e, int8_t *p)   /* (index, value) pairs on p
 static void ju06_preset_patch(uint32_t k, int8_t *p)
 {
     const uint8_t *d = JU06_PDATA, *m;
+    const preset_t *pr = &JU06_PRESETS[k];
     uint32_t c;
     va_edits(JUP_INIT, p);
     for (;; k--) {
@@ -611,8 +612,14 @@ static void ju06_preset_patch(uint32_t k, int8_t *p)
                 d++;
             }
         if (!k)
-            return;
+            break;
     }
+    /* the macros and ENV 1 (ATK DEC SUS REL): the preset_t's, its patch's values (tools/juno/make_ju06_presets.mjs
+     * keeps them out of the columns since 0.46-ju06.5) */
+    for (c = 0; c < 8u; c++)
+        p[VA_MACRO[c]] = va_clampv(VA_MACRO[c], pr->e[c]);
+    for (c = 0; c < 4u; c++)
+        p[VA_ENV(0, c ? c + 1u : VE_ATK)] = va_clampv(VA_ENV(0, c ? c + 1u : VE_ATK), (int8_t)pr->env[c]);
 }
 #endif
 static void va_preset_patch_of(uint32_t eng, uint32_t k, int8_t *p)   /* engine eng's preset k (the VA's, JU-06's) */
@@ -1397,13 +1404,6 @@ CR_HOT_VA static int va_render(track_t *t, voice_t *v, int32_t *out, int32_t *si
     kd = 8192 - clamp(p[VA_RES] + (dres >> 14), 0, 127) * 60;
     spr = dspr ? clamp(p[VA_FSPREAD] + (dspr >> 14), 0, 127) : p[VA_FSPREAD];   /* SPREAD: the left SVF's cutoff
                                                                                   * down, the right's up, +-1 octave */
-    if (spr) {
-        int32_t off = (spr * 7235) >> 8;         /* (14.02 cutoff steps an octave, << 8) */
-        tsvf_coef_k(&c, cut - off, kd);
-        tsvf_coef_k(&cr, cut + off, kd);
-    } else {
-        tsvf_coef_k(&c, cut, kd);
-    }
     /* FTYPE's position, 1/8192 of a type (LP BP HP NOTCH at 0 8192 16384 24576), round the cycle; the matrix's FTYPE
      * at most one cycle either way */
     fpos = ((uint32_t)p[VA_FTYPE] << 8) + (uint32_t)clamp(dfm >> 6, -32767, 32767);
@@ -1417,17 +1417,24 @@ CR_HOT_VA static int va_render(track_t *t, voice_t *v, int32_t *out, int32_t *si
      * law, the damping (VA_JK0 + VA_JKB) u^2 / 31^2 - VA_JKB with u = 127 - RES: 2432 at 96 as the VA's, 0 at
      * ~120.3 (the Juno-106 at ~119 of 127, its ladder's k at 4), -0.03 at 127: the filter sings at its cutoff (the
      * JUNO loop below: its band-pass state soft-saturated, the level settles at 0.25 .. 0.37 of a voice; from a
-     * fresh voice in 10 .. 160 ms, the lowest cutoffs slowest: the SVF's Q13 coefficients round there) */
+     * fresh voice in 10 .. 160 ms, the lowest cutoffs slowest: the SVF's Q13 coefficients round there). Before the
+     * coefficients: one tsvf_coef_k for both laws */
     jk = 0;
     if (VA_JUNO(p) && !fpos && !spr && !up) {
-        int32_t r = clamp(p[VA_RES] + (dres >> 14), 0, 127), u = 127 - r;
-        if (r > 96) {
+        int32_t u = 127 - clamp(p[VA_RES] + (dres >> 14), 0, 127);
+        if (u < 31) {
             kd = (VA_JK0 + VA_JKB) * u * u / 961 - VA_JKB;
-            tsvf_coef_k(&c, cut, kd);
             jk = 1;
         }
     }
 #endif
+    if (spr) {
+        int32_t off = (spr * 7235) >> 8;         /* (14.02 cutoff steps an octave, << 8) */
+        tsvf_coef_k(&c, cut - off, kd);
+        tsvf_coef_k(&cr, cut + off, kd);
+    } else {
+        tsvf_coef_k(&c, cut, kd);
+    }
     /* the amplitude: ENV 1 by velocity, the matrix's AMP, the voice's (fades, LFO -> AMP); UNISON as FM6 */
     {
         int32_t vel = v->mvel ? v->mvel : v->vel, va = p[VA_VEL];

@@ -116,7 +116,7 @@ docs/BOOT-SAFETY.md. "Linked" sizes are from `nm -S` on build/choralroot.elf.
 | 0xC8000..0xDBFFF | the ten loop slots | live |
 | 0xDC000..0xDFFFF | **the second resource region since 3y296** (cr_res.h CR_RES2): its header, then the kerning of M and CRB, the factory presets' lists of PROPHET, CZ-1, VA and FM6, FM6's factory voices (12 540 of 16 320 B; room kept for drum kits). Before: 0.21's user banks (before them Felucca's user presets), free since 3y231 | the update loader writes it (the package's res2.bin); the app reads it |
 | 0xE0000..0xE4FFF | the update loader's staging | during an update only |
-| 0xE5000..0xE6FFF | **the third resource region since 0.46-ju06.4** (cr_res.h CR_RES3, FM-1 only): its header, then JU-06's factory presets (the Juno-106's, firmware/src/ju06_presets.h: 7 000 of 8 128 B). Before: never used (fm1-base and FIZZ keep their BLE store here) | the update loader writes it (the package's res3.bin); the app reads it |
+| 0xE5000..0xE6FFF | **the third resource region since 0.46-ju06.4** (cr_res.h CR_RES3, FM-1 only): its header, then JU-06's factory presets (the Juno-106's, firmware/src/ju06_presets.h: 7 000 of 8 128 B; 6 339 since 0.46-ju06.5) and since 0.46-ju06.5 QUAD's, GRAIN's and WHEEL's factory lists (1 656 B). Before: never used (fm1-base and FIZZ keep their BLE store here) | the update loader writes it (the package's res3.bin); the app reads it |
 | 0xE7000..0xE7FFF | 4 KB (Melodee reads 0xE7000 as a possible VM) | **never used** |
 | 0xE8000 | the stock VM: the radio's factory calibration (records 106, 107, 108, 187) | kept, never written (Bluetooth would read it: docs/BLE-LINK.md) |
 | 0xE9000 | BTIF, the stock firmware's Bluetooth pairing | kept, never written |

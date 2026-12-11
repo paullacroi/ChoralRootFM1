@@ -168,7 +168,7 @@ static int32_t pop_render(track_t *t, uint32_t nb, int32_t *edge, int32_t *in, i
 
 int main(void)
 {
-    static uint8_t frame[600];
+    static uint8_t frame[600], sent[600];          /* sent: the part's tone dump as sent back (a whole frame) */
     uint8_t raw[CZ_BYTES], raw2[CZ_BYTES], b[CZ_BYTES], b2[CZ_BYTES];
     track_t *t = &trk[0];
     uint32_t k, i, bad;
@@ -484,7 +484,7 @@ int main(void)
         feed(R, 8);
         OK(sx_out_count == 1u && sx_out_n == k && !memcmp(sx_out, frame, k),
            "SysEx out: a send request (70 11 60) -> the part's tone dump, the frame received byte for byte");
-        memcpy(b, sx_out, sx_out_n);
+        memcpy(sent, sx_out, sx_out_n);              /* (into b, CZ_BYTES, until 2026-12-11: past its end) */
     }
     {
         static const uint8_t R[8] = {0xF0, 0x44, 0x00, 0x00, 0x70, 0x10, 0x60, 0xF7};
@@ -504,7 +504,7 @@ int main(void)
     feed(frame, k);
     OK(!memcmp(cz_patch[0].raw, raw2, CZ_BYTES), "SysEx in: an invalid tone is refused (the part keeps its tone)");
     trk[0].eng_req = 0;
-    feed(b, k);
+    feed(sent, k);
     OK(!memcmp(cz_patch[0].raw, raw2, CZ_BYTES), "SysEx in: no CZ-1 part: nothing changes");
 
     /* ---- the banks ---- */

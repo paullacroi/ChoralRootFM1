@@ -46,9 +46,12 @@ jobs:
           node-version: "24"
       - name: clang as cc, FriBiDi, Python packages
         run: |
-          # the suites call cc; clang, as on a Mac (gcc warns differently under -Werror)
+          # the suites call cc: clang, as on a Mac (gcc warns differently under -Werror), with glibc's POSIX and
+          # math names visible under -std=c99 as macOS's headers have them (M_PI, clock_gettime, struct timespec..;
+          # no test defines a feature macro of its own)
           mkdir -p "$RUNNER_TEMP/bin"
-          ln -s "$(command -v clang)" "$RUNNER_TEMP/bin/cc"
+          printf '#!/bin/sh\nexec clang -D_GNU_SOURCE "$@"\n' > "$RUNNER_TEMP/bin/cc"
+          chmod +x "$RUNNER_TEMP/bin/cc"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
           # Pillow's text layout (libraqm, the fonts' features) loads FriBiDi
           sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends libfribidi0 libraqm0

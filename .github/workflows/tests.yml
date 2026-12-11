@@ -1,0 +1,88 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# The host tests, on every pull request to main, every push to main, and by hand. Its job "host" is the check main's
+# branch rule requires before a pull request merges: auto-merge waits for it.
+# It runs on Linux (clang as cc), because GitHub's Linux runners are always there; on 2026-12-11 three runs out of
+# four waited 15 minutes for a macOS runner and were cancelled. Every suite of tests/run_all.sh that runs on Linux
+# runs here, and the regression suite (golden renders, health, voices) as run_tests runs it.
+# Left to tests-macos.yml, which runs alongside but is not required:
+#   - the emulator (CoreMIDI): emu_build, test_cr, test_persist;
+#   - regress.c's CPU budget, which reads the macOS kernel's instruction count; on Linux regress says it skips it.
+# On Linux, cc is clang with two things macOS's headers give the tests: glibc's POSIX names (-D_DEFAULT_SOURCE) and
+# <os/lock.h> (.github/ci/linux/os/lock.h, a real spin lock).
+# Not here at all:
+#   - build, test_retired, test_res and run_tests need the JieLi toolchain (release.yml makes the device build,
+#     through fm1-build);
+#   - wasm_build, layout_build, layout_test and wasm_smk need Emscripten.
+# The logs of a failed suite (build/scratch/logs, build/host/*.log) are the run's artifact "logs".
+name: tests
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  host:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - name: clang as cc, FriBiDi, Python packages
+        run: |
+          # the suites call cc: clang, as on a Mac (gcc warns differently under -Werror), with glibc's POSIX and
+          # math names visible under -std=c99 as macOS's headers have them (M_PI, clock_gettime, struct timespec..;
+          # no test defines a feature macro of its own; _DEFAULT_SOURCE, not _GNU_SOURCE, whose C23 macros
+          # (memchr through _Generic) -std=c99 -pedantic refuses), and macOS's <os/lock.h> from .github/ci/linux
+          mkdir -p "$RUNNER_TEMP/bin"
+          printf '#!/bin/sh\nexec clang -D_DEFAULT_SOURCE -isystem %s/.github/ci/linux "$@"\n' "$GITHUB_WORKSPACE" \
+            > "$RUNNER_TEMP/bin/cc"
+          chmod +x "$RUNNER_TEMP/bin/cc"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          # Pillow's text layout (libraqm, the fonts' features) loads FriBiDi
+          sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends libfribidi0 libraqm0
+          # the reference builds' Pillow and fontTools (tools/hub_build.sh: another version draws the UI fonts
+          # otherwise, and cr_draw's goldens differ)
+          PILLOW=$(sed -n 's/^PILLOW_VERSION=\([^ ]*\).*/\1/p' tools/hub_build.sh)
+          FONTTOOLS=$(sed -n 's/^FONTTOOLS_VERSION=\([^ ]*\).*/\1/p' tools/hub_build.sh)
+          python3 -m pip install --disable-pip-version-check "Pillow==$PILLOW" "fonttools==$FONTTOOLS" numpy
+          python3 -c "from PIL import features; assert features.check('raqm'), 'Pillow without libraqm'"
+      - name: Generated headers (tools/build.py generate)
+        run: cc --version | head -1 && python3 -c "import sys; sys.path.insert(0, 'tools'); import build; build.generate()"
+      - name: Suites (tests/run_all.sh)
+        run: >-
+          sh tests/run_all.sh --only
+          cr_tests,cr_draw,install,releases,layout_gen,web_backup,web_manager,web_prog,web_sounds,web_dnsnd,web_dn2,web_juno,web_installer,web_web
+      - name: Regression (tests/regress.c, as run_tests runs it)
+        run: |
+          cc -O2 -w -Ibuild/gen -Ifirmware/src -o build/host/regress tests/regress.c -lm
+          ./build/host/regress tests/golden.txt tests/cpu_baseline.txt
+      - name: JU-06's factory presets match their sources
+        run: node tools/juno/make_ju06_presets.mjs --check
+      - name: Logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: logs
+          path: |
+            build/scratch/logs
+            build/host/*.log
+          if-no-files-found: ignore

@@ -2556,7 +2556,7 @@ static void s_extclock_jitter(void)
     uint64_t sent = 0, got = 0, base = 0;
     int32_t err, worst = 0;
     int started = 0;
-    char name[200];
+    char name[288];   /* (the Clock In line below: up to 258 characters with its numbers) */
     reset();
     cr_set_tempo(&C, 120);
     rt0 = L.rt;

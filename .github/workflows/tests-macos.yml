@@ -1,0 +1,62 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# What tests.yml cannot run on Linux, on macOS as the suites are written (clang, Homebrew's SDL2 and FriBiDi):
+#   - the emulator (CoreMIDI): emu_build, test_cr, test_persist;
+#   - regress.c with its CPU budget (the kernel's instruction count, against tests/cpu_baseline.txt).
+# On every pull request to main, every push to main, and by hand, beside tests.yml. Not required by main's rule:
+# GitHub's macOS runners are often short (2026-12-11: three runs out of four waited 15 minutes and were cancelled),
+# so a run with no runner must not hold a merge. Read its result on the pull request.
+name: tests-macos
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-macos-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  macos:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    env:
+      # Pillow's text layout (libraqm) loads Homebrew's FriBiDi from here, as on a Mac (tools/emu/build.sh)
+      DYLD_FALLBACK_LIBRARY_PATH: /opt/homebrew/lib
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Python packages, SDL2 and FriBiDi
+        run: |
+          python3 -m pip install --disable-pip-version-check Pillow fonttools numpy
+          brew install sdl2 fribidi
+          python3 -c "from PIL import features; assert features.check('raqm'), 'Pillow without libraqm'"
+      - name: Generated headers (tools/build.py generate)
+        run: python3 -c "import sys; sys.path.insert(0, 'tools'); import build; build.generate()"
+      - name: The emulator's suites (tests/run_all.sh)
+        run: sh tests/run_all.sh --only emu_build,test_cr,test_persist
+      - name: Regression with the CPU budget (tests/regress.c)
+        run: |
+          mkdir -p build/host
+          cc -O2 -w -Ibuild/gen -Ifirmware/src -o build/host/regress tests/regress.c -lm
+          ./build/host/regress tests/golden.txt tests/cpu_baseline.txt
+      - name: Logs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: logs-macos
+          path: |
+            build/scratch/logs
+            build/emu/test
+          if-no-files-found: ignore

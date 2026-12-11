@@ -31,7 +31,13 @@
 #define VA_BLOB 110u             /* packed patch: 2 bytes magic / version, VA_NP values (version 4: 106 and 2 zero
                                   * bytes, where version 5 keeps the matrix's fine flags) */
 #define VA_MAGIC 0x56u           /* 'V' */
-#define VA_VER 5u                /* 5: the matrix's fine amounts (VA_MFINE0 / VA_MFINE1 in version 4's padding: a
+#if defined(FELUCCA_JU06) && FELUCCA_JU06
+#define VA_JN 1                  /* the Juno settings (version 6, VA_JHPF below): the FM-1's, with JU-06 */
+#else
+#define VA_JN 0
+#endif
+#define VA_VER (5u + VA_JN)      /* 6 (the FM-1's, 0.46-ju06.5): the Juno settings in VA_MFINE1's bits 1..5 (va_pack
+                                  * writes 6 only with one); 5: the matrix's fine amounts (VA_MFINE0 / VA_MFINE1 in version 4's padding: a
                                   * slot's AMT in tenths; va_pack writes 5 only with one, else 4); 4: FENV in hundredths
                                   * (its fine part at VA_FENVF), a synced LFO RATE an index into N_VA_SYNC (version 3:
                                   * FENV whole, a synced RATE x 14 / 128 into 14 divisions; version 2: TYPE 0..3 and
@@ -57,7 +63,8 @@ enum {
                                                           * version 2's FILTER MORPH), SPREAD, USPREAD */
     VA_MFINE0, VA_MFINE1,                        /* version 5: the matrix's fine flags, bit k of MFINE0 slot k + 1
                                                   * (1..7), bit 0 of MFINE1 slot 8: the slot's AMT is in tenths
-                                                  * (-5.9 .. +5.9, va_set; 0: whole, as before) */
+                                                  * (-5.9 .. +5.9, va_set; 0: whole, as before); version 6: MFINE1's
+                                                  * bits 1..5 the Juno settings (VA_JHPF) */
     VA_NP
 };
 #define VA_ENV(k, f) (VA_ENV0 + (k) * VE_N + (f))
@@ -75,6 +82,24 @@ enum { VD_OFF, VD_PITCH, VD_PIT1, VD_LVL1 = VD_PIT1 + 4, VD_SHP1 = VD_LVL1 + 4, 
        VD_PAN, VD_RATE1, VD_FTYPE = VD_RATE1 + 4, VD_DRIVE, VD_SPREAD, VD_FENV, VD_DEP1,
        VD_N = VD_DEP1 + 4 };     /* (append only: the blobs store them) */
 #define VA_FRSV VA_FENVF          /* (its name before version 4) */
+/* version 6 (the FM-1's, 0.46-ju06.5; docs/VA.md "JU-06"): the Juno-106's settings the VA had not, in VA_MFINE1's bits
+ * 1..5, each 0 by default, so a sound without them plays as before, bit for bit: bits 1-2 the part's HPF (0 flat, 1
+ * 236 Hz, 2 754 Hz, 3 the bass boost: the Juno's position + 3 & 3; va_post), bits 3-4 the part's chorus (0 off, 1 I, 2
+ * II, 3 I+II; va_post), bit 5 JUNO, the Juno's ranges (DEC / REL x 3, va_env_tick; RES to self-oscillation,
+ * va_render). Their page columns read VA_XHPF / VA_XCHO / VA_XJUNO, past the patch (va_jget, va_jset) */
+#define VA_JHPF(p) (((uint32_t)(uint8_t)(p)[VA_MFINE1] >> 1) & 3u)
+#define VA_JCHO(p) (((uint32_t)(uint8_t)(p)[VA_MFINE1] >> 3) & 3u)
+#define VA_JUNO(p) (((uint32_t)(uint8_t)(p)[VA_MFINE1] >> 5) & 1u)
+#ifndef VA_JKB
+#define VA_JKB 120               /* JUNO: the damping at RES 127, - (Q12; va_render): it sings from RES ~121 */
+#endif
+#define VA_JK0 2432              /* .. at RES 96, the VA's (8192 - 96 x 60) */
+#ifndef VA_JKNEE
+#define VA_JKNEE 24000           /* .. the band-pass state's knee (the self-oscillation's level) */
+#endif
+#ifndef VA_JSEED
+#define VA_JSEED 1024            /* .. a fresh voice's band-pass state at RES's top (it sings from silence) */
+#endif
 #define VA_NDIV3 14u             /* version 3's LFO SYNC divisions (a synced RATE x 14 / 128) */
 
 static const char *const N_VA_WAVE[] = {"SAW", "SQR", "TRI", "SIN", "PWM", "NOIS"};
@@ -84,6 +109,10 @@ static const char *const N_VA_MPOS[129] = {VA_R4("SIN"), VA_R17("SIN>TRI"), VA_R
     VA_R7("SAW"), VA_R17("SAW>RMP"), VA_R7("RAMP"), VA_R17("RMP>SQR"), VA_R7("SQR"), VA_R24("SQR>PLS"),
     VA_R4("PULSE"), 0};
 static const char *const N_VA_OMODE[] = {"BASIC", "MORPH", "NOISE"};
+#if VA_JN
+static const char *const N_VA_HPF[] = {"BOOST", "FLAT", "236HZ", "754HZ"};   /* the Juno's HPF positions 0..3 */
+static const char *const N_VA_CHO[] = {"OFF", "I", "II", "I+II"};
+#endif
 static const char *const N_VA_NTYPE[VW_N] = {"WHITE", "BROWN", "VINYL", "WHITE", "WHITE", "WHITE"};   /* NOISE's WAVE
                                                                          * (a stored value above VINYL plays WHITE) */
 static const char *const N_VA_SRC[] = {"OFF", "ENV1", "ENV2", "ENV3", "ENV4", "LFO1", "LFO2", "LFO3", "LFO4",
@@ -132,6 +161,19 @@ _Static_assert(NELEM(N_VA_SRC) == VS_N && NELEM(N_VA_DST) == VD_N && NELEM(N_VA_
                                                          * va_set; the patch's AMT -64..63 and its fine flag) */
 #define VC_NONE {0, 0, 0, 0, 0, 0, 0}
 #define VA_X 0xFFu               /* an empty column */
+#if VA_JN
+#define VC_HPF {"HPF", F_ENUM, 0, 3, 1, N_VA_HPF, 0}
+#define VC_CHO {"CHORUS", F_ENUM, 0, 3, 0, N_VA_CHO, 0}
+#define VC_JUNO {"JUNO", F_ONOFF, 0, 1, 0, 0, 0}
+enum { VA_XHPF = 0xF0, VA_XCHO, VA_XJUNO };       /* (va_index: the Juno settings, past the patch) */
+#else
+#define VC_HPF VC_NONE
+#define VC_CHO VC_NONE
+#define VC_JUNO VC_NONE
+#define VA_XHPF VA_X
+#define VA_XCHO VA_X
+#define VA_XJUNO VA_X
+#endif
 
 static const eng_page_t VA_PAGES[] = {
     {"OSC 1", {VC_WAVE, VC_LEVEL, VC_COARSE, VC_FINE}},       /* 0  OSC */
@@ -143,7 +185,7 @@ static const eng_page_t VA_PAGES[] = {
     {"OSC 4", {VC_WAVE, VC_LEVEL, VC_COARSE, VC_FINE}},
     {"OSC 4+", {VC_MODE, VC_SHAPE, VC_KTRK, VC_RING}},
     {"FILTER", {VC_CUT, VC_RES, VC_FTYPE, VC_FENV}},          /* 8  FILTER */
-    {"FILTER+", {VC_FKTRK, VC_NONE, VC_FSPREAD, VC_DRIVE}},
+    {"FILTER+", {VC_FKTRK, VC_HPF, VC_FSPREAD, VC_DRIVE}},
     {"ENV 1", {VC_ATK, VC_DEC, VC_SUS, VC_REL}},              /* 10 ENV */
     {"ENV 1+", {VC_HOLD, VC_VEL, VC_NONE, VC_NONE}},
     {"ENV 2", {VC_ATK, VC_DEC, VC_SUS, VC_REL}},
@@ -157,7 +199,7 @@ static const eng_page_t VA_PAGES[] = {
     {"LFO 3", {VC_LRATE, VC_LWAVE, VC_DEPTH, VC_FADE}},
     {"LFO 4", {VC_LRATE, VC_LWAVE, VC_DEPTH, VC_FADE}},
     {"LFO SYN", {VC_LSYNC("SYNC1"), VC_LSYNC("SYNC2"), VC_LSYNC("SYNC3"), VC_LSYNC("SYNC4")}},
-    {"VOICE", {VC_USPREAD, VC_NONE, VC_NONE, VC_NONE}},      /* 23 (the LFO section's last) */
+    {"VOICE", {VC_USPREAD, VC_CHO, VC_JUNO, VC_NONE}},       /* 23 (the LFO section's last) */
     {"MOD 1", {VC_SRC, VC_DST, VC_AMT, VC_NONE}},             /* 24 MOD */
     {"MOD 2", {VC_SRC, VC_DST, VC_AMT, VC_NONE}},
     {"MOD 3", {VC_SRC, VC_DST, VC_AMT, VC_NONE}},
@@ -179,14 +221,14 @@ static const uint8_t VA_MAP[NELEM(VA_PAGES)][4] = {
     VA_OPG(1), {VA_OMODE0 + 1, VA_OSC(1, VO_SHAPE), VA_OSC(1, VO_KTRK), VA_SYNC2},
     VA_OPG(2), {VA_OMODE0 + 2, VA_OSC(2, VO_SHAPE), VA_OSC(2, VO_KTRK), VA_X},
     VA_OPG(3), {VA_OMODE0 + 3, VA_OSC(3, VO_SHAPE), VA_OSC(3, VO_KTRK), VA_RING4},
-    {VA_CUT, VA_RES, VA_FTYPE, VA_FENV}, {VA_FKTRK, VA_X, VA_FSPREAD, VA_DRIVE},
+    {VA_CUT, VA_RES, VA_FTYPE, VA_FENV}, {VA_FKTRK, VA_XHPF, VA_FSPREAD, VA_DRIVE},
     VA_EPG(0), {VA_ENV(0, VE_HOLD), VA_VEL, VA_X, VA_X},
     VA_EPG(1), {VA_ENV(1, VE_HOLD), VA_X, VA_X, VA_X},
     VA_EPG(2), {VA_ENV(2, VE_HOLD), VA_X, VA_X, VA_X},
     VA_EPG(3), {VA_ENV(3, VE_HOLD), VA_X, VA_X, VA_X},
     VA_LPG(0), VA_LPG(1), VA_LPG(2), VA_LPG(3),
     {VA_LFO(0, VL_SYNC), VA_LFO(1, VL_SYNC), VA_LFO(2, VL_SYNC), VA_LFO(3, VL_SYNC)},
-    {VA_USPREAD, VA_X, VA_X, VA_X},
+    {VA_USPREAD, VA_XCHO, VA_XJUNO, VA_X},
     VA_MPG(0), VA_MPG(1), VA_MPG(2), VA_MPG(3), VA_MPG(4), VA_MPG(5), VA_MPG(6), VA_MPG(7),
 };
 
@@ -230,7 +272,8 @@ static va_rng_t va_range(uint32_t i)
     } else if (i == VA_FENVF) {
         r.max = 99;                                     /* FENV's hundredths */
     } else if (i == VA_MFINE1) {
-        r.max = 1;                                      /* (slot 8's fine flag; MFINE0: 0..127, slots 1..7) */
+        r.max = VA_JN ? 63 : 1;                         /* (slot 8's fine flag, version 6 the Juno settings; MFINE0:
+                                                         * 0..127, slots 1..7) */
     }
     return r;
 }
@@ -295,20 +338,25 @@ static int8_t va_clampv(uint32_t i, int32_t v)
     return (int8_t)(v < r.min ? r.min : v > r.max ? r.max : v);
 }
 
-/* the patch -> blob (7-bit bytes: value - min). Version 5 only when a matrix slot is in tenths; else version 4, byte
- * for byte as before (its last 2 bytes 0): a sound without a fine amount still loads on a firmware of version 4 */
+/* the patch -> blob (7-bit bytes: value - min). Version 6 only with a Juno setting, version 5 only when a matrix slot
+ * is in tenths; else version 4, byte for byte as before (its last 2 bytes 0): a sound without them still loads on a
+ * firmware of version 4 (5) */
 static void va_pack(const int8_t *p, uint8_t *b)
 {
     uint32_t i;
     b[0] = VA_MAGIC;
+#if VA_JN
+    b[1] = (uint8_t)p[VA_MFINE1] > 1u ? 6u : p[VA_MFINE0] || p[VA_MFINE1] ? 5u : 4u;
+#else
     b[1] = p[VA_MFINE0] || p[VA_MFINE1] ? VA_VER : 4u;
+#endif
     for (i = 0; i < VA_NP; i++)
         b[2 + i] = (uint8_t)(va_clampv(i, p[i]) - va_range(i).min);
     for (i = 2 + VA_NP; i < VA_BLOB; i++)
         b[i] = 0;
 }
 
-/* a valid blob: version 5 .. 2 (VA_BLOB bytes, VA_NP values; versions 2..4: the last 2 are padding, 0; version 2:
+/* a valid blob: version 6 (the FM-1's) .. 2 (VA_BLOB bytes, VA_NP values; versions 2..4: the last 2 are padding, 0; version 2:
  * TYPE 0..3 where FTYPE is, MORPH 0..127 where version 3 keeps a 0) or version 1 (its first VA_BLOB1 bytes, VA_NP1
  * values; the ranges of version 1's values only grew: SRC / DST gained names at the end) */
 static int va_blob_ok(const uint8_t *b)
@@ -326,6 +374,10 @@ static int va_blob_ok(const uint8_t *b)
             r.max = b[1] == 3u ? 0 : 127;        /* (version 3: 0; version 2: MORPH) */
         else if (b[1] < 5u && i >= VA_MFINE0)
             r.max = 0;                           /* (versions 2..4: the padding) */
+#if VA_JN
+        else if (b[1] < 6u && i == VA_MFINE1)
+            r.max = 1;                           /* (version 5: slot 8's fine flag alone) */
+#endif
         if (b[2 + i] > (uint32_t)(r.max - r.min))
             return 0;
     }
@@ -606,12 +658,34 @@ static uint32_t va_index(uint32_t tr, uint32_t page, uint32_t col)
     return i;
 }
 
+#if VA_JN
+/* the Juno settings' columns (version 6, VA_JHPF): HPF the Juno's position (0 BOOST, 1 FLAT, 2 236HZ, 3 754HZ),
+ * CHORUS 0..3, JUNO 0 / 1 */
+static int32_t va_jget(const int8_t *p, uint32_t i)
+{
+    uint32_t f = (uint32_t)(uint8_t)p[VA_MFINE1] >> 1;
+    return (int32_t)(i == VA_XHPF ? (f + 1u) & 3u : i == VA_XCHO ? (f >> 2) & 3u : f >> 4 & 1u);
+}
+static void va_jset(int8_t *p, uint32_t i, int32_t v)
+{
+    uint32_t sh = i == VA_XHPF ? 1u : i == VA_XCHO ? 3u : 5u, m = i == VA_XJUNO ? 1u : 3u;
+    v = clamp(v, 0, (int32_t)m);
+    if (i == VA_XHPF)
+        v = (v + 3) & 3;
+    p[VA_MFINE1] = (int8_t)(((uint32_t)(uint8_t)p[VA_MFINE1] & ~(m << sh)) | (uint32_t)v << sh);
+}
+#endif
+
 static int32_t va_get(const track_t *t, uint32_t page, uint32_t col)
 {
     uint32_t tr = va_tr(t), i = va_index(tr, page, col);
     int32_t v;
     if (i == VA_X)
         return 0;
+#if VA_JN
+    if (i >= VA_XHPF)
+        return tr < VA_NPART ? va_jget(va_patch[tr], i) : i == VA_XHPF;   /* (the init patch: FLAT, off) */
+#endif
     if (tr >= VA_NPART)
         return va_range(i).def;
     v = va_patch[tr][i];
@@ -636,9 +710,17 @@ static const param_desc_t VA_D_WAVE[VOM_N] = {
 };
 static const param_desc_t VA_D_SHAPE[4] = {{"MORPH", F_PCT, 0, 127, 0, 0, 0}, {"COLOR", F_PCT, 0, 127, 0, 0, 0},
                                            {"DENS", F_PCT, 0, 127, 0, 0, 0}, VC_SHAPE};
+#if VA_JN
+/* JUNO on: ENV n's DEC and REL last 3 times as long (va_env_c): the glide's scale, 3 ms .. 30 s */
+static const param_desc_t VA_D_JT[2] = {{"DEC", F_GLIDE, 0, 127, 64, 0, 0}, {"REL", F_GLIDE, 0, 127, 40, 0, 0}};
+#endif
 static const param_desc_t *va_desc(const track_t *t, uint32_t page, uint32_t col)
 {
     uint32_t tr = va_tr(t), k = page >> 1, mode, w;
+#if VA_JN
+    if (page >= 10u && page < 18u && !(page & 1u) && (col & 1u) && tr < VA_NPART && VA_JUNO(va_patch[tr]))
+        return &VA_D_JT[col >> 1];               /* (ENV n: DEC col 1, REL col 3) */
+#endif
     if (page >= 18u && page < 22u && !col)       /* LFO n: RATE, synced or free */
         return tr < VA_NPART && va_patch[tr][VA_LFO(page - 18u, VL_SYNC)] ? &VA_D_SRATE : 0;
     if (page >= 8u || col != (page & 1u))       /* OSC n: WAVE (col 0); OSC n+: SHAPE (col 1) */
@@ -698,6 +780,12 @@ static void va_set(track_t *t, uint32_t page, uint32_t col, int32_t v)
     int32_t old;
     if (tr >= VA_NPART || (i = va_index(tr, page, col)) == VA_X)
         return;
+#if VA_JN
+    if (i >= VA_XHPF) {
+        va_jset(va_patch[tr], i, v);
+        return;
+    }
+#endif
     if (i < VA_SYNC2 && i % VO_N == VO_WAVE && va_patch[tr][VA_OMODE0 + i / VO_N] == VOM_NOISE)
         v = clamp(v, 0, VN_N - 1);               /* NOISE: WAVE is the noise type */
     if (i == VA_FENV) {                          /* hundredths: the whole part (floor) here, the rest in VA_FENVF */
@@ -915,6 +1003,20 @@ static void va_note_on(track_t *t, voice_t *v)
     s->live = 1;
 }
 
+/* DEC / REL's coefficient (ENV_EXP: 1 ms .. 10 s); JUNO (version 6) a third of it: 3 ms .. 30 s, the Juno-106's
+ * longer decays and releases (FM-106's up to 106 s) */
+static inline uint32_t va_env_c(const int8_t *p, int8_t v)
+{
+    uint32_t c = ENV_EXP[v & 127];
+#if VA_JN
+    if (VA_JUNO(p))
+        c = c * 21845u >> 16;
+#else
+    (void)p;
+#endif
+    return c;
+}
+
 /* one control tick of envelope k: Q15 */
 static int32_t va_env_tick(const int8_t *p, va_voice_t *s, uint32_t k, uint32_t gate)
 {
@@ -936,10 +1038,10 @@ static int32_t va_env_tick(const int8_t *p, va_voice_t *s, uint32_t k, uint32_t 
             s->stage[k] = 3;
         break;
     case 3:
-        x += mulq16(((int32_t)e[VE_SUS] << 17) - x, ENV_EXP[e[VE_DEC] & 127]);
+        x += mulq16(((int32_t)e[VE_SUS] << 17) - x, va_env_c(p, e[VE_DEC]));
         break;
     case 4:
-        x -= mulq16(x, ENV_EXP[e[VE_REL] & 127]);
+        x -= mulq16(x, va_env_c(p, e[VE_REL]));
         if (x < (1 << 12)) {
             x = 0;
             s->stage[k] = 0;
@@ -1075,6 +1177,9 @@ CR_HOT_VA static int va_render(track_t *t, voice_t *v, int32_t *out, int32_t *si
     int32_t acc[CTL], r3[CTL];
     uint32_t sph[CTL], tinc[4];
     int32_t tlvl[4], tshp[4], tsh[4], env[4], A0, A1, dA, a, cut, kd, mixg[2], dwow = 0, spr, up = 0;
+#if VA_JN
+    int32_t jk;
+#endif
     uint32_t fpos;
     tsvf_t c, cr;
     if (!s || !s->live || n > CTL)
@@ -1095,7 +1200,11 @@ CR_HOT_VA static int va_render(track_t *t, voice_t *v, int32_t *out, int32_t *si
     src[VS_KEY] = clamp(((int32_t)v->note - 60) * 512, -32767, 32767);
     src[VS_RAND] = v->mrnd;
     src[VS_MODW] = t->mw * 258;
+#if VA_JN
+    mf = (uint32_t)p[VA_MFINE0] | ((uint32_t)p[VA_MFINE1] & 1u) << 7;   /* the slots in tenths (0: none, as before) */
+#else
     mf = (uint32_t)p[VA_MFINE0] | (uint32_t)p[VA_MFINE1] << 7;   /* the slots in tenths (0: none, as before) */
+#endif
     if (va_lfo[tr].depmod) {                     /* DEP1..4 first: the LFOs' depths, then the LFOs as sources */
         int32_t ddep[4] = {0};
         for (k = 0; k < 8u; k++) {
@@ -1302,6 +1411,22 @@ CR_HOT_VA static int va_render(track_t *t, voice_t *v, int32_t *out, int32_t *si
         int32_t kk = 2 * (int32_t)(v - t->v) - (NPOLY - 1);
         up = clamp(kk * p[VA_USPREAD] * 37, -32767, 32767) >> 4;   /* Q11 */
     }
+#if VA_JN
+    /* JUNO (VA_JUNO) on the plain low-pass (no SPREAD, USPREAD or FTYPE between types): RES above 96 on the Juno's
+     * law, the damping (VA_JK0 + VA_JKB) u^2 / 31^2 - VA_JKB with u = 127 - RES: 2432 at 96 as the VA's, 0 at
+     * ~120.3 (the Juno-106 at ~119 of 127, its ladder's k at 4), -0.03 at 127: the filter sings at its cutoff (the
+     * JUNO loop below: its band-pass state soft-saturated, the level settles at ~0.8 of a voice; from a fresh
+     * voice in 0 .. 0.25 s, the lowest cutoffs slowest: the SVF's Q13 coefficients round there) */
+    jk = 0;
+    if (VA_JUNO(p) && !fpos && !spr && !up) {
+        int32_t r = clamp(p[VA_RES] + (dres >> 14), 0, 127), u = 127 - r;
+        if (r > 96) {
+            kd = (VA_JK0 + VA_JKB) * u * u / 961 - VA_JKB;
+            tsvf_coef_k(&c, cut, kd);
+            jk = 1;
+        }
+    }
+#endif
     /* the amplitude: ENV 1 by velocity, the matrix's AMP, the voice's (fades, LFO -> AMP); UNISON as FM6 */
     {
         int32_t vel = v->mvel ? v->mvel : v->vel, va = p[VA_VEL];
@@ -1326,6 +1451,28 @@ CR_HOT_VA static int va_render(track_t *t, voice_t *v, int32_t *out, int32_t *si
             }
             s->dc = dc;
         }
+#if VA_JN
+        if (jk) {                                /* JUNO, RES above 96: the low-pass, its band-pass state soft-saturated
+                                                  * (VA_JKNEE), the oscillation's level; a fresh voice at RES's top
+                                                  * seeded, so that it sings with no oscillator */
+            s->spr = 0;
+            if (kd <= 0 && !ic1 && !ic2)
+                ic1 = VA_JSEED;
+            for (i = 0; i < n; i++) {
+                int32_t x = acc[i] >> 1, v1, v2, v3, y;
+                if (drv)
+                    x = softclip((x * (g >> 4)) >> 8);
+                v3 = x - ic2;
+                v1 = (c.a1 * ic1 + c.a2 * v3) >> 13;
+                v2 = ic2 + ((c.a2 * ic1 + c.a3 * v3) >> 13);
+                ic1 = soft_knee(clamp(2 * v1 - ic1, -150000, 150000), VA_JKNEE);
+                ic2 = clamp(2 * v2 - ic2, -150000, 150000);
+                y = soft_knee(clamp(v2, -200000, 200000), 16000);
+                a += dA;
+                out[i] += (mulq15(y, a) * (VOICE_FS / 4)) >> 11;
+            }
+        } else
+#endif
         if (!(fpos & 8191u) && !spr && !up) {    /* one SVF, a discrete type, mono: the plain loop */
             s->spr = 0;
             for (i = 0; i < n; i++) {
@@ -1395,6 +1542,138 @@ CR_HOT_VA static void va_render_mono(track_t *t, voice_t *v, int32_t *out, uint3
 {
     va_render(t, v, out, 0, n, m);
 }
+
+#if VA_JN
+/* ---- THE JUNO'S HPF AND CHORUS (0.46-ju06.5; docs/VA.md "JU-06"): value 107's bits 1-4 (VA_JHPF, VA_JCHO), on the
+ * part after its voices (engine_t.post), as the Juno-106 has them after its VCA: FM-106's models (PatttF/fm-106
+ * a17aeb5, GPL-3.0-only: fm106_vcf.h fm106_hpf_process, fm106_chorus.h fm106_chorus_process; LICENSING.md), their
+ * constants at the same 44.1 kHz, in fixed point and simplified (below). Both off: nothing runs, the part as before,
+ * sample for sample. They take the part's mid: SPREAD's and USPREAD's side passes as it is.
+ *   HPF   C38's 0.35 Hz blocker before it (not when FLAT); 236 Hz and 754 Hz: a 1-pole TPT high-pass; the bass
+ *         boost: two 1-pole TPT shelves (59.4 / 72 Hz, 72.3 / 796 Hz) added to the signal: +10.5 dB at DC, +1.4 dB
+ *         up high. Its output saturates at the mix's 884000 (fx.c mix_part_loop's mono clamp)
+ *   CHORUS the BBD's line, 256 samples a part (int16, the part / 32): its triangle (I 0.514 Hz +-81 samples, II 0.863
+ *         Hz +-75, I+II 9.75 Hz +-9 rounded towards a sine) round 154 samples (3.5 ms); I and II read it left and
+ *         right in antiphase (the side), I+II both at once (a vibrato, no side); dry x 0.647, wet x 0.943 (FM-106's
+ *         21209 and 30892 in Q15: IC6's 0.863 : 1.257). FM-106's two 2nd-order 9.66 kHz Butterworths, its soft limit and its 4-point Hermite
+ *         read are two 1-pole 9.6 kHz low-passes into the line and a linear read (the FM-1 chorus's, cr_fx.c
+ *         xc_block); the delay steps by the block (a straight line from the last block's end), as xc_block's
+ * The state starts afresh at the part's first block without a voice (the line's last 5 ms cut, as the voices end) */
+#define VA_CLEN 256u
+typedef struct {
+    int32_t dc, b1, b2, hp;                      /* the HPF's states, Q8 of the part's sample */
+    int32_t f1, f2;                              /* the line's two low-passes (the line's units) */
+    uint32_t ph, w;                              /* the chorus's triangle, the line's write count */
+    int32_t d;                                   /* the left tap's delay at the last block's end, Q8 samples */
+    uint8_t live;                                /* a voice sounded since the last silence */
+} va_jx_t;
+static va_jx_t va_jx[VA_NPART] __attribute__((section(".pool")));
+static int16_t va_cl[VA_NPART][VA_CLEN] __attribute__((section(".pool")));
+
+static inline __attribute__((always_inline)) int32_t va_m(int32_t a, int32_t b, uint32_t sh)
+{
+    return (int32_t)(((int64_t)a * b) >> sh);
+}
+/* a 1-pole TPT low-pass (FM-106's fm106_hpf_cut): x and *s Q8, g Q24 (g / (1 + g)) */
+static inline __attribute__((always_inline)) int32_t va_tpt(int32_t x, int32_t *s, int32_t g)
+{
+    int32_t v = va_m(x - *s, g, 24), lp = *s + v;
+    *s = lp + v;
+    return lp;
+}
+/* the chorus's left tap at phase ph (Q8 samples): the triangle (I+II: x (1.5 - 0.5 x^2), FM-106's) x its depth */
+static inline __attribute__((always_inline)) int32_t va_cdelay(uint32_t cho, uint32_t ph)
+{
+    int32_t x = (int32_t)(ph >> 16) - 32768;
+    x = ((x < 0 ? -x : x) - 16384) * 2;          /* Q15, -1 .. +1 */
+    if (cho == 3u)
+        x = (x * (49152 - ((x * x >> 15) * 16384 >> 15))) >> 15;
+    return 154 * 256 + ((x * (cho == 1u ? 81 : cho == 2u ? 75 : 9)) >> 7);
+}
+
+CR_HOT_VA static void va_post(track_t *t, int32_t *out, int32_t *side, uint8_t *side_on, uint32_t n, uint32_t nr)
+{
+    uint32_t tr = va_tr(t), f, hpf, cho, i;
+    va_jx_t *J;
+    if (tr >= VA_NPART || !n)
+        return;
+    J = &va_jx[tr];
+    f = (uint32_t)(uint8_t)va_patch[tr][VA_MFINE1] >> 1 & 15u;
+    if (!nr || !f) {
+        if (J->live) {                           /* at rest: afresh for the next note */
+            memset(J, 0, sizeof *J);
+            memset(va_cl[tr], 0, sizeof va_cl[tr]);
+        }
+        return;
+    }
+    hpf = f & 3u;
+    cho = f >> 2;
+    if (hpf) {
+        int32_t dc = J->dc, b1 = J->b1, b2 = J->b2, hp = J->hp, g = hpf == 1u ? 277423 : 856006;
+        for (i = 0; i < n; i++) {
+            int32_t x = clamp(out[i], -1048576, 1048575) * 256, y;
+            dc += va_m(x - dc, 837, 24);         /* C38: 0.35 Hz */
+            x -= dc;
+            if (hpf == 3u) {                     /* the bass boost */
+                int32_t l1 = va_tpt(x, &b1, 70704), y1 = l1 + va_m(x - l1, 27019, 15);
+                int32_t l2 = va_tpt(y1, &b2, 86019), y2 = l2 + va_m(y1 - l2, 2979, 15);
+                y = x + va_m(y2, 77000, 15);
+            } else {
+                y = x - va_tpt(x, &hp, g);
+            }
+            out[i] = clamp(y >> 8, -884000, 884000);
+        }
+        J->dc = dc;
+        J->b1 = b1;
+        J->b2 = b2;
+        J->hp = hp;
+    }
+    if (cho) {
+        int16_t *L = va_cl[tr];
+        uint32_t w = J->w, ph = J->ph + (cho == 1u ? 50098u : cho == 2u ? 84114u : 950112u) * n;
+        int32_t f1 = J->f1, f2 = J->f2, de = va_cdelay(cho, ph), d = J->d ? J->d : de, dd = (de - d) / (int32_t)n;
+        int32_t two = cho == 3u || !side ? 0 : 2 * 154 * 256;   /* (the right tap: the left one's mirror round 154) */
+        for (i = 0; i < n; i++, w++) {
+            int32_t x = out[i], c0, c1, wl, wr;
+            uint32_t k;
+            f1 += ((clamp(x >> 5, -32768, 32767) - f1) * 24494) >> 15;   /* 9.6 kHz, twice (the BBD's filters) */
+            f2 += ((f1 - f2) * 24494) >> 15;
+            L[w & (VA_CLEN - 1u)] = (int16_t)f2;
+            d += dd;
+            k = w - 1u - (uint32_t)(d >> 8);
+            c0 = L[k & (VA_CLEN - 1u)];
+            c1 = L[(k - 1u) & (VA_CLEN - 1u)];
+            wl = ((c0 + (((c1 - c0) * (d & 255)) >> 8)) * 30892) >> 10;   /* (x 32 x 30892 / 32768) */
+            x = va_m(x, 21209, 15);
+            if (two) {
+                int32_t dr = two - d;
+                k = w - 1u - (uint32_t)(dr >> 8);
+                c0 = L[k & (VA_CLEN - 1u)];
+                c1 = L[(k - 1u) & (VA_CLEN - 1u)];
+                wr = ((c0 + (((c1 - c0) * (dr & 255)) >> 8)) * 30892) >> 10;
+                out[i] = x + ((wl + wr) >> 1);
+                side[i] += (wr - wl) >> 1;
+            } else {
+                out[i] = x + wl;
+            }
+        }
+        J->f1 = f1;
+        J->f2 = f2;
+        J->w = w;
+        J->ph = ph;
+        J->d = de;
+        if (two)
+            *side_on = 1;
+    } else if (J->d) {                           /* the chorus off: its line afresh for when it comes back */
+        J->d = J->f1 = J->f2 = 0;
+        memset(va_cl[tr], 0, sizeof va_cl[tr]);
+    }
+    J->live = 1;
+}
+#define VA_POST .post = va_post,
+#else
+#define VA_POST
+#endif
 
 /* fx.c mix_part: the part's pan with the matrix's PAN */
 static int32_t va_pan(const track_t *t, int32_t pan)
@@ -1475,6 +1754,7 @@ static const eng_deep_t VA_DEEP = {
     .note_on = va_note_on, \
     .render = va_render_mono, \
     .render2 = va_render, \
+    VA_POST                      /* (the FM-1: the Juno's HPF and chorus) */ \
     .block = va_block, \
     .ownenv = 1, \
     .done = va_done, \

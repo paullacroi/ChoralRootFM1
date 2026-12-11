@@ -582,7 +582,7 @@ async function placeJu06(up) {
     }
     for (const f of plan.packs) sounds.push(...(await fetchJson(`packs/${f}`)).sounds);
     const objs = (await readSounds(req, (d, n) => sayK("sndReading", pct(d, n)))).objs;
-    const r = installPack(objs, sounds, { quadV6: quadV6Of(info.version), ju06: true, replaces: plan.replaces.digests });
+    const r = installPack(objs, sounds, { quadV6: quadV6Of(info.version), ju06: true, vaV6: vaV6Of(info.version), replaces: plan.replaces.digests });
     if (r.changed.length)
       await writeSounds(req, r.changed, { onProgress: (d, n) => sayK("ju06Placing", pct(d, n)), onBusy: () => sayK("sndBusy") });
     const updated = r.placed.filter((x) => x.update).length, replaced = r.placed.filter((x) => x.replaced).length;
@@ -745,7 +745,8 @@ $("snd-file").addEventListener("change", async () => {
     if (now.used && !confirm(tf("sndOverwrite", { slot: label, name: now.name, new: sound.name }))) { sayK("cancelled"); return; }
     // (res.notes: what the FM-1 will not have of the patch: before 0.22 any, 0.22 .. 0.28 FM TONE's version 6, 3y211)
     // (a JU-06 sound onto a firmware without JU-06, engine 17: as a VA sound, hasJu06)
-    const res = importSound(ctx.objs, slot, sound, { quadV6: quadV6Of(ctx.info.version), ju06: await hasJu06(ctx.req) });
+    const ju06 = await hasJu06(ctx.req);
+    const res = importSound(ctx.objs, slot, sound, { quadV6: quadV6Of(ctx.info.version), ju06, vaV6: vaV6Of(ctx.info.version, ju06) });
     await writeSlot(ctx, slot, res.changed);
     for (const n of res.notes) log(`sounds: ${label}: ${n}`);
     sayK("sndImported", `${label}: ${sound.name}${res.notes.length ? ` (${res.notes.join("; ")})` : ""}`);

@@ -9,7 +9,7 @@
 // fm1prog.js: make_site.py inlines them (and fm1dnsnd.js) into one script. The progressions (object 24, issue 64) are
 // read and written here like the other objects; fm1prog.js encodes, decodes and edits them.
 import { BACKUP_CMD, bkU32, bkR32, bkPack, bkUnpack, bkCrc, bkManifest, objectName, readBackup, CR_LOOP_IDS, CR_BACKUP_IDS, loopHeader, LOOP_PPQN, LOOP_SIGS } from "./fm1backup.js";
-import { nameValid, SOUND_IDS, POOL_IDS, ENGINE_NAMES, FACTORY_PRESETS, FACTORY_FIRST, FACTORY_IDS, SOUND_TEMPLATES, SOUND_FORMAT, PATCH_SIZE, poolOf, engineRetired, patchKindOf, parseSoundObjects, exportSound, readSoundFile, renameSound, deleteSound, writeSounds, placeSound, bindSound, swapSounds, firstFreeSlot, rawBindings, recordValid, slotLabel, isPool, parseSyx, syxCount, soundFromSyx, soundFromDnsnd, quadV6Of, JU06_ENGINE, hasJu06, factoryOf } from "./fm1sounds.js";
+import { nameValid, SOUND_IDS, POOL_IDS, ENGINE_NAMES, FACTORY_PRESETS, FACTORY_FIRST, FACTORY_IDS, SOUND_TEMPLATES, SOUND_FORMAT, PATCH_SIZE, poolOf, engineRetired, patchKindOf, parseSoundObjects, exportSound, readSoundFile, renameSound, deleteSound, writeSounds, placeSound, bindSound, swapSounds, firstFreeSlot, rawBindings, recordValid, slotLabel, isPool, parseSyx, syxCount, soundFromSyx, soundFromDnsnd, quadV6Of, vaV6Of, JU06_ENGINE, hasJu06, factoryOf } from "./fm1sounds.js";
 import { parseDnsnd, parseDnSyx, isDnSyx } from "./fm1dnsnd.js";
 import { isJunoSyx, parseJunoSyx, soundFromJuno } from "./fm1juno.js";
 import { PROG_ID, PROG_SIZE, progValid, progSimFactory } from "./fm1prog.js";
@@ -120,7 +120,11 @@ export function managerPlace(objs, sound, target = null, opts = {}) {
 // the version gate (3y211): FM TONE's version 6 (the Digitone II's machines, AHD, CRUSH, DRIVE's route, the sound's
 // sends) only to a firmware that reads it, fm1sounds.js quadV6Of; JU-06 sounds as JU-06's only where the firmware has
 // it (opts.ju06: hasJu06's answer; not given: it has)
-const mgOpts = (opts) => ({ quadV6: !opts || opts.firmware == null ? true : quadV6Of(opts.firmware), ju06: !opts || opts.ju06 !== false });
+const mgOpts = (opts) => {
+  const ju06 = !opts || opts.ju06 !== false;
+  return { quadV6: !opts || opts.firmware == null ? true : quadV6Of(opts.firmware), ju06,
+    vaV6: !opts || opts.firmware == null ? ju06 : vaV6Of(opts.firmware, ju06) };   // (VA version 6: 0.46-ju06.5 on)
+};
 // a sound's notes for the confirm / the status line, with its name: ["NAME: note", ..]
 const mgNotes = (sound, res) => (res.notes || []).map((n) => `${sound && sound.name ? sound.name : "a sound"}: ${n}`);
 // the status line's summary of those notes (one line, however many sounds): what was left out, counted per kind

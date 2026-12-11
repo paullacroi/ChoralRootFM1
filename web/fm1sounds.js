@@ -260,7 +260,7 @@ export function readSoundFile(file) {
       const v2 = new Uint8Array(PATCH_SIZE.grain); v2.set(patch); patch = v2;   // (a GRAIN sound file of the first build: zero-padded, the FM-1 converts it)
     }
     if (patch.length !== PATCH_SIZE[kind]) throw new Error(`The sound file's ${kind} patch is ${patch.length} bytes, not ${PATCH_SIZE[kind]}`);
-    if (kind === "va" && (patch[0] !== 0x56 || patch[1] < 1 || patch[1] > 5)) throw new Error("The sound file's VA patch is not a VA patch (magic or version)");
+    if (kind === "va" && (patch[0] !== 0x56 || patch[1] < 1 || patch[1] > 6)) throw new Error("The sound file's VA patch is not a VA patch (magic or version)");
     if (kind === "fm6" && (patch[112] !== 0x46 || patch[113] !== 1)) throw new Error("The sound file's FM6 patch is not an FM6 patch (magic)");
     if (kind === "quad" && (patch[0] !== 0x51 || patch[1] < 1 || patch[1] > 6)) throw new Error("The sound file's FM TONE patch is not an FM TONE patch (magic or version)");
   }
@@ -298,10 +298,49 @@ const VA_SYNC_NAMES = ["8BARD", "8BAR", "8BART", "4BARD", "4BAR", "4BART", "3BAR
 const VA_SYNC_BEATS = [...[8, 4, 3, 2, 1].flatMap((b) => [6 * b, 4 * b, 8 * b / 3]),
   ...[2, 1, 1 / 2, 1 / 4, 1 / 8, 1 / 16, 1 / 32, 1 / 64].flatMap((n) => [n * 3 / 2, n, n * 2 / 3]), null, null, null];
 const VA_DIV3_TO_SYNC = [1, 4, 10, 13, 16, 18, 19, 20, 21, 22, 23, 25, 26, 28];   // (eng_va.c: version 3's divisions)
+// VA patch version 6 (the FM-1's, ChoralRoot 0.46-ju06.5 on: firmware/src/eng_va.c VA_JHPF): the Juno-106's settings in
+// value 107's bits 1..5, the HPF (bits 1-2: 0 flat, 1 236 Hz, 2 754 Hz, 3 the bass boost), the part's chorus (bits 3-4:
+// off, I, II, I+II) and JUNO (bit 5: DEC / REL 3 times as long, RES to self-oscillation). A firmware before it refuses
+// version 6 and plays INIT: vaToV5. vaV6Of: does the firmware (INFO's version; ju06: it has JU-06, hasJu06) read it?
+// A JU-06 build before 0.46-ju06.5 and a firmware without JU-06 do not; any other version (a later one, the dev
+// build) does
+export const VA_V6_FROM = 5;
+export function vaV6Of(version, ju06 = true) {
+  if (!ju06) return false;
+  const m = /ChoralRoot\s+0\.46-ju06\.(\d+)/i.exec(String(version || ""));
+  return !m || +m[1] >= VA_V6_FROM;
+}
+const VA_ENV0 = 32, VA_RES_I = 28, VA_MFINE1 = 107;
+const VA_HPF_NAMES = ["FLAT", "236HZ", "754HZ", "BOOST"], VA_CHO_NAMES = ["OFF", "I", "II", "I+II"];
+export const VA_CHO_SEND = [0, 50, 80, 110];   // (a chorus for a firmware without it: the part's CHORUS send, as before)
+// a version-6 VA patch for a firmware that reads version 5 at most: the Juno settings dropped, one note each; JUNO's
+// decays and releases moved up 15 steps (x 3 on the VA's scale, 10 s at most), ENV 1 left when it is the VCA's gate
+// (ATK 6, DEC 0, SUS 127, REL 16: web/fm1juno.js); the chorus: importSound puts its send in the record
+export function vaToV5(blob, notes = []) {
+  if (!(blob instanceof Uint8Array) || blob.length !== PATCH_SIZE.va || blob[0] !== 0x56 || blob[1] !== 6) return blob;
+  const b = blob.slice(), f = b[2 + VA_MFINE1], hpf = f >> 1 & 3, cho = f >> 3 & 3, at = (k, i) => 2 + VA_ENV0 + 5 * k + i;
+  if (hpf) notes.push(`HPF ${VA_HPF_NAMES[hpf]}: this firmware has no HPF (ChoralRoot 0.46-ju06.5 on), played flat`);
+  if (cho) notes.push(`Chorus ${VA_CHO_NAMES[cho]}: this firmware has no Juno chorus (ChoralRoot 0.46-ju06.5 on): the part's CHORUS send at ${Math.round(VA_CHO_SEND[cho] * 100 / 127)} % instead`);
+  if (f >> 5 & 1) {
+    let capped = 0;
+    for (let k = 0; k < 4; k++) {
+      if (!k && b[at(0, 0)] === 6 && !b[at(0, 2)] && b[at(0, 3)] === 127 && b[at(0, 4)] === 16) continue;
+      for (const i of [2, 4]) { capped += b[at(k, i)] + 15 > 127; b[at(k, i)] = Math.min(127, b[at(k, i)] + 15); }
+    }
+    // RES above 96 on the Juno's law (eng_va.c va_render: damping 2552 u^2 / 961 - 120, u = 127 - RES): the VA's RES
+    // of the same damping, 127 at most
+    const r = b[2 + VA_RES_I];
+    if (r > 96) b[2 + VA_RES_I] = Math.min(127, Math.floor((8192 + 30 - (Math.floor(2552 * (127 - r) ** 2 / 961) - 120)) / 60));
+    notes.push(`JUNO: this firmware has not the Juno's ranges (ChoralRoot 0.46-ju06.5 on): the decays and releases on its scale${capped ? ` (${capped} cut to 10 s)` : ""}, RES on its own${r > 96 ? ` (${b[2 + VA_RES_I]} for ${r})` : ""}, the filter does not self-oscillate`);
+  }
+  b[2 + VA_MFINE1] = f & 1;
+  b[1] = b[2 + VA_MFINE0] || b[2 + VA_MFINE1] ? 5 : 4;
+  return b;
+}
 export function vaToV3(blob, notes = []) {
-  if (!(blob instanceof Uint8Array) || blob.length !== PATCH_SIZE.va || blob[0] !== 0x56 || blob[1] < 4 || blob[1] > 5)
+  if (!(blob instanceof Uint8Array) || blob.length !== PATCH_SIZE.va || blob[0] !== 0x56 || blob[1] < 4 || blob[1] > 6)
     return blob;
-  const b = blob.slice();
+  const b = vaToV5(blob, notes).slice();
   if (b[1] === 5) {
     const fl = b[2 + VA_MFINE0] | (b[2 + VA_MFINE0 + 1] & 1) << 7;
     for (let k = 0; k < 8; k++) {
@@ -339,9 +378,10 @@ export function vaToV3(blob, notes = []) {
 
 // the slot's blob of `kind` = blob (null: cleared). Clearing a slot whose bit is clear changes nothing (as va_store_put).
 // notes: what a firmware before the pool will not have of the blob (the patches converted down for it), one line each
-function sndPutBlob(m, kind, slot, blob, notes = [], quadV6 = true) {
+function sndPutBlob(m, kind, slot, blob, notes = [], quadV6 = true, vaV6 = true) {
   if (m.pool) {                          // (the pool: one patch a slot, its engine named in the slot)
     if (kind === "quad" && blob && !quadV6) blob = quadToV5(blob, notes);   // (0.22 .. 0.28: version 6 plays INIT there)
+    if (kind === "va" && blob && !vaV6) blob = vaToV5(blob, notes);         // (before 0.46-ju06.5: version 6 plays INIT)
     const p = poolAt(slot), old = m.get(p.id), o = p.off + POOL_HDR;
     if (!blob && (old.length !== POOL_BANK || old[o] !== KIND_ENGINE[kind] + 1)) return;
     const b = old.length === POOL_BANK ? old.slice() : new Uint8Array(POOL_BANK);
@@ -352,7 +392,7 @@ function sndPutBlob(m, kind, slot, blob, notes = [], quadV6 = true) {
   if (kind === "p5") { if (blob) throw new Error("This FM-1 keeps no P5 programs (ChoralRoot 0.22 or later needed)"); return; }
   if (kind === "grain") { if (blob) throw new Error("This FM-1 keeps no GRAIN sounds (a ChoralRoot with the GRAIN engine needed)"); return; }
   if (kind === "quad" && blob) blob = quadToV3(blob, notes);   // (a firmware before the pool: its store holds versions 1..3, 80 bytes)
-  if (kind === "va" && blob) blob = vaToV3(blob, notes);       // (.. and VA versions 1..3: a version 4 or 5 would play INIT there)
+  if (kind === "va" && blob) blob = vaToV3(blob, notes);       // (.. and VA versions 1..3: a version 4 .. 6 would play INIT there)
   const p = sndPlace(kind, slot), old = m.get(p.id), ok = sndStoreOk(kind, old, p.half), uo = sndUsedOff(kind);
   if (!blob) {
     if (!ok || !(sndView(old).getUint32(uo, true) >>> p.bit & 1)) return;
@@ -397,8 +437,10 @@ const sndWriteName = (rec, name) => { rec.fill(0, 4, 4 + SND_NAME); for (let i =
 // quadV6 false (quadV6Of: a ChoralRoot 0.22 .. 0.28, whose quad_blob_ok refuses FM TONE's version 6 and plays INIT): a
 // version-6 FM TONE patch is written as version 5 (quadToV5), its notes what was dropped. ju06 false (a firmware
 // without JU-06: hasJu06), or a firmware before the pool: a JU-06 sound goes in as a VA sound (engine 13,
-// the same record and patch: JU-06 plays the VA's voice), with a note
-export function importSound(objs, slot, sound, { quadV6 = true, ju06 = true } = {}) {
+// the same record and patch: JU-06 plays the VA's voice), with a note. vaV6 false (vaV6Of: a firmware before
+// 0.46-ju06.5, or without JU-06): a version-6 VA patch is written as version 5 (vaToV5), its chorus as the record's
+// CHORUS send when the record has none
+export function importSound(objs, slot, sound, { quadV6 = true, ju06 = true, vaV6 = ju06 } = {}) {
   sndCheckSlot(slot);
   if (!sound || !(sound.record instanceof Uint8Array)) sound = readSoundFile(sound);
   const before = sndMap(objs), m = sndCopy(before), rec = sound.record.slice(), notes = [];
@@ -417,8 +459,10 @@ export function importSound(objs, slot, sound, { quadV6 = true, ju06 = true } = 
   // save would take it: refused, with or without its program)
   if (!m.pool && kind === "p5") throw new Error("This FM-1 keeps no P5 programs (ChoralRoot 0.22 or later needed)");
   if (!m.pool && kind === "grain") throw new Error("This FM-1 keeps no GRAIN sounds (a ChoralRoot with the GRAIN engine needed)");
+  if (kind === "va" && sound.patch && sound.patch[1] === 6 && (!vaV6 || !m.pool) && rec[16 + SND_P_CHOR] === 64)
+    rec[16 + SND_P_CHOR] = VA_CHO_SEND[sound.patch[2 + VA_MFINE1] >> 3 & 3] + 64;   // (the Juno chorus: the send instead)
   sndClearSlot(m, slot);
-  for (const k of SND_KINDS) sndPutBlob(m, k, slot, k === kind && sound.patch ? sound.patch : null, notes, quadV6);
+  for (const k of SND_KINDS) sndPutBlob(m, k, slot, k === kind && sound.patch ? sound.patch : null, notes, quadV6, vaV6);
   sndPutRecord(m, slot, rec);
   return { ...sndResult(before, m), notes };
 }

@@ -1557,6 +1557,29 @@ def bindings():
     ok(ju_rec[2] == 17 and b50[384 + 2] == 17 and b50[384 + 192] == 14 and b50[384 + 193] == 110 and conv and as_va[2] == 13 and
        as_va[0][2] == 13 and I.has_ju06(_BL(2)) and not I.has_ju06(_BL(1)) and I.KIND_ENGINE["va"] == 13,
        "JU-06: its record engine 17 with the VA's patch header (14); as a VA sound for an FM-1 without it; the SELECT probe")
+    # the VA's patch version 6 (0.46-ju06.5: the Juno settings in value 107's bits 1..5): va_v6_of, va_to_v5 for a
+    # firmware before (web/fm1sounds.js vaV6Of / vaToV5, the same)
+    v6 = bytearray(blob)
+    v6[1] = 6
+    E = lambda k, i: 2 + 32 + 5 * k + i
+    v6[E(0, 0)], v6[E(0, 2)], v6[E(0, 3)], v6[E(0, 4)] = 6, 0, 127, 16
+    v6[E(1, 2)], v6[E(1, 4)], v6[E(2, 2)] = 100, 120, 40
+    v6[2 + 107] = 1 | 3 << 1 | 2 << 3 | 1 << 5
+    v6[2 + 28] = 110
+    notes = []
+    r5, _n, _e, (k5, b5) = I.va_to_v5((bytes(ju_rec), "JU", 17, ("va", bytes(v6))), notes)
+    plain = bytearray(v6)
+    plain[2 + 107] = 1 << 1
+    ok(I.va_v6_of("ChoralRoot 0.46-ju06.5") and I.va_v6_of("ChoralRoot 0.46-ju06.5.d1 1-core") and I.va_v6_of("ChoralRoot 0.46") and
+       I.va_v6_of(None) and not I.va_v6_of("ChoralRoot 0.46-ju06.4") and not I.va_v6_of("ChoralRoot 0.47", False) and
+       k5 == "va" and b5[1] == 5 and b5[2 + 107] == 1 and b5[E(1, 2)] == 115 and b5[E(1, 4)] == 127 and b5[E(2, 2)] == 55 and
+       b5[E(0, 4)] == 16 and r5[16 + 34] == 80 + 64 and ju_rec[16 + 34] == 64 and len(notes) == 3 and "HPF BOOST" in notes[0] and
+       "Chorus II" in notes[1] and "1 cut to 10 s" in notes[2] and "126 for 110" in notes[2] and b5[2 + 28] == 126 and
+       I.va_to_v5((bytes(ju_rec), "JU", 17, ("va", bytes(plain))))[3][1][1] == 4 and
+       I.read_sound_file(I.export_sound({**pool, **dict(I.import_sound(pool, 2, (bytes(ju_rec), "JU", 17, ("va", bytes(v6)))))}, 2,
+                                         "ChoralRoot 0.46-ju06.5"))[3][1][1] == 6,
+       "VA version 6: va_v6_of from 0.46-ju06.5; va_to_v5 drops the Juno settings (DEC / REL +15, the gate left, the chorus "
+       "as the record's send), a note each; a sound file of version 6 read back")
     p5n, p5i = fp["16"], I.FACTORY_IDS["16"]
     ok(ff["16"] == 1 and p5n[0] == "INIT P5" and len(p5i) == len(p5n) and p5i[0] == 0 and len(set(p5i[1:])) == len(p5i) - 1 and
        I.pool_of(16) == 16 and all(1 <= x <= 200 for x in p5i[1:]),

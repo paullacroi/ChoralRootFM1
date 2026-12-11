@@ -155,8 +155,15 @@ static void t_blob(void)
     b2[2 + VA_OSC(0, VO_WAVE)] = 99;
     CHECK(va_unpack(b2, q) == 0 && !memcmp(q, init, VA_NP), "out-of-range value: not the init patch");
     memcpy(b2, b, VA_BLOB);
+    b2[1] = 5;
     b2[VA_BLOB - 1u] = 2;                        /* (version 5: slot 8's fine flag, 0..1) */
-    CHECK(va_unpack(b2, q) == 0 && !memcmp(q, init, VA_NP), "slot 8's fine flag 2: not the init patch");
+    CHECK(va_unpack(b2, q) == 0 && !memcmp(q, init, VA_NP), "version 5, slot 8's fine flag 2: not the init patch");
+#if VA_JN
+    b2[1] = 6;                                   /* (version 6: the Juno settings above it, 0..63) */
+    CHECK(va_unpack(b2, q) == 1 && q[VA_MFINE1] == 2, "version 6, VA_MFINE1 2: taken");
+    b2[VA_BLOB - 1u] = 64;
+    CHECK(va_unpack(b2, q) == 0 && !memcmp(q, init, VA_NP), "version 6, VA_MFINE1 64: not the init patch");
+#endif
     memcpy(b2, b, VA_BLOB);
     b2[1] = 4;
     b2[VA_BLOB - 2u] = 1;
@@ -193,9 +200,10 @@ static void t_pages(void)
               !strcmp(VA_PAGES[8].title, "FILTER"), "FILTER");
     CHECK(!strcmp(VA_PAGES[8].col[0].label, "CUT") && !strcmp(VA_PAGES[8].col[1].label, "RES") &&
               !strcmp(VA_PAGES[8].col[2].label, "FTYPE") && !strcmp(VA_PAGES[8].col[3].label, "FENV"), "FILTER labels");
-    CHECK(VA_MAP[9][0] == VA_FKTRK && VA_MAP[9][1] == VA_X && VA_MAP[9][2] == VA_FSPREAD && VA_MAP[9][3] == VA_DRIVE &&
+    CHECK(VA_MAP[9][0] == VA_FKTRK && VA_MAP[9][1] == VA_XHPF && VA_MAP[9][2] == VA_FSPREAD && VA_MAP[9][3] == VA_DRIVE &&
               !strcmp(VA_PAGES[9].title, "FILTER+"), "FILTER+");
-    CHECK(!strcmp(VA_PAGES[9].col[0].label, "KTRK") && !VA_PAGES[9].col[1].label &&
+    CHECK(!strcmp(VA_PAGES[9].col[0].label, "KTRK") && (VA_JN ? !strcmp(VA_PAGES[9].col[1].label, "HPF")
+                                                              : !VA_PAGES[9].col[1].label) &&
               !strcmp(VA_PAGES[9].col[2].label, "SPREAD") && !strcmp(VA_PAGES[9].col[3].label, "DRIVE"), "FILTER+ labels");
     {   /* FTYPE: F_INT 0..127, a name per value (params.c's F_INT name list) */
         const param_desc_t *d = &VA_PAGES[8].col[2];
@@ -208,8 +216,8 @@ static void t_pages(void)
                   !strcmp(d->names[80], "HP>NT") && !strcmp(d->names[127], "NT>LP"), "FTYPE names");
         CHECK(!strcmp(N_VA_DST[VD_FTYPE], "FTYPE"), "the matrix's FTYPE");
     }
-    CHECK(VA_MAP[23][0] == VA_USPREAD && !strcmp(VA_PAGES[23].title, "VOICE") && !strcmp(VA_PAGES[24].title, "MOD 1"),
-          "VOICE page");
+    CHECK(VA_MAP[23][0] == VA_USPREAD && VA_MAP[23][1] == VA_XCHO && VA_MAP[23][2] == VA_XJUNO && VA_MAP[23][3] == VA_X &&
+              !strcmp(VA_PAGES[23].title, "VOICE") && !strcmp(VA_PAGES[24].title, "MOD 1"), "VOICE page");
     for (pg = 0; pg < VA_NPAGES; pg++) {
         CHECK(strlen(VA_PAGES[pg].title) <= 7u, "page %u title too long", pg);
         for (c = 0; c < 4u; c++) {
@@ -218,13 +226,21 @@ static void t_pages(void)
             CHECK((i == VA_X) == (d->label == 0), "page %u col %u: label and map disagree", pg, c);
             if (i == VA_X)
                 continue;
+#if VA_JN
+            if (i >= VA_XHPF) {                  /* (the Juno settings, version 6: bits of VA_MFINE1) */
+                CHECK(d->fmt == (i == VA_XJUNO ? F_ONOFF : F_ENUM) && d->min == 0 && d->max == (i == VA_XJUNO ? 1 : 3) &&
+                          d->def == (i == VA_XHPF), "page %s col %u: a Juno setting's range", VA_PAGES[pg].title, c);
+                continue;
+            }
+#endif
             used[i]++;
             if (i == VA_FENV)                    /* (hundredths: F_FIX2, the patch's range x 100, VA_FENVF the rest) */
                 CHECK(d->fmt == F_FIX2 && d->min == va_range(i).min * 100 && d->max == va_range(i).max * 100 + 99 &&
                       va_range(VA_FENVF).max == 99, "FENV hi-res range %d..%d", d->min, d->max);
             else if (pg >= 24u && c == 2u)       /* (AMT: hundredths, the patch's whole range x 100; version 5) */
                 CHECK(d->fmt == F_FIX2 && d->min == va_range(i).min * 100 && d->max == va_range(i).max * 100 &&
-                      va_range(VA_MFINE0).max == 127 && va_range(VA_MFINE1).max == 1, "AMT hi-res range %d..%d",
+                      va_range(VA_MFINE0).max == 127 && va_range(VA_MFINE1).max == (VA_JN ? 63 : 1),
+                      "AMT hi-res range %d..%d",
                       d->min, d->max);
             else
                 CHECK(d->min == va_range(i).min && d->max == va_range(i).max, "page %s col %u: range %d..%d, patch %d..%d",
@@ -267,8 +283,16 @@ static void t_set_macros(void)
     va_set(t, 8, 2, 200);                         /* FTYPE: clamped */
     CHECK(va_get(t, 8, 2) == 127 && va_patch[0][VA_FTYPE] == 127, "set FTYPE 200: %d", va_get(t, 8, 2));
     va_set(t, 8, 2, 0);
+#if VA_JN
+    va_set(t, 9, 1, 5);                           /* FILTER+ HPF: clamped to 754HZ, VA_MFINE1's bits 1-2 */
+    CHECK(va_get(t, 9, 1) == 3 && va_patch[0][VA_MFINE1] == 4 && va_patch[0][VA_FRSV] == 0, "FILTER+ HPF 5: %d",
+          va_get(t, 9, 1));
+    va_set(t, 9, 1, 1);
+    CHECK(va_get(t, 9, 1) == 1 && va_patch[0][VA_MFINE1] == 0, "FILTER+ HPF FLAT: VA_MFINE1 0");
+#else
     va_set(t, 9, 1, 5);                           /* FILTER+'s empty column */
     CHECK(va_get(t, 9, 1) == 0 && va_patch[0][VA_FRSV] == 0, "FILTER+ empty column");
+#endif
     va_set(t, 0, 0, 9);                           /* OSC 1 WAVE */
     CHECK(va_get(t, 0, 0) == VW_N - 1, "set WAVE 9: %d", va_get(t, 0, 0));
     va_set(t, 24, 2, 9999);                       /* MOD 1 AMT (hundredths): clamped */
@@ -1426,6 +1450,291 @@ static void t_fine(void)
     drv_side = 0;
 }
 
+#if VA_JN
+/* version 6 (the FM-1's): the Juno settings in VA_MFINE1's bits 1..5, slot 8's fine flag (bit 0) kept; the blob's
+ * version 6 only with one; DEC / REL x 3 with JUNO, their columns on the glide's scale */
+static void t_juno(void)
+{
+    track_t *t = &trk[0];
+    uint8_t b[VA_BLOB];
+    int8_t q[VA_NP];
+    uint32_t pos, n0, n1;
+    va_voice_t s;
+    memset(t, 0, sizeof *t);
+    va_blob_set(t, 0);
+    CHECK(va_get(t, 9, 1) == 1 && va_get(t, 23, 1) == 0 && va_get(t, 23, 2) == 0, "init: HPF FLAT, CHORUS OFF, JUNO OFF");
+    va_pack(va_patch[0], b);
+    CHECK(b[1] == 4u, "init: version 4 (%u)", b[1]);
+    va_set(t, 31, 2, 50);                         /* MOD 8 AMT 0.5: slot 8 in tenths, version 5 */
+    va_pack(va_patch[0], b);
+    CHECK(va_patch[0][VA_MFINE1] == 1 && b[1] == 5u, "slot 8 fine: VA_MFINE1 1, version 5");
+    for (pos = 0; pos < 4u; pos++) {
+        va_set(t, 9, 1, (int32_t)pos);
+        CHECK(va_get(t, 9, 1) == (int32_t)pos && VA_JHPF(va_patch[0]) == ((pos + 3u) & 3u) && va_get(t, 31, 2) == 50,
+              "HPF %s: code %u, slot 8 kept", N_VA_HPF[pos], VA_JHPF(va_patch[0]));
+        va_set(t, 23, 1, (int32_t)pos);
+        CHECK(va_get(t, 23, 1) == (int32_t)pos && VA_JCHO(va_patch[0]) == pos && va_get(t, 9, 1) == (int32_t)pos,
+              "CHORUS %s, HPF kept", N_VA_CHO[pos]);
+    }
+    va_set(t, 23, 2, 7);
+    CHECK(va_get(t, 23, 2) == 1 && VA_JUNO(va_patch[0]) && va_patch[0][VA_MFINE1] == (1 | 2 << 1 | 3 << 3 | 1 << 5),
+          "JUNO on: VA_MFINE1 %d", va_patch[0][VA_MFINE1]);
+    va_pack(va_patch[0], b);
+    CHECK(b[1] == 6u && va_blob_ok(b) && va_unpack(b, q) && !memcmp(q, va_patch[0], VA_NP), "version 6: round trip");
+    CHECK(va_desc(t, 10, 1)->fmt == F_GLIDE && va_desc(t, 16, 3)->fmt == F_GLIDE && !strcmp(va_desc(t, 12, 3)->label, "REL")
+              && !va_desc(t, 10, 0) && !va_desc(t, 10, 2) && !va_desc(t, 11, 1), "JUNO: DEC / REL on the glide's scale");
+    va_set(t, 31, 2, 0);
+    va_set(t, 9, 1, 1);
+    va_set(t, 23, 1, 0);
+    CHECK(va_patch[0][VA_MFINE1] == 1 << 5, "JUNO alone: VA_MFINE1 %d", va_patch[0][VA_MFINE1]);
+    va_pack(va_patch[0], b);
+    CHECK(b[1] == 6u, "JUNO alone: version 6");
+    va_set(t, 23, 2, 0);
+    va_pack(va_patch[0], b);
+    CHECK(b[1] == 4u && !va_patch[0][VA_MFINE1] && !va_desc(t, 10, 1), "all off: version 4, F_TIME again");
+    /* REL 90 from the top to a 16th: JUNO 3 times as long */
+    memcpy(q, va_patch[0], VA_NP);
+    q[VA_ENV(0, VE_REL)] = 90;
+    for (pos = 0; pos < 2u; pos++) {
+        q[VA_MFINE1] = (int8_t)(pos << 5);
+        memset(&s, 0, sizeof s);
+        s.env[0] = 1 << 24;
+        s.stage[0] = 4;
+        for (n1 = 0; s.env[0] > 1 << 20 && n1 < 1000000u; n1++)
+            va_env_tick(q, &s, 0, 0);
+        if (!pos)
+            n0 = n1;
+    }
+    CHECK(fabs((double)n1 / n0 - 3.0) < 0.05, "REL 90: JUNO %u ticks, %u without (x %.3f)", n1, n0, (double)n1 / n0);
+    memset(t, 0, sizeof *t);
+    va_blob_set(t, 0);
+}
+
+/* JUNO's resonance: a voice of part 0, OSC 1 at osc (else none), RES r, CUT c, FENV fe, DRIVE dr, the ENVs held; n
+ * samples of it into buf (from a fresh note), nv voices */
+static void jres_run(int32_t *buf, uint32_t n, int juno, int r, int c, int osc, int fe, int dr, uint32_t nv)
+{
+    track_t *t = &trk[0];
+    int32_t out[CTL];
+    uint32_t j, i, k;
+    int8_t *p;
+    drv_reset(t);
+    va_blob_set(t, 0);
+    p = va_patch[0];
+    for (k = 0; k < 4u; k++)
+        p[VA_OSC(k, VO_LEVEL)] = 0;
+    p[VA_OSC(0, VO_LEVEL)] = (int8_t)osc;
+    p[VA_RES] = (int8_t)r;
+    p[VA_CUT] = (int8_t)c;
+    p[VA_FKTRK] = 0;
+    p[VA_FENV] = (int8_t)fe;
+    p[VA_DRIVE] = (int8_t)dr;
+    for (k = 0; k < 4u; k++) {                   /* (the envelopes held at the top: JUNO's DEC and REL do not show) */
+        p[VA_ENV(k, VE_ATK)] = 0;
+        p[VA_ENV(k, VE_HOLD)] = 127;
+        p[VA_ENV(k, VE_SUS)] = 127;
+    }
+    p[VA_MFINE1] = (int8_t)(juno << 5);
+    for (k = 0; k < 8u; k++)
+        t->p[P_E0 + k] = va_mlast[0][k] = p[VA_MACRO[k]];
+    for (k = 0; k < nv; k++)
+        drv_on(t, k, 48 + 7 * k, 127);
+    for (j = 0; j < n; j += CTL) {
+        drv_tick(t, out);
+        for (i = 0; i < CTL && j + i < n; i++)
+            buf[j + i] = out[i];
+    }
+}
+static double jpk(const int32_t *b, uint32_t from, uint32_t to)
+{
+    double m = 0;
+    for (; from < to; from++)
+        m = fabs((double)b[from]) > m ? fabs((double)b[from]) : m;
+    return m;
+}
+static void t_jres(void)
+{
+    static int32_t b1[44100 * 2], b2[44100 * 2];
+    static const int CUTS[4] = {20, 50, 80, 110};
+    uint32_t k, i, zc, on, bad;
+    int32_t g, cut;
+    /* RES 127, no oscillator: it sings at its cutoff, settled by 0.25 s, at ~0.8 of a voice */
+    for (k = 0; k < 4u; k++) {
+        double f, fc, a1, a2;
+        jres_run(b1, 88200, 1, 127, CUTS[k], 0, 0, 0, 1);
+        a1 = jpk(b1, 44100, 66150);
+        a2 = jpk(b1, 66150, 88200);
+        for (on = 0; on < 88200u && fabs((double)b1[on]) < 0.9 * a2; on++)
+            ;
+        for (i = 66150, zc = 0; i + 1 < 88200u; i++)
+            zc += (b1[i] < 0) != (b1[i + 1] < 0);
+        cut = CUTS[k] << 8;
+        g = SVF_G[cut >> 8];
+        fc = atan(g / 4096.0) * 44100.0 / M_PI;
+        f = zc / 2.0 / 0.5;
+        CHECK(a2 > 60000 && a2 < 90000 && fabs(a1 / a2 - 1) < 0.03 && on < 44100u / 4u && fabs(1200 * log2(f / fc)) < 15,
+              "JUNO RES 127, CUT %d, no oscillator: %.0f Hz (the cutoff %.0f), %.0f then %.0f, at 90 %% after %u ms", CUTS[k], f,
+              fc, a1, a2, on * 1000u / 44100u);
+    }
+    /* RES 118: rings, does not sing; JUNO off at 127: the VA's, silent with no oscillator */
+    jres_run(b1, 22050, 1, 118, 80, 0, 0, 0, 1);
+    jres_run(b2, 22050, 0, 127, 80, 0, 0, 0, 1);
+    CHECK(jpk(b1, 0, 22050) == 0 && jpk(b2, 0, 22050) == 0, "JUNO RES 118, or JUNO off at RES 127: no oscillator, silence");
+    /* up to RES 96 the VA's own law: JUNO on or off, the same samples (ENV 1 held: no DEC, no REL) */
+    for (k = 0, bad = 0; k < 3u; k++) {
+        jres_run(b1, 8820, 1, (int)(k * 48), 30 + 30 * (int)k, 100, 20, 30, 3);
+        jres_run(b2, 8820, 0, (int)(k * 48), 30 + 30 * (int)k, 100, 20, 30, 3);
+        bad += memcmp(b1, b2, 8820 * sizeof *b1) != 0;
+    }
+    CHECK(!bad, "JUNO, RES 0 / 48 / 96: the VA's samples, bit for bit");
+    /* no runaway: DRIVE, FENV and RES at their top, a 6-note chord with a saw, the cutoff low and high */
+    for (k = 0, bad = 0; k < 2u; k++) {
+        jres_run(b1, 44100, 1, 127, k ? 120 : 10, 127, 63, 127, 6);
+        bad += jpk(b1, 0, 44100) > 6 * 96000.0;
+    }
+    CHECK(!bad, "JUNO RES 127, DRIVE 127, FENV 63, 6 voices: within 6 voices' peak");
+}
+
+/* va_post, the Juno's HPF and chorus: FM-106's HPF in floats (fm106_vcf.h fm106_hpf_process, PatttF/fm-106 a17aeb5,
+ * GPL-3.0-only) as the reference of the fixed-point one; the chorus's taps from an impulse */
+typedef struct { double dc, b1, b2, hp; } ref_hpf_t;
+static double ref_tpt(double x, double *s, double g)
+{
+    double v = (x - *s) * g, lp = *s + v;
+    *s = lp + v;
+    return lp;
+}
+static double ref_hpf(ref_hpf_t *h, uint32_t code, double x)
+{
+    h->dc += (x - h->dc) * (837.0 / 16777216.0);
+    x -= h->dc;
+    if (code == 3u) {
+        double l1 = ref_tpt(x, &h->b1, 70704.0 / 16777216.0), y1 = l1 + (x - l1) * (27019.0 / 32768.0);
+        double l2 = ref_tpt(y1, &h->b2, 86019.0 / 16777216.0), y2 = l2 + (y1 - l2) * (2979.0 / 32768.0);
+        return x + y2 * (77000.0 / 32768.0);
+    }
+    return x - ref_tpt(x, &h->hp, (code == 1u ? 277423.0 : 856006.0) / 16777216.0);
+}
+/* part 0 with value 107 = f, nr voices: va_post on blocks of 32 */
+static void jpost(uint32_t f, int32_t *out, int32_t *side, uint8_t *on, uint32_t nr)
+{
+    va_patch[0][VA_MFINE1] = (int8_t)f;
+    *on = 0;
+    va_post(&trk[0], out, side, on, 32, nr);
+}
+static void t_jdsp(void)
+{
+    static const double HZ[] = {20, 50, 100, 236, 400, 754, 2000, 5000, 12000};
+    int32_t out[32], side[32], ref[32];
+    uint8_t on;
+    uint32_t code, k, i, j, bad;
+    memset(&trk[0], 0, sizeof trk[0]);
+    va_blob_set(&trk[0], 0);
+    /* off and FLAT: nothing touched; the state at rest */
+    for (i = 0, bad = 0; i < 32u; i++)
+        ref[i] = out[i] = (int32_t)(rnd() % 1600001u) - 800000, side[i] = 7;
+    jpost(1, out, side, &on, 3);                 /* (slot 8's fine flag alone) */
+    bad = memcmp(out, ref, sizeof out) || side[5] != 7 || on || va_jx[0].live;
+    CHECK(!bad, "HPF FLAT, CHORUS OFF: the block as it was, its side untouched, nothing at work");
+    /* the HPF against the reference: the gain at 9 frequencies, its states afresh between them */
+    for (code = 1; code < 4u; code++)
+        for (k = 0; k < NELEM(HZ); k++) {
+            ref_hpf_t h = {0, 0, 0, 0};
+            double ph = 0, w = 2 * M_PI * HZ[k] / 44100.0, ei = 0, eo = 0, er = 0, a = code == 3u ? 250000 : 600000, x, y;
+            jpost(0, out, side, &on, 0);         /* (afresh) */
+            for (j = 0; j < 44100u / 32u; j++) {
+                for (i = 0; i < 32u; i++, ph += w)
+                    out[i] = (int32_t)lrint(a * sin(ph));
+                for (i = 0; i < 32u; i++)
+                    ref[i] = out[i];
+                jpost(code << 1, out, side, &on, 1);
+                for (i = 0; i < 32u; i++) {
+                    y = ref_hpf(&h, code, ref[i]);
+                    if (j >= 44100u / 64u) {     /* (the last half second) */
+                        x = ref[i];
+                        ei += x * x;
+                        eo += (double)out[i] * out[i];
+                        er += y * y;
+                    }
+                }
+            }
+            x = 10 * log10(eo / ei);
+            y = 10 * log10(er / ei);
+            CHECK(fabs(x - y) < 0.05, "HPF %s at %g Hz: %+.2f dB, FM-106's %+.2f", N_VA_HPF[(code + 1u) & 3u], HZ[k], x, y);
+            if (code == 1u && k == 3u)
+                CHECK(fabs(x + 3.01) < 0.05, "HPF 236HZ: -3 dB at 236 Hz (%+.2f)", x);
+            if (code == 2u && k == 5u)
+                CHECK(fabs(x + 3.01) < 0.05, "HPF 754HZ: -3 dB at 754 Hz (%+.2f)", x);
+            if (code == 3u && (k == 0u || k == 8u))
+                CHECK(fabs(x - (k ? 1.41 : 10.1)) < 0.1, "HPF BOOST: %+.2f dB at %g Hz (+10.1 at 20 Hz, +10.5 at DC; +1.4 high)", x, HZ[k]);
+        }
+    /* the bass boost on a loud low note saturates at the mix's bound, no wrap */
+    jpost(0, out, side, &on, 0);
+    for (j = 0, bad = 0; j < 200u; j++) {
+        for (i = 0; i < 32u; i++)
+            out[i] = (int32_t)lrint(1000000 * sin(2 * M_PI * 40.0 * (j * 32u + i) / 44100.0));
+        jpost(3 << 1, out, side, &on, 6);
+        for (i = 0; i < 32u; i++)
+            bad += out[i] > 884000 || out[i] < -884000;
+    }
+    CHECK(!bad && va_jx[0].live, "HPF BOOST: a 40 Hz note at 1 000 000 stays within +-884000");
+    /* the chorus: an impulse at the triangle's low point; left tap 154 - depth, right 154 + depth (I, II), both at
+     * 154 - 9 (I+II, no side); the dry at once, x 21209 / 32768 */
+    for (code = 1; code < 4u; code++) {
+        static const int32_t DEP[4] = {0, 81, 75, 9};
+        static const uint32_t INC[4] = {0, 50098u, 84114u, 950112u};
+        int32_t pl = 0, pr = 0, al = 0, ar = 0, dl = 154 - DEP[code], dr = code == 3u ? dl : 154 + DEP[code], l0 = 0;
+        uint32_t side_on = 0;
+        jpost(0, out, side, &on, 0);
+        va_jx[0].ph = 0x80000000u - INC[code] * 32u;   /* (the first block ends at the low point) */
+        for (j = 0; j < 12u; j++) {
+            memset(out, 0, sizeof out);
+            memset(side, 0, sizeof side);
+            if (!j)
+                out[0] = 320000;
+            jpost(code << 3, out, side, &on, 1);
+            side_on |= on;
+            for (i = 0; i < 32u; i++) {
+                int32_t l = out[i] - side[i], r = out[i] + side[i], s = (int32_t)(j * 32u + i);
+                if (!s)
+                    l0 = l;
+                else if (s > 20) {
+                    if (l > al)
+                        al = l, pl = s;
+                    if (r > ar)
+                        ar = r, pr = s;
+                }
+            }
+        }
+        CHECK(abs(pl - 1 - dl) <= 2 && abs(pr - 1 - dr) <= 2 && side_on == (code != 3u) && abs(l0 - 207119) < 300 &&
+                  al > 50000 && ar > 50000,
+              "CHORUS %s: left at %d (%d), right at %d (%d), dry %d, the side %s", N_VA_CHO[code], pl - 1, dl, pr - 1, dr, l0,
+              side_on ? "on" : "off");
+    }
+    /* the triangle's swing and rate (I: 0.514 Hz +-81 .. I+II: 9.75 Hz +-9) */
+    for (code = 1; code < 4u; code++) {
+        static const uint32_t INC[4] = {0, 50098u, 84114u, 950112u};
+        int32_t lo = 1 << 30, hi = 0, d;
+        uint32_t ph = 0;
+        for (j = 0; j < (0xFFFFFFFFu / INC[code]) + 2u; j++, ph += INC[code]) {
+            d = va_cdelay(code, ph);
+            lo = d < lo ? d : lo;
+            hi = d > hi ? d : hi;
+        }
+        CHECK(lo == (154 - (code == 1u ? 81 : code == 2u ? 75 : 9)) * 256 && hi <= (154 + (code == 1u ? 81 : code == 2u ? 75 : 9)) * 256 &&
+                  hi > (153 + (code == 1u ? 81 : code == 2u ? 75 : 9)) * 256 && hi / 256 + 2 < (int32_t)VA_CLEN,
+              "CHORUS %s: the tap from %.2f to %.2f samples, within the line", N_VA_CHO[code], lo / 256.0, hi / 256.0);
+    }
+    /* at rest: the state afresh */
+    jpost(3 << 3 | 3 << 1, out, side, &on, 0);
+    for (i = 0, bad = 0; i < VA_CLEN; i++)
+        bad |= va_cl[0][i];
+    CHECK(!bad && !va_jx[0].live && !va_jx[0].d && !va_jx[0].w, "no voice: the HPF's and the chorus's state afresh");
+    memset(&trk[0], 0, sizeof trk[0]);
+    va_blob_set(&trk[0], 0);
+}
+#endif
+
 int main(void)
 {
     t_blob();
@@ -1446,6 +1755,11 @@ int main(void)
     t_dst2();
     t_coarse_golden();
     t_fine();
+#if VA_JN
+    t_juno();
+    t_jdsp();
+    t_jres();
+#endif
     printf("cr_va_test: %d checks, %d failed\n", checks, fails);
     return fails ? 1 : 0;
 }

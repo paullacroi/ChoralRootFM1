@@ -1058,7 +1058,7 @@ static void fm6_block(track_t *t)                        /* per part and block: 
 
 /* the part after its voices: Dexed's DC filter on the voices' sum (PluginFx: y = x - x' + (1 - 126 / FS) y',
  * about 20 Hz); with no voice it starts afresh */
-static void fm6_post(track_t *t, int32_t *out, uint32_t n, uint32_t nr)
+static void fm6_post(ENG_POST_ARGS(t, out, n, nr))
 {
     fm6_part_t *P = FM6P(t);
     uint32_t i;

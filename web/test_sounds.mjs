@@ -225,7 +225,7 @@ ok(same(s1.record, recs6[0]) && s1.name === "MY PAD" && s1.engine === 13 && s1.k
   ok(throwsMsg(() => readSoundFile(mut((o) => { o.record = b64(recs6[3]); o.engine = 0; })), /not the kind of its engine ANALOG/), "file: a patch for an engine without one");
   ok(throwsMsg(() => readSoundFile(mut((o) => { o.patch.data = b64(blobs.va1.subarray(0, 100)); })), /100 bytes, not 110/), "file: wrong blob length");
   ok(throwsMsg(() => readSoundFile(mut((o) => { const b = blobs.va1.slice(); b[0] = 0x57; o.patch.data = b64(b); })), /magic or version/) &&
-     throwsMsg(() => readSoundFile(mut((o) => { const b = blobs.va1.slice(); b[1] = 6; o.patch.data = b64(b); })), /magic or version/), "file: VA blob magic / version");
+     throwsMsg(() => readSoundFile(mut((o) => { const b = blobs.va1.slice(); b[1] = 7; o.patch.data = b64(b); })), /magic or version/), "file: VA blob magic / version");
   ok(readSoundFile(mut((o) => { const b = blobs.va1.slice(); b[1] = 4; o.patch.data = b64(b); })).patch[1] === 4, "file: a version-4 VA blob (FENV hundredths, the sync list) reads");
   const fm = exportSound(src, 2);
   ok(throwsMsg(() => readSoundFile({ ...fm, patch: { kind: "fm6", data: b64(Uint8Array.from(blobs.fm2, (b, i) => (i === 113 ? 2 : b))) } }), /FM6 patch is not/),
@@ -793,6 +793,38 @@ const QUAD_FX_V1 = "UQEBAwMjGgoAP2RkZGQAUBhIAC4ALAABAQEAAQFkACgAQAAofwAAQAAAAH8A
      "removeUntouched: A + B placed, U010 edited: 116 removed; U010 and the 11 left out stay in their slots");
   const r2 = removeUntouched(r.objs, plan.remove.digests);
   ok(!r2.removed.length && !r2.changed.length, "removeUntouched: again, nothing to remove, nothing written");
+}
+
+/* ---- the VA's patch version 6 (0.46-ju06.5): the Juno settings in value 107's bits 1..5, version 5 for a firmware before ---- */
+{
+  const { vaV6Of, vaToV5, vaToV3, VA_CHO_SEND } = await import("./fm1sounds.js");
+  ok(vaV6Of("ChoralRoot 0.46-ju06.5") && vaV6Of("ChoralRoot 0.46-ju06.5.d1 1-core") && vaV6Of("ChoralRoot 0.46-JU06.12") && vaV6Of("ChoralRoot 0.46") &&
+     vaV6Of(null) && !vaV6Of("ChoralRoot 0.46-ju06.4") && !vaV6Of("ChoralRoot 0.46-ju06.1") && !vaV6Of("ChoralRoot 0.47", false) && !vaV6Of(null, false),
+     "vaV6Of: from 0.46-ju06.5 (a dev build, no version: yes); never without JU-06");
+  const ju = Uint8Array.from(atob(SOUND_TEMPLATES.ju06), (c) => c.charCodeAt(0));
+  const blob = new Uint8Array(PATCH_SIZE.va); blob[0] = 0x56; blob[1] = 6;
+  const E = (k, i) => 2 + 32 + 5 * k + i;
+  blob[E(0, 0)] = 6; blob[E(0, 2)] = 0; blob[E(0, 3)] = 127; blob[E(0, 4)] = 16;   // ENV 1: the VCA's gate
+  blob[E(1, 2)] = 100; blob[E(1, 4)] = 120; blob[E(2, 2)] = 40;
+  blob[2 + 107] = 1 | 3 << 1 | 2 << 3 | 1 << 5;                                  // slot 8 fine, BOOST, chorus II, JUNO
+  blob[2 + 28] = 110;                                                              // RES 110 on the Juno's law
+  const notes = [], v5 = vaToV5(blob, notes);
+  ok(v5[1] === 5 && v5[2 + 107] === 1 && v5[E(1, 2)] === 115 && v5[E(1, 4)] === 127 && v5[E(2, 2)] === 55 && v5[E(2, 4)] === 15 &&
+     v5[E(0, 4)] === 16 && v5[E(0, 2)] === 0 && blob[1] === 6 && notes.length === 3 && /HPF BOOST/.test(notes[0]) && /Chorus II/.test(notes[1]) &&
+     /JUNO.*1 cut to 10 s.*126 for 110/.test(notes[2]) && v5[2 + 28] === 126 && vaToV5(Object.assign(blob.slice(), { [2 + 28]: 96 }))[2 + 28] === 96,
+     "vaToV5: the bits dropped (slot 8's fine flag kept, version 5), DEC / REL +15 (one cut at 127), ENV 1 the gate left, RES 110 -> 126 (96 kept), a note each");
+  const plain = blob.slice(); plain[2 + 107] = 1 << 1;                             // 236 Hz alone, no fine slot
+  ok(vaToV5(plain)[1] === 4 && !vaToV5(plain)[2 + 107] && vaToV5(v5) === v5 && vaToV3(blob)[1] === 3,
+     "vaToV5: no fine slot left, version 4; a version 5 as it is; vaToV3 through it");
+  const sound = { record: ju.slice(), name: "JU V6", engine: JU06_ENGINE, kind: "va", patch: blob };
+  const blank = new Map(POOL_IDS.map((id) => [id, new Uint8Array(0)])), off = 2 * 384;
+  const r6 = importSound(blank, 3, sound, { vaV6: true }), r5 = importSound(blank, 3, sound, { vaV6: false });
+  const b6 = r6.objs.get(50), b5 = r5.objs.get(50);
+  ok(b6[off + 196 + 1] === 6 && b6[off + 196 + 2 + 107] === blob[2 + 107] && b6[off + 16 + 34] === 64 && !r6.notes.length &&
+     b5[off + 196 + 1] === 5 && b5[off + 196 + 2 + 107] === 1 && b5[off + 16 + 34] === VA_CHO_SEND[2] + 64 && r5.notes.length === 3,
+     "importSound: version 6 as it is where the firmware reads it; else version 5 and the chorus II as the record's CHORUS send (80)");
+  const nj = importSound(blank, 3, sound, { ju06: false });
+  ok(nj.objs.get(50)[off + 196 + 1] === 5 && nj.objs.get(50)[off + 2] === 13, "importSound: no JU-06, no version 6 (vaV6 follows ju06)");
 }
 
 console.log(fails ? `SOUNDS TESTS FAILED (${fails})` : "sounds tests passed");

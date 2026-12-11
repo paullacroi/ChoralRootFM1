@@ -420,6 +420,9 @@ static const struct { const char *s, *l; } CP_DLABEL[] = {
     {"ATK", "Attack"}, {"DEC", "Decay"}, {"SUS", "Sustain"}, {"REL", "Release"}, {"CUT", "Cutoff"},
     {"RES", "Reso"}, {"KTRK", "Key trk"}, {"FENV", "Env amt"}, {"VEL", "Velocity"}, {"SRC", "Source"},
     {"DST", "Dest"}, {"AMT", "Amount"}, {"LPF", "LPF"},
+#if FELUCCA_JU06
+    {"HPF", "HPF"},                                         /* (the VA's Juno HPF: eng_va.c VC_HPF) */
+#endif
     /* FM6 (eng_fm6.c's pages) */
     {"VSENS", "Vel sens"}, {"AMS", "AM sens"}, {"RSCL", "Rate scl"}, {"BREAK", "Break pt"}, {"LDEPTH", "L depth"},
     {"RDEPTH", "R depth"}, {"ALG", "Algo"}, {"FB", "Feedback"}, {"TRNSP", "Transp"}, {"OSYNC", "Osc sync"},

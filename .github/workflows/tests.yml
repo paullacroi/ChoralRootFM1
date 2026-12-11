@@ -51,8 +51,12 @@ jobs:
           ln -s "$(command -v clang)" "$RUNNER_TEMP/bin/cc"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
           # Pillow's text layout (libraqm, the fonts' features) loads FriBiDi
-          sudo apt-get update -q && sudo apt-get install -y -q libfribidi0
-          python3 -m pip install --disable-pip-version-check Pillow fonttools numpy
+          sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends libfribidi0 libraqm0
+          # the reference builds' Pillow and fontTools (tools/hub_build.sh: another version draws the UI fonts
+          # otherwise, and cr_draw's goldens differ)
+          PILLOW=$(sed -n 's/^PILLOW_VERSION=\([^ ]*\).*/\1/p' tools/hub_build.sh)
+          FONTTOOLS=$(sed -n 's/^FONTTOOLS_VERSION=\([^ ]*\).*/\1/p' tools/hub_build.sh)
+          python3 -m pip install --disable-pip-version-check "Pillow==$PILLOW" "fonttools==$FONTTOOLS" numpy
           python3 -c "from PIL import features; assert features.check('raqm'), 'Pillow without libraqm'"
       - name: Generated headers (tools/build.py generate)
         run: cc --version | head -1 && python3 -c "import sys; sys.path.insert(0, 'tools'); import build; build.generate()"

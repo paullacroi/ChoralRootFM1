@@ -718,7 +718,8 @@ static void rows_screens(const char *dir)
     uint32_t si, lane, ng = 0, i, k, ok = 1, f0 = nfind, turns = 0, bad = 0, same, seen, filt = 0, c;
     int write = getenv("CR_P5ROWS_GOLDEN") && !strcmp(getenv("CR_P5ROWS_GOLDEN"), "1");
     char name[220];
-    check("the compiled layouts: P5's rows (11 screens over 17 pages; no free layout)", CR_LAYC_N == 1u && L->nscreens == 11u &&
+    check("the compiled layouts: P5's rows (11 screens over 17 pages; no free layout), first (JU-06's panel after it on "
+          "the FM-1)", CR_LAYC_N == 1u + FELUCCA_JU06 && L->nscreens == 11u &&
           L->npages == 17u && !CR_LAYOUTS_FREE);
     for (si = 0; si < L->nscreens; si++) {
         const eng_screen_t *h = &CR_LAYC_SCREENS[L->screen0 + si];

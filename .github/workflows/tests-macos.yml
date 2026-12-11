@@ -39,7 +39,11 @@ jobs:
           python-version: "3.12"
       - name: Python packages, SDL2 and FriBiDi
         run: |
-          python3 -m pip install --disable-pip-version-check Pillow fonttools numpy
+          # the reference builds' Pillow and fontTools (tools/hub_build.sh: another version draws the UI fonts
+          # otherwise, and cr_draw's goldens differ)
+          PILLOW=$(sed -n 's/^PILLOW_VERSION=\([^ ]*\).*/\1/p' tools/hub_build.sh)
+          FONTTOOLS=$(sed -n 's/^FONTTOOLS_VERSION=\([^ ]*\).*/\1/p' tools/hub_build.sh)
+          python3 -m pip install --disable-pip-version-check "Pillow==$PILLOW" "fonttools==$FONTTOOLS" numpy
           brew install sdl2 fribidi
           python3 -c "from PIL import features; assert features.check('raqm'), 'Pillow without libraqm'"
       - name: Generated headers (tools/build.py generate)

@@ -48,9 +48,10 @@ jobs:
         run: |
           # the suites call cc: clang, as on a Mac (gcc warns differently under -Werror), with glibc's POSIX and
           # math names visible under -std=c99 as macOS's headers have them (M_PI, clock_gettime, struct timespec..;
-          # no test defines a feature macro of its own)
+          # no test defines a feature macro of its own; _DEFAULT_SOURCE, not _GNU_SOURCE, whose C23 macros
+          # (memchr through _Generic) -std=c99 -pedantic refuses)
           mkdir -p "$RUNNER_TEMP/bin"
-          printf '#!/bin/sh\nexec clang -D_GNU_SOURCE "$@"\n' > "$RUNNER_TEMP/bin/cc"
+          printf '#!/bin/sh\nexec clang -D_DEFAULT_SOURCE "$@"\n' > "$RUNNER_TEMP/bin/cc"
           chmod +x "$RUNNER_TEMP/bin/cc"
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
           # Pillow's text layout (libraqm, the fonts' features) loads FriBiDi

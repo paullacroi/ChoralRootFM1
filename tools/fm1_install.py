@@ -2194,8 +2194,8 @@ def read_sound_file(f):
             data = bytes(data) + bytes(PATCH_SIZE["grain"] - GRAIN_V1)   # (a GRAIN sound file of the first build: zero-padded, the FM-1 converts it)
         if len(data) != PATCH_SIZE[kind]:
             raise bad(f"the {kind} patch is {len(data)} bytes, not {PATCH_SIZE[kind]}")
-        if kind == "va" and (data[0] != 0x56 or not 1 <= data[1] <= 5):
-            raise bad("not a VA patch (its first bytes are not 'V' and a version 1..5)")
+        if kind == "va" and (data[0] != 0x56 or not 1 <= data[1] <= 6):
+            raise bad("not a VA patch (its first bytes are not 'V' and a version 1..6)")
         if kind == "fm6" and (data[112] != 0x46 or data[113] != 1):
             raise bad("not an FM6 patch (bytes 112, 113 are not 'F', 1)")
         if kind == "quad" and (data[0] != 0x51 or not 1 <= data[1] <= 6 or (data[1] < 4 and any(data[80:]))):
@@ -2218,6 +2218,61 @@ def has_ju06(bl):
     except BackupError:
         return False
     return r == [2]
+
+
+VA_V6_FROM = 5
+VA_ENV0, VA_RES, VA_MFINE0, VA_MFINE1, SND_P_CHOR = 32, 28, 106, 107, 34
+VA_HPF_NAMES, VA_CHO_NAMES, VA_CHO_SEND = ("FLAT", "236HZ", "754HZ", "BOOST"), ("OFF", "I", "II", "I+II"), (0, 50, 80, 110)
+
+
+def va_v6_of(version, ju06=True):
+    """does this firmware (INFO's version; ju06: it has JU-06, has_ju06) read the VA's patch version 6, the Juno
+    settings in value 107's bits 1..5 (firmware/src/eng_va.c VA_JHPF; web/fm1sounds.js vaV6Of)? A JU-06 build before
+    0.46-ju06.5 and a firmware without JU-06 do not; any other version does"""
+    import re
+    if not ju06:
+        return False
+    m = re.search(r"ChoralRoot\s+0\.46-ju06\.(\d+)", str(version or ""), re.I)
+    return not m or int(m.group(1)) >= VA_V6_FROM
+
+
+def va_to_v5(sound, notes=None):
+    """a sound whose VA patch is version 6 for a firmware that reads version 5 at most (web/fm1sounds.js vaToV5): the
+    Juno settings dropped, JUNO's decays and releases 15 steps up (x 3 on the VA's scale, 10 s at most; ENV 1 left when
+    it is the VCA's gate), the chorus as the record's CHORUS send when it has none; notes: what is lost, one line each"""
+    rec, name, engine, patch = sound
+    if not patch or patch[0] != "va" or patch[1][1] != 6:
+        return sound
+    notes = [] if notes is None else notes
+    b, r = bytearray(patch[1]), bytearray(rec)
+    f = b[2 + VA_MFINE1]
+    hpf, cho = f >> 1 & 3, f >> 3 & 3
+    at = lambda k, i: 2 + VA_ENV0 + 5 * k + i
+    if hpf:
+        notes.append(f"HPF {VA_HPF_NAMES[hpf]}: this firmware has no HPF (ChoralRoot 0.46-ju06.5 on), played flat")
+    if cho:
+        notes.append(f"Chorus {VA_CHO_NAMES[cho]}: this firmware has no Juno chorus (ChoralRoot 0.46-ju06.5 on): the "
+                     f"part's CHORUS send at {round(VA_CHO_SEND[cho] * 100 / 127)} % instead")
+        if r[16 + SND_P_CHOR] == 64:
+            r[16 + SND_P_CHOR] = VA_CHO_SEND[cho] + 64
+    if f >> 5 & 1:
+        capped = 0
+        for k in range(4):
+            if not k and (b[at(0, 0)], b[at(0, 2)], b[at(0, 3)], b[at(0, 4)]) == (6, 0, 127, 16):
+                continue
+            for i in (2, 4):
+                capped += b[at(k, i)] + 15 > 127
+                b[at(k, i)] = min(127, b[at(k, i)] + 15)
+        # RES above 96 on the Juno's law (eng_va.c va_render): the VA's RES of the same damping, 127 at most
+        res = b[2 + VA_RES]
+        if res > 96:
+            b[2 + VA_RES] = min(127, (8192 + 30 - (2552 * (127 - res) ** 2 // 961 - 120)) // 60)
+        notes.append("JUNO: this firmware has not the Juno's ranges (ChoralRoot 0.46-ju06.5 on): the decays and "
+                     f"releases on its scale{f' ({capped} cut to 10 s)' if capped else ''}, RES on its own"
+                     f"{f' ({b[2 + VA_RES]} for {res})' if res > 96 else ''}, the filter does not self-oscillate")
+    b[2 + VA_MFINE1] = f & 1
+    b[1] = 5 if b[2 + VA_MFINE0] or b[2 + VA_MFINE1] else 4
+    return bytes(r), name, engine, ("va", bytes(b))
 
 
 def ju06_as_va(sound):
@@ -2262,7 +2317,7 @@ def slot_digest(objs, slot):
     return f"{h:016x}"
 
 
-def install_pack(objs, sounds, ju06=True, replaces=()):
+def install_pack(objs, sounds, ju06=True, replaces=(), va_v6=None):
     """a pack's sounds onto the FM-1 (web/fm1sounds.js installPack; the JU-06 packs after an install, docs/VA.md
     "JU-06"). The slots it takes: those of the sounds of its engine and its names already there (an update: a pack
     placed again, an older layout of it, or the order of an earlier install), then the first free ones, then
@@ -2270,12 +2325,15 @@ def install_pack(objs, sounds, ju06=True, replaces=()):
     taking the place of the Future Classic sounds the installer placed before), as many as it needs; the pack goes into
     them in slot order, so the device lists it in the pack's order (A11 .. A88, B11 .. B88: an engine's added sounds
     follow their slots). What finds no slot is left out (the pack's last sounds); every other sound stays. sounds:
-    read_sound_file's results; ju06: the FM-1 has JU-06 (else its sounds go as VA sounds: ju06_as_va). -> (changes
+    read_sound_file's results; ju06: the FM-1 has JU-06 (else its sounds go as VA sounds: ju06_as_va); va_v6: it reads
+    the VA's patch version 6 (va_v6_of; None: as ju06; else version 6 goes as version 5, va_to_v5). -> (changes
     [(id, bytes)], placed [(slot, name, updated: the slot held one of the pack's sounds, replaced: the name of the
     sound it took the place of, or None)], same: the sounds already there as they are, left: the names left out)"""
     new, placed, same, left, replaces = dict(objs), [], 0, [], set(replaces)
     if not ju06 or not is_pool(new):
         sounds = [ju06_as_va(s)[0] for s in sounds]
+    if not (ju06 if va_v6 is None else va_v6) or not is_pool(new):
+        sounds = [va_to_v5(s) for s in sounds]
     rows, own = parse_sound_objects(new), []
     for _rec, name, engine, _patch in sounds:
         at = next((r for r in rows if r["used"] and r["engine"] == engine and r["name"] == name and r["slot"] not in own), None)
@@ -2358,7 +2416,7 @@ SOUND_TEMPLATES = {"fm6": "pQQMW1NZWCBJTVBPUlQAAKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/Q
                    "cz": "pQQOW1NZWCBJTVBPUlQAAKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAQEBAQEBAQEIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
                    "quad": "pQQPW1NZWCBJTVBPUlQAAKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAQUNDQ0BAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
                    "va": "pQQNW1NZWCBJTVBPUlQAAKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BApEBAQIBAQGgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",   # (VA: a Juno-106 .syx import in the device manager, web/fm1juno.js; pinned here by --check)
-                   "ju06": "pQQRW1NZWCBJTVBPUlQAAKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAuEBAQIBAVJgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}   # (JU-06, engine 17: pinned here by --check)
+                   "ju06": "pQQRW1NZWCBJTVBPUlQAAKhKhpp8QEBAQHxAQEBAQEBAQEJBgEC/QEBAQEBAUEJAgEBAQEBAQEBAQEBAaEBBQb9AQEBAQEBAQEBAQEBAQL9Av0BAv0C/QEC/QL9AQL9Av0BAuEBAQIBAVIkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"}   # (JU-06, engine 17: pinned here by --check)
 SYX_ENGINE = {"fm6": 12, "cz": 14}
 SYX_EMPTY_NAME = {"fm6": "FM6 VOICE", "cz": "CZ TONE"}
 FM6_VCED, FM6_VMEM, FM6_BANK, CZ_TONE = 155, 128, 4096, 144
@@ -2694,7 +2752,7 @@ def run_ju06_pack(up, out, path=None):
         prog = Progress(out)
         try:
             objs = read_sounds(bl, lambda d, t: prog.put(f"reading the sounds {d * 100 // max(1, t):3d}%"))
-            changes, placed, same, left = install_pack(objs, sounds, replaces=replaces)
+            changes, placed, same, left = install_pack(objs, sounds, replaces=replaces, va_v6=va_v6_of(version))
             if changes:
                 write_sounds(bl, changes, lambda d, t: prog.put(f"placing the JU-06 sounds {d * 100 // max(1, t):3d}%"),
                              lambda: prog.put("busy: stop the loop on the FM-1"))
@@ -2810,9 +2868,15 @@ def run_sounds(up, a, out, ask):
         if a.import_sound or a.import_syx:
             slot = (a.import_sound or a.import_syx)[0]
             row = table[slot - 1]
-            if sound[2] == JU06_ENGINE and (not is_pool(objs) or not has_ju06(bl)):
+            ju06 = is_pool(objs) and has_ju06(bl)
+            if sound[2] == JU06_ENGINE and not ju06:
                 sound, _ = ju06_as_va(sound)
                 print(f"{version} has no JU-06 engine: the sound goes in as a VA sound (the same patch)", file=out)
+            if not va_v6_of(version, ju06):
+                notes = []
+                sound = va_to_v5(sound, notes)
+                for n in notes:
+                    print(f"{version}: {n}", file=out)
             print(f"import {sound[1]} ({ENGINE_NAMES[sound[2]]}, {'patch' if sound[3] else 'no patch'}) into U{slot:02d}",
                   file=out)
             if row["used"] and not a.yes and not ask(f"U{slot:02d} holds {row['name']} ({row['engineName']}). "

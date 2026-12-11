@@ -613,6 +613,9 @@ SMK-37 has none (its 0xE5000.. is its sound store, and it has no JU-06). The mod
   it.
 - **The sections** (`cr_res.h`): `RES3_JU06` puts `ju06_presets.h`'s tables in `.res3.ju06`: the presets, their names,
   INIT JU-06's edit list, the columns, the masks and values. Only the decoder (`eng_va.c ju06_preset_patch`) is in XIP.
+  Since 0.46-ju06.5 `RES_PRESET_SMK` puts QUAD's (with their patches), GRAIN's and WHEEL's factory lists in
+  `.res3.preset` too (1 656 B out of the app slot, for JU-06's Juno settings), as the SMK-37 has them in its first
+  region.
 - **The package** (`fm1pkg_make.py --res3`, `build.py`: `res3.bin` from `.res3`, the line "RES3 n B of 8128"): an
   entry **`res3.bin`, type 201**, after `res2.bin`, the 8 KB whole (header, data, erased bytes). Besides the "FELU"
   refusal, `fm1pkg_make.py` now refuses a region (the second or the third) whose sector **ends like an update record**
@@ -641,7 +644,8 @@ SMK-37 has none (its 0xE5000.. is its sound store, and it has no JU-06). The mod
   same checks under "CRE3" (the header, the length this build's `.res3`, the data's CRC-32, the body's CRC-32 the
   marker's). Refused, `cr_res3_ok` is 0 and the readers go without (`CR_RES3_GONE`, in `CR_REGION_GONE`, now a function
   rather than inline checks at `eng_preset`'s and the engines' sites, which the app slot could not afford): JU-06's
-  presets read NO PRESET, 118 of them, and load the init patch; the splash says **PRESETS MISSING**; the user's sounds
+  presets read NO PRESET, 118 of them, and load the init patch, FM TONE's, GRAIN's and WHEEL's too (since 0.46-ju06.5:
+  their defaults); the splash says **PRESETS MISSING**; the user's sounds
   load as stored. `tests/cr_res2_test.c` checks it (`CR_RES3_IN`), and that the presets come back with the region.
 - **Who reads it**: the main loop only (`eng_preset`, `va_track_loaded`, `cu_load`), as the second region.
 - **Downgrade**: 0.46-ju06.3 and older have no `res3.bin`; their loader leaves 0xE5000..0xE6FFF (its sweep skips nothing

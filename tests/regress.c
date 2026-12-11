@@ -775,13 +775,15 @@ static void slug(char *d, const char *s, size_t n)
 }
 
 /* JU-06's factory presets (0.46-ju06.4, firmware/src/ju06_presets.h: INIT JU-06 and 117 Juno-106 patches) are the
- * VA's voice, which the VA's presets, modes and sends already render: four of them here (INIT, a pad, a bass, a
- * plucked one), not the 118. A Juno's release reaches 12 s and its effects (ROCKET MEN, FX SWEEP, BLIZZARD ..) ring
- * past FREE_CAP_S on purpose: they are the Juno's sounds, not a voice left on */
+ * VA's voice, which the VA's presets, modes and sends already render: five of them here (INIT, a pad, a bass, a
+ * plucked one; since 0.46-ju06.5 CLOCK CHIMES, whose filter sings at RES 127 through the JUNO loop, with the bass boost
+ * and chorus I; STRINGS and PLUCK BELL have the boost and chorus II), not the 118. A Juno's release reaches 30 s and
+ * its effects (ROCKET MEN, FX SWEEP, BLIZZARD ..) ring past FREE_CAP_S on purpose: they are the Juno's sounds, not a
+ * voice left on */
 static int reg_preset(uint32_t e, uint32_t pi)
 {
 #if FELUCCA_JU06
-    static const char *const JU06_REG[] = {"INIT JU-06", "STRINGS", "SYNTH BASS I", "PLUCK BELL"};
+    static const char *const JU06_REG[] = {"INIT JU-06", "STRINGS", "SYNTH BASS I", "PLUCK BELL", "CLOCK CHIMES"};
     uint32_t k;
     if (e != ENGI_JU06)
         return 1;

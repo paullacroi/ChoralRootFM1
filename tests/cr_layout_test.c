@@ -110,10 +110,10 @@ int main(void)
             {{0, 1}, {2, 1}, {4, 1}, {6, 1}},            /* DCO: SAW PULSE SUB NOISE (OSC 1..4 LEVEL) */
             {{24, 2}, {3, 1}, {26, 2}, {0, 2}},          /* DCO: LFO (MOD 1 AMT) PWM (OSC 2+ SHAPE) PWM LFO (MOD 3) RANGE */
             {{8, 0}, {8, 1}, {8, 3}, {9, 0}},            /* VCF: FREQ RES ENV KYBD */
-            {{25, 2}, {9, 3}, {255, 0}, {255, 0}},       /* VCF: LFO (MOD 2 AMT) DRIVE */
+            {{25, 2}, {9, 3}, {9, 1}, {255, 0}},         /* VCF: LFO (MOD 2 AMT) DRIVE HPF (FILTER+ col 1) */
             {{12, 0}, {12, 1}, {12, 2}, {12, 3}},        /* ENV: ENV 2's A D S R */
             {{10, 0}, {10, 1}, {10, 2}, {10, 3}},        /* VCA: ENV 1's */
-            {{18, 0}, {18, 3}, {255, 0}, {255, 0}},      /* LFO: RATE, DELAY (LFO 1 FADE) */
+            {{18, 0}, {18, 3}, {23, 1}, {23, 2}},        /* LFO: RATE, DELAY (LFO 1 FADE), CHORUS JUNO (VOICE col 1, 2) */
             {{27, 0}, {27, 1}, {27, 2}, {255, 0}},       /* MOD 4 */
             {{28, 0}, {28, 1}, {28, 2}, {255, 0}},       /* MOD 5 */
         };
@@ -130,7 +130,7 @@ int main(void)
                 if (x[0] >= VA_PAGES || x[1] >= 4u || !d->label || jseen[x[0]][x[1]]++) jbad++;
                 jn++;
             }
-        ok(!jbad && jn == 30u, "JU-06: every column the VA (page, col) the panel puts there, each once, 30 in all");
+        ok(!jbad && jn == 33u, "JU-06: every column the VA (page, col) the panel puts there, each once, 33 in all");
         for (s = 0; s < J->nscreens; s++) {
             const eng_screen_t *h = &CR_LAYC_SCREENS[J->screen0 + s];
             if (h->sec != s || h->pg[0] != J->section[s] || h->band != BAND[s] || strcmp(h->title, JT[s]) ||

@@ -13,9 +13,10 @@
  *   - the classic layouts (cr_layout.h CR_LAYC_RES: their sources, screens, value names): none served, P5 and JU-06
  *     edited on their own pages (JU-06 the VA's)
  * The power-on runs through it, and a sound saved before still loads as it was.
- * The third region (cr_res.h CR_RES3, 2026-12-08: JU-06's factory presets, CR_RES3_IN the same way) refused alone
- * (cr_res3_ok 0): JU-06's presets read NO PRESET and load the init patch, the count kept; the second region's readers
- * as before. Both refused: every list above and JU-06's. */
+ * The third region (cr_res.h CR_RES3, 2026-12-08: JU-06's factory presets, CR_RES3_IN the same way; since 0.46-ju06.5
+ * QUAD's, GRAIN's and WHEEL's lists too, choralroot.c RES_PRESET_SMK) refused alone (cr_res3_ok 0): JU-06's, QUAD's,
+ * GRAIN's and WHEEL's presets read NO PRESET (JU-06's load the init patch), the counts kept; the second region's
+ * readers as before. Both refused: every list above and these. */
 #include <os/lock.h>
 #include <pthread.h>
 #include <stdio.h>
@@ -55,7 +56,8 @@ static int t_res3_in(const void *p)
 {
 #if FELUCCA_JU06
     return p == (const void *)JU06_PRESETS || p == (const void *)JU06_PDATA || p == (const void *)JUP_INIT ||
-           p == (const void *)JU06_NAMES || p == (const void *)JU06_COLS;
+           p == (const void *)JU06_NAMES || p == (const void *)JU06_COLS || p == (const void *)QUAD_PRESETS ||
+           p == (const void *)QUAD_PRESET_EDITS || p == (const void *)GRAIN_PRESETS || p == (const void *)WHEEL_PRESETS;
 #else
     (void)p;
     return 0;
@@ -90,11 +92,12 @@ static uint32_t kern_pairs(const aafont_t *f)        /* the font's pairs that ke
 int main(void)
 {
 #if FELUCCA_JU06
-    static const uint32_t MOVED[] = {ENGI_VA, ENGI_FM6, ENGI_CZ, ENGI_PROPHET, ENGI_JU06};
+    static const uint32_t MOVED[] = {ENGI_VA, ENGI_FM6, ENGI_CZ, ENGI_PROPHET, ENGI_JU06, ENGI_QUAD, ENGI_GRAIN, 7u};
+    static const uint32_t IN3[] = {ENGI_QUAD, ENGI_GRAIN, 7u};   /* (the third region's besides JU-06's) */
 #else
     static const uint32_t MOVED[] = {ENGI_VA, ENGI_FM6, ENGI_CZ, ENGI_PROPHET};
-#endif
     static const uint32_t KEPT[] = {ENGI_QUAD, ENGI_GRAIN};
+#endif
     track_t *t = &trk[CR_PART_CHORD];
     uint8_t pk[FM6_PACKED], pk0[FM6_PACKED];
     uint32_t i, k, e, bad, s_kern, m_kern, crb_kern, n0[NELEM(MOVED)];
@@ -137,8 +140,9 @@ int main(void)
         uint32_t nj = pool_count(ENGI_JU06), bad3 = 0;
         int8_t ip[VA_NP];
         cu_pool_load(0, ENGI_JU06, pool_pos_factory(ENGI_JU06, 1));
-        OK(!strcmp(psnd[0].name, "BRASS") && !strcmp(cu_preset_name(ENGI_JU06, 1), "BRASS") && t->p[P_CHOR] == 50,
-           "region 3 in place: JU-06's first factory preset loads as BRASS, the chorus I");
+        OK(!strcmp(psnd[0].name, "BRASS") && !strcmp(cu_preset_name(ENGI_JU06, 1), "BRASS") && t->p[P_CHOR] == 0 &&
+           ENGINES[ENGI_JU06]->deep->get(t, 23, 1) == 1,
+           "region 3 in place: JU-06's first factory preset loads as BRASS, the chorus I (the Juno's, in its patch; the send 0)");
 
         /* ---- the third refused alone: JU-06's presets go, the second region's stay ---- */
         cr_res3_ok = 0;
@@ -153,6 +157,13 @@ int main(void)
         }
         OK(!bad3, "region 3 refused: JU-06's %u presets read NO PRESET (cu_preset_name, the pool)",
            (unsigned)JU06_NPRESETS);
+        for (i = 0; i < NELEM(IN3); i++) {
+            e = IN3[i];
+            for (k = 0, bad3 = 0; k < ENGINES[e]->npresets; k++)
+                bad3 += strcmp(cu_preset_name(e, k), "NO PRESET") != 0;
+            OK(!bad3 && ENGINES[e]->npresets, "region 3 refused: %s's %u presets read NO PRESET", ENGINES[e]->name,
+               (unsigned)ENGINES[e]->npresets);
+        }
         t->p[P_CHOR] = 0;
         cu_pool_load(0, ENGI_JU06, pool_pos_factory(ENGI_JU06, 1));
         va_init_patch(ip);
@@ -169,6 +180,11 @@ int main(void)
         cr_res3_ok = 1;
         cu_pool_load(0, ENGI_JU06, pool_pos_factory(ENGI_JU06, JU06_NPRESETS - 1u));
         OK(!strcmp(psnd[0].name, "OWGAN"), "region 3 in place again: JU-06's last factory preset OWGAN");
+        for (i = 0; i < NELEM(IN3); i++) {
+            e = IN3[i];
+            OK(!strcmp(cu_preset_name(e, pool_f0(e)), ENGINES[e]->presets[pool_f0(e)].name),
+               "region 3 in place again: %s's presets (%s)", ENGINES[e]->name, ENGINES[e]->presets[pool_f0(e)].name);
+        }
         t->eng_req = ENGI_VA;
         cu_pool_load(0, ENGI_VA, pool_pos_factory(ENGI_VA, 0));
     }
@@ -235,12 +251,14 @@ int main(void)
         OK(!memcmp(fm6_patch[CR_PART_CHORD], v, FP_SIZE) && fm6_slot[CR_PART_CHORD] == 0,
            "refused: an FM6 factory load plays the init voice (PTCH F1)");
     }
+#if !FELUCCA_JU06
     for (i = 0; i < NELEM(KEPT); i++) {
         e = KEPT[i];
         OK(strcmp(cu_preset_name(e, pool_f0(e)), "NO PRESET") && !strcmp(cu_preset_name(e, pool_f0(e)),
                                                                           ENGINES[e]->presets[pool_f0(e)].name),
            "%s (in the image): its presets as before (%s)", ENGINES[e]->name, ENGINES[e]->presets[pool_f0(e)].name);
     }
+#endif
     cu_pool_load(0, ENGI_VA, pool_pos_slot(ENGI_VA, 0));
     OK(!strcmp(psnd[0].name, "MY PAD") && !memcmp(&t->p[P_E0], &saved[P_E0], 8 * sizeof saved[0]),
        "refused: U001 saved before loads as it was (MY PAD)");

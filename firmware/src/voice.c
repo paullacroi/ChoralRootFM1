@@ -1124,7 +1124,11 @@ CR_HOT_CORE static uint32_t track_render_x(track_t *t, int32_t *out, int32_t *si
         p5x_run(t, out, side, side_on, n);
 #endif
     if (e->post)
+#if FELUCCA_JU06
+        e->post(t, out, side, side_on, n, nr);   /* (the side: the VA's Juno chorus, eng_va.c va_post) */
+#else
         e->post(t, out, n, nr);
+#endif
     if (!nr && e->tail)                                 /* (P5: the part's own tail after its last voice) */
         nr = e->tail(t);
     if (fade) {

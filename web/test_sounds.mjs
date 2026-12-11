@@ -225,7 +225,7 @@ ok(same(s1.record, recs6[0]) && s1.name === "MY PAD" && s1.engine === 13 && s1.k
   ok(throwsMsg(() => readSoundFile(mut((o) => { o.record = b64(recs6[3]); o.engine = 0; })), /not the kind of its engine ANALOG/), "file: a patch for an engine without one");
   ok(throwsMsg(() => readSoundFile(mut((o) => { o.patch.data = b64(blobs.va1.subarray(0, 100)); })), /100 bytes, not 110/), "file: wrong blob length");
   ok(throwsMsg(() => readSoundFile(mut((o) => { const b = blobs.va1.slice(); b[0] = 0x57; o.patch.data = b64(b); })), /magic or version/) &&
-     throwsMsg(() => readSoundFile(mut((o) => { const b = blobs.va1.slice(); b[1] = 6; o.patch.data = b64(b); })), /magic or version/), "file: VA blob magic / version");
+     throwsMsg(() => readSoundFile(mut((o) => { const b = blobs.va1.slice(); b[1] = 7; o.patch.data = b64(b); })), /magic or version/), "file: VA blob magic / version");
   ok(readSoundFile(mut((o) => { const b = blobs.va1.slice(); b[1] = 4; o.patch.data = b64(b); })).patch[1] === 4, "file: a version-4 VA blob (FENV hundredths, the sync list) reads");
   const fm = exportSound(src, 2);
   ok(throwsMsg(() => readSoundFile({ ...fm, patch: { kind: "fm6", data: b64(Uint8Array.from(blobs.fm2, (b, i) => (i === 113 ? 2 : b))) } }), /FM6 patch is not/),
@@ -656,8 +656,8 @@ const QUAD_FX_V1 = "UQEBAwMjGgoAP2RkZGQAUBhIAC4ALAABAQEAAQFkACgAQAAofwAAQAAAAH8A
   const ju = Uint8Array.from(atob(SOUND_TEMPLATES.ju06), (c) => c.charCodeAt(0)), va = Uint8Array.from(atob(SOUND_TEMPLATES.va), (c) => c.charCodeAt(0));
   const npj = ju[3], mac = (r) => Array.from(r.subarray(16 + npj - 8, 16 + npj), (x) => x - 64);
   ok(ju[2] === JU06_ENGINE && va[2] === 13 && ju.every((b, i) => i === 2 || (i >= 16 + npj - 8 && i < 16 + npj) || b === va[i]) &&
-     mac(ju).join() === "120,0,0,0,64,0,20,88" && mac(va).join() === "100,0,0,0,64,0,0,40",
-     "JU-06: its template is the VA's but for the engine (17) and the macros' defaults (INIT JU-06's: CUT 120, ATK 20, REL 88)");
+     mac(ju).join() === "120,0,0,0,64,0,20,73" && mac(va).join() === "100,0,0,0,64,0,0,40",
+     "JU-06: its template is the VA's but for the engine (17) and the macros' defaults (INIT JU-06's: CUT 120, ATK 20, REL 73, on JUNO's scale since 0.46-ju06.5)");
   const blob = new Uint8Array(PATCH_SIZE.va); blob[0] = 0x56; blob[1] = 4; blob[2 + 27] = 99;
   const sound = { record: ju.slice(), name: "JU TEST", engine: JU06_ENGINE, kind: "va", patch: blob };
   const blank = new Map(POOL_IDS.map((id) => [id, new Uint8Array(0)]));
@@ -703,7 +703,8 @@ const QUAD_FX_V1 = "UQEBAwMjGgoAP2RkZGQAUBhIAC4ALAABAQEAAQFkACgAQAAofwAAQAAAAH8A
   const c = installPack(full, pack);
   ok(c.placed.length === 28 && c.left.length === 36 && c.left[0] === readSoundFile(pack[28]).name, "installPack: 28 free slots -> 28 placed, 36 left out (named)");
   const d = installPack(empty, pack.slice(0, 2), { ju06: false });
-  ok(parseSoundObjects(d.objs).slots.slice(0, 2).every((x) => x.engine === 13) && d.notes.length === 1, "installPack: no JU-06 -> VA sounds, the note once");
+  ok(parseSoundObjects(d.objs).slots.slice(0, 2).every((x) => x.engine === 13) && d.notes.filter((n) => /no JU-06 engine/.test(n)).length === 1 &&
+     d.notes.some((n) => /^HPF BOOST: this firmware has no HPF/.test(n)), "installPack: no JU-06 -> VA sounds, the note once (and the version 5's: no HPF there)");
 
   // slotDigest: a slot's 384 bytes; a sound placed anywhere has the same, an edit, a rename or a VA copy another
   const { slotDigest } = await import("./fm1sounds.js");
@@ -752,8 +753,9 @@ const QUAD_FX_V1 = "UQEBAwMjGgoAP2RkZGQAUBhIAC4ALAABAQEAAQFkACgAQAAofwAAQAAAAH8A
   const plan = JSON.parse(readFileSync(new URL("./packs/ju-06-install.json", import.meta.url), "utf8"));
   const { slotDigest } = await import("./fm1sounds.js");
   const empty = new Map(POOL_IDS.map((id) => [id, new Uint8Array(0)]));
-  const fc = JSON.parse(readFileSync(new URL("./packs/ju-06-future-classic.json", import.meta.url), "utf8")).sounds;
-  // the Future Classic pack as 0.46-ju06.3 placed it: today's, one name shortened another way since ("LFO Lft Up F")
+  const fc = JSON.parse(readFileSync(new URL("../tests/fixtures/ju06-placed.json", import.meta.url), "utf8")).future_classic;
+  // the Future Classic pack as 0.46-ju06.3 placed it: 0.46-ju06.4's (tests/fixtures/ju06-placed.json), one name
+  // shortened another way since ("LFO Lft Up F")
   const as3 = fc.map((x) => (x.name === "LFO Lf Up FX" ? { ...x, name: "LFO Lft Up F" } : x));
   const set = new Set(plan.replaces.digests);
   ok(plan.format === "choralroot-ju06-install" && plan.packs.join() === "ju-06-factory-a.json,ju-06-factory-b.json" &&
@@ -774,8 +776,10 @@ const QUAD_FX_V1 = "UQEBAwMjGgoAP2RkZGQAUBhIAC4ALAABAQEAAQFkACgAQAAofwAAQAAAAH8A
      factoryOf(13, "ChoralRoot 0.46-ju06.3") === FACTORY_PRESETS[13] && factoryOf(2, "ChoralRoot 0.46-ju06.4") === undefined,
      "factoryOf: JU-06's INIT alone before 0.46-ju06.4, its 118 from it; another engine's the same either way");
   const empty = new Map(POOL_IDS.map((id) => [id, new Uint8Array(0)]));
-  const fa = JSON.parse(readFileSync(new URL("./packs/ju-06-factory-a.json", import.meta.url), "utf8")).sounds;
-  const fb = JSON.parse(readFileSync(new URL("./packs/ju-06-factory-b.json", import.meta.url), "utf8")).sounds;
+  // A and B as the installers placed them until 0.46-ju06.4 (the packs are converted anew since: the copies on the
+  // FM-1s are these, tests/fixtures/ju06-placed.json)
+  const placed = JSON.parse(readFileSync(new URL("../tests/fixtures/ju06-placed.json", import.meta.url), "utf8"));
+  const fa = placed.factory_a, fb = placed.factory_b;
   const ab = [...fa, ...fb], code = (x) => String(x.juno && x.juno.name || x.name).slice(0, 3);
   const dg = (x) => slotDigest(importSound(empty, 1, x).objs, 1), gone = new Set(plan.remove.digests), rep = new Set(plan.replaces.digests);
   ok(plan.remove.from.join() === "ju-06-factory-a.json,ju-06-factory-b.json" && plan.remove.digests.length === 117 && gone.size === 117 &&
@@ -793,6 +797,38 @@ const QUAD_FX_V1 = "UQEBAwMjGgoAP2RkZGQAUBhIAC4ALAABAQEAAQFkACgAQAAofwAAQAAAAH8A
      "removeUntouched: A + B placed, U010 edited: 116 removed; U010 and the 11 left out stay in their slots");
   const r2 = removeUntouched(r.objs, plan.remove.digests);
   ok(!r2.removed.length && !r2.changed.length, "removeUntouched: again, nothing to remove, nothing written");
+}
+
+/* ---- the VA's patch version 6 (0.46-ju06.5): the Juno settings in value 107's bits 1..5, version 5 for a firmware before ---- */
+{
+  const { vaV6Of, vaToV5, vaToV3, VA_CHO_SEND } = await import("./fm1sounds.js");
+  ok(vaV6Of("ChoralRoot 0.46-ju06.5") && vaV6Of("ChoralRoot 0.46-ju06.5.d1 1-core") && vaV6Of("ChoralRoot 0.46-JU06.12") && vaV6Of("ChoralRoot 0.46") &&
+     vaV6Of(null) && !vaV6Of("ChoralRoot 0.46-ju06.4") && !vaV6Of("ChoralRoot 0.46-ju06.1") && !vaV6Of("ChoralRoot 0.47", false) && !vaV6Of(null, false),
+     "vaV6Of: from 0.46-ju06.5 (a dev build, no version: yes); never without JU-06");
+  const ju = Uint8Array.from(atob(SOUND_TEMPLATES.ju06), (c) => c.charCodeAt(0));
+  const blob = new Uint8Array(PATCH_SIZE.va); blob[0] = 0x56; blob[1] = 6;
+  const E = (k, i) => 2 + 32 + 5 * k + i;
+  blob[E(0, 0)] = 6; blob[E(0, 2)] = 0; blob[E(0, 3)] = 127; blob[E(0, 4)] = 16;   // ENV 1: the VCA's gate
+  blob[E(1, 2)] = 100; blob[E(1, 4)] = 120; blob[E(2, 2)] = 40;
+  blob[2 + 107] = 1 | 3 << 1 | 2 << 3 | 1 << 5;                                  // slot 8 fine, BOOST, chorus II, JUNO
+  blob[2 + 28] = 110;                                                              // RES 110 on the Juno's law
+  const notes = [], v5 = vaToV5(blob, notes);
+  ok(v5[1] === 5 && v5[2 + 107] === 1 && v5[E(1, 2)] === 115 && v5[E(1, 4)] === 127 && v5[E(2, 2)] === 55 && v5[E(2, 4)] === 15 &&
+     v5[E(0, 4)] === 16 && v5[E(0, 2)] === 0 && blob[1] === 6 && notes.length === 3 && /HPF BOOST/.test(notes[0]) && /Chorus II/.test(notes[1]) &&
+     /JUNO.*1 cut to 10 s.*126 for 110/.test(notes[2]) && v5[2 + 28] === 126 && vaToV5(Object.assign(blob.slice(), { [2 + 28]: 96 }))[2 + 28] === 96,
+     "vaToV5: the bits dropped (slot 8's fine flag kept, version 5), DEC / REL +15 (one cut at 127), ENV 1 the gate left, RES 110 -> 126 (96 kept), a note each");
+  const plain = blob.slice(); plain[2 + 107] = 1 << 1;                             // 236 Hz alone, no fine slot
+  ok(vaToV5(plain)[1] === 4 && !vaToV5(plain)[2 + 107] && vaToV5(v5) === v5 && vaToV3(blob)[1] === 3,
+     "vaToV5: no fine slot left, version 4; a version 5 as it is; vaToV3 through it");
+  const sound = { record: ju.slice(), name: "JU V6", engine: JU06_ENGINE, kind: "va", patch: blob };
+  const blank = new Map(POOL_IDS.map((id) => [id, new Uint8Array(0)])), off = 2 * 384;
+  const r6 = importSound(blank, 3, sound, { vaV6: true }), r5 = importSound(blank, 3, sound, { vaV6: false });
+  const b6 = r6.objs.get(50), b5 = r5.objs.get(50);
+  ok(b6[off + 196 + 1] === 6 && b6[off + 196 + 2 + 107] === blob[2 + 107] && b6[off + 16 + 34] === 64 && !r6.notes.length &&
+     b5[off + 196 + 1] === 5 && b5[off + 196 + 2 + 107] === 1 && b5[off + 16 + 34] === VA_CHO_SEND[2] + 64 && r5.notes.length === 3,
+     "importSound: version 6 as it is where the firmware reads it; else version 5 and the chorus II as the record's CHORUS send (80)");
+  const nj = importSound(blank, 3, sound, { ju06: false });
+  ok(nj.objs.get(50)[off + 196 + 1] === 5 && nj.objs.get(50)[off + 2] === 13, "importSound: no JU-06, no version 6 (vaV6 follows ju06)");
 }
 
 console.log(fails ? `SOUNDS TESTS FAILED (${fails})` : "sounds tests passed");

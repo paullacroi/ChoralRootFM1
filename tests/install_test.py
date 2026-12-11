@@ -1557,6 +1557,29 @@ def bindings():
     ok(ju_rec[2] == 17 and b50[384 + 2] == 17 and b50[384 + 192] == 14 and b50[384 + 193] == 110 and conv and as_va[2] == 13 and
        as_va[0][2] == 13 and I.has_ju06(_BL(2)) and not I.has_ju06(_BL(1)) and I.KIND_ENGINE["va"] == 13,
        "JU-06: its record engine 17 with the VA's patch header (14); as a VA sound for an FM-1 without it; the SELECT probe")
+    # the VA's patch version 6 (0.46-ju06.5: the Juno settings in value 107's bits 1..5): va_v6_of, va_to_v5 for a
+    # firmware before (web/fm1sounds.js vaV6Of / vaToV5, the same)
+    v6 = bytearray(blob)
+    v6[1] = 6
+    E = lambda k, i: 2 + 32 + 5 * k + i
+    v6[E(0, 0)], v6[E(0, 2)], v6[E(0, 3)], v6[E(0, 4)] = 6, 0, 127, 16
+    v6[E(1, 2)], v6[E(1, 4)], v6[E(2, 2)] = 100, 120, 40
+    v6[2 + 107] = 1 | 3 << 1 | 2 << 3 | 1 << 5
+    v6[2 + 28] = 110
+    notes = []
+    r5, _n, _e, (k5, b5) = I.va_to_v5((bytes(ju_rec), "JU", 17, ("va", bytes(v6))), notes)
+    plain = bytearray(v6)
+    plain[2 + 107] = 1 << 1
+    ok(I.va_v6_of("ChoralRoot 0.46-ju06.5") and I.va_v6_of("ChoralRoot 0.46-ju06.5.d1 1-core") and I.va_v6_of("ChoralRoot 0.46") and
+       I.va_v6_of(None) and not I.va_v6_of("ChoralRoot 0.46-ju06.4") and not I.va_v6_of("ChoralRoot 0.47", False) and
+       k5 == "va" and b5[1] == 5 and b5[2 + 107] == 1 and b5[E(1, 2)] == 115 and b5[E(1, 4)] == 127 and b5[E(2, 2)] == 55 and
+       b5[E(0, 4)] == 16 and r5[16 + 34] == 80 + 64 and ju_rec[16 + 34] == 64 and len(notes) == 3 and "HPF BOOST" in notes[0] and
+       "Chorus II" in notes[1] and "1 cut to 10 s" in notes[2] and "126 for 110" in notes[2] and b5[2 + 28] == 126 and
+       I.va_to_v5((bytes(ju_rec), "JU", 17, ("va", bytes(plain))))[3][1][1] == 4 and
+       I.read_sound_file(I.export_sound({**pool, **dict(I.import_sound(pool, 2, (bytes(ju_rec), "JU", 17, ("va", bytes(v6)))))}, 2,
+                                         "ChoralRoot 0.46-ju06.5"))[3][1][1] == 6,
+       "VA version 6: va_v6_of from 0.46-ju06.5; va_to_v5 drops the Juno settings (DEC / REL +15, the gate left, the chorus "
+       "as the record's send), a note each; a sound file of version 6 read back")
     p5n, p5i = fp["16"], I.FACTORY_IDS["16"]
     ok(ff["16"] == 1 and p5n[0] == "INIT P5" and len(p5i) == len(p5n) and p5i[0] == 0 and len(set(p5i[1:])) == len(p5i) - 1 and
        I.pool_of(16) == 16 and all(1 <= x <= 200 for x in p5i[1:]),
@@ -2366,7 +2389,11 @@ def ju06_pack():
     install_pack's update in place, its left out, its replaces; slot_digest = fm1sounds.js slotDigest"""
     import json
     rd = lambda f: [I.read_sound_file(x) for x in json.loads((ROOT / "web/packs" / f).read_text(encoding="utf-8"))["sounds"]]
-    pack, fb, fc = rd("ju-06-factory-a.json"), rd("ju-06-factory-b.json"), rd("ju-06-future-classic.json")
+    pack, fb = rd("ju-06-factory-a.json"), rd("ju-06-factory-b.json")
+    # the sounds as the installers placed them until 0.46-ju06.4 (the packs are converted anew since; the copies on the
+    # FM-1s, which ju-06-install.json's digests stand for, are these)
+    fx = json.loads((ROOT / "tests/fixtures/ju06-placed.json").read_text(encoding="utf-8"))
+    oa, ob, fc = ([I.read_sound_file(x) for x in fx[k]] for k in ("factory_a", "factory_b", "future_classic"))
     plan = json.loads((ROOT / "web/packs/ju-06-install.json").read_text(encoding="utf-8"))
     # the Future Classic sounds as 0.46-ju06.3 placed them (one name shortened another way since)
     fc3 = [(r[:4] + b"LFO Lft Up F" + r[16:], "LFO Lft Up F", e, p) if n == "LFO Lf Up FX" else (r, n, e, p) for r, n, e, p in fc]
@@ -2441,16 +2468,20 @@ def ju06_pack():
     ok(not I.ju06_presets_of("ChoralRoot 0.46-ju06.3") and not I.ju06_presets_of("ChoralRoot 0.46-ju06.1 1-core") and
        I.ju06_presets_of("ChoralRoot 0.46-ju06.4") and I.ju06_presets_of("ChoralRoot 0.46-JU06.12") and
        I.ju06_presets_of("ChoralRoot 0.46") and I.ju06_presets_of(None) and len(gone) == 117 == len(plan["remove"]["digests"]) and
-       all((I.slot_digest(I._imported(pool, 1, s), 1) in gone) == (code(k) not in LEFT) for k, s in enumerate(pack + fb)) and
+       all((I.slot_digest(I._imported(pool, 1, s), 1) in gone) == (code(k) not in LEFT) for k, s in enumerate(oa + ob)) and
        not gone & set(plan["replaces"]["digests"]),
        "ju06_presets_of: from 0.46-ju06.4 (a dev build, no version: yes); ju-06-install.json remove: the 117 A/B sounds "
        "but for the 11 drums/percussion/effects, none a Future Classic one")
-    rec9, name9, eng9, (kind9, data9) = (pack + fb)[9]
-    ab = I._imported(dict(side.objs), 10, (rec9, name9, eng9, (kind9, bytes([*data9[:30], data9[30] ^ 1, *data9[31:]]))))
-    keep = [(k + 1, s[1]) for k, s in enumerate(pack + fb) if k == 9 or code(k) in LEFT]
+    # A + B as an earlier installer placed them (the packs of then: the fixture's), U010 edited since
+    rec9, name9, eng9, (kind9, data9) = (oa + ob)[9]
+    ab = dict(pool)
+    for k, s in enumerate(oa + ob):
+        ab = I._imported(ab, k + 1, s)
+    ab = I._imported(ab, 10, (rec9, name9, eng9, (kind9, bytes([*data9[:30], data9[30] ^ 1, *data9[31:]]))))
+    keep = [(k + 1, s[1]) for k, s in enumerate(oa + ob) if k == 9 or code(k) in LEFT]
     ch, removed = I.remove_untouched(ab, gone)
     after = I.parse_sound_objects({**ab, **dict(ch)})
-    ok(len(removed) == 116 and removed[0] == (1, pack[0][1]) and [(r["slot"], r["name"]) for r in after if r["used"]] == keep,
+    ok(len(removed) == 116 and removed[0] == (1, oa[0][1]) and [(r["slot"], r["name"]) for r in after if r["used"]] == keep,
        "remove_untouched: A + B placed, U010 edited: 116 removed; U010 and the 11 left out stay in their slots")
     new = BackupSide("ChoralRoot 0.46-ju06.4", I.CR_IDS + list(I.POOL_IDS), ab.items())
     new.ju06 = True

@@ -44,7 +44,7 @@ const O = (k, f) => k * 6 + ["WAVE", "LEVEL", "COARSE", "FINE", "SHAPE", "KTRK"]
 const E = (k, f) => 32 + k * 5 + ["ATK", "HOLD", "DEC", "SUS", "REL"].indexOf(f);
 const L = (k, f) => 53 + k * 5 + ["RATE", "WAVE", "DEPTH", "FADE", "SYNC"].indexOf(f);
 const CUT = 27, RES = 28, FKTRK = 30, FENV = 31, VEL = 52, OMODE = 99, FENVF = 103, MFINE0 = 106;
-const mods = (v) => Array.from({ length: 8 }, (_, k) => ({ src: v[73 + 3 * k], dst: v[74 + 3 * k], amt: v[75 + 3 * k], fine: k < 7 ? (v[MFINE0] >> k) & 1 : v[107] }))
+const mods = (v) => Array.from({ length: 8 }, (_, k) => ({ src: v[73 + 3 * k], dst: v[74 + 3 * k], amt: v[75 + 3 * k], fine: k < 7 ? (v[MFINE0] >> k) & 1 : v[107] & 1 }))
   .filter((m) => m.src);
 const has = (v, src, dst) => mods(v).find((m) => m.src === src && m.dst === dst);
 const amtOf = (m) => (m ? (m.fine ? m.amt / 10 : m.amt) : 0);
@@ -214,12 +214,13 @@ const wheelAt = (v, k) => {
      String.fromCharCode(...r.subarray(4, 16)).replace(/\0+$/, "") === "Palmer Strng" && r[175] === 0xA6 && r[191] === 0,
      "the sound: a valid JU-06 record (engine 17, the template's), its name, added to the pool (binding mark, flags 0)");
   const sv = soundFromJuno(parsed, 1, { engine: 13 }), pj = parsed.patches[0], eq = (a, b) => Buffer.from(a).equals(Buffer.from(b));
-  ok(sv.record[2] === 13 && sv.engine === 13 && sv.record.every((b, i) => i === 2 || i === 16 + 34 || b === r[i]) &&
+  ok(sv.record[2] === 13 && sv.engine === 13 && sv.record.every((b, i) => i === 2 || (i >= 16 + np - 8 && i < 16 + np) || b === r[i]) &&
      eq(sv.patch, junoToVa(pj).blob) && eq(s.patch, junoToVa(pj, { panel: true }).blob) &&
      throws(() => soundFromJuno(parsed, 1, { engine: 12 }), /JU-06 or a VA sound/),
-     "the sound as a VA sound (engine 13) on request: the same record (its engine and chorus aside), the VA's layout; a JU-06 sound the panel's");
-  const mac = junoToVa(parsed.patches[0]).macros;
-  ok(mac.every((v, k) => r[16 + np - 8 + k] === v + 64) && mac[0] === junoToVa(parsed.patches[0]).values[CUT],
+     "the sound as a VA sound (engine 13) on request: the same record (its engine and macros aside), the VA's layout; a JU-06 sound the panel's");
+  const mac = junoToVa(pj, { panel: true }).macros, macV = junoToVa(pj).macros;
+  ok(mac.every((v, k) => r[16 + np - 8 + k] === v + 64) && mac[0] === junoToVa(pj, { panel: true }).values[CUT] &&
+     macV.every((v, k) => sv.record[16 + np - 8 + k] === v + 64),
      "the sound: the record's macros (P_E0..P_E7) are the patch's CUT RES FENV DRIVE MIX DTN ATK REL");
   ok(s.juno.name === "Palmer String" && s.juno.sliders.length === 16 && soundFromJuno(parsed, 2).name === "JUNO 02" &&
      throws(() => soundFromJuno(parsed, 3), /not in the file/), "the sound keeps the Juno patch; an unnamed patch is JUNO n; a bad index refused");
@@ -233,8 +234,8 @@ const wheelAt = (v, k) => {
   const items = libraryItemsFromFile("bank.syx", cat(Uint8Array.from([0xF0, 0x41, 0x32, 0, 5, 64, 0xF7]), frame(sliders(), sw1({ chorus: "I" }), sw2(), { name: "One" }), frame(sliders(), sw1(), sw2({ hpf: 0 }), { name: "Two" })));
   const n0 = importNotes(items[0]);
   ok(items.length === 2 && items.every((it) => it.engine === 17 && it.pool === 17 && it.kind === "va" && it.patch && it.file.juno) && n0.from === "Juno-106" &&
-     /parameter message/.test(n0.notes[0]) && /Chorus I/.test(n0.notes.join()) && /HPF 0/.test(importNotes(items[1]).notes.join()),
-     "the library: a Juno .syx gives JU-06 items, the file's notes on the first, each its own");
+     /parameter message/.test(n0.notes[0]) && !/Chorus|HPF/.test(n0.notes.join()) && importNotes(items[1]) === null,
+     "the library: a Juno .syx gives JU-06 items, the file's notes on the first, each its own (a JU-06 sound's chorus and HPF its own: no note)");
   ok(readSoundFile(items[0].file).kind === "va" && items[0].file.juno.notes.length === n0.notes.length, "the library: the sound file reads back, its notes kept");
   const dx7 = Uint8Array.from([0xF0, 0x43, 0x00, 0x00, 0x01, 0x1B, ...new Array(145).fill(0), ...[..."DX7 VOICE "].map((c) => c.charCodeAt(0)), 0, 0xF7]);
   dx7[161] = (128 - (dx7.subarray(6, 161).reduce((a, b) => a + b, 0) & 127)) & 127;
@@ -265,18 +266,38 @@ const wheelAt = (v, k) => {
   ok(wheelAt(s.values, 3) && wheelAt(wd, 3) && wd[L(2, "RATE")] === wd[L(0, "RATE")] && wd[L(2, "FADE")] === wd[L(0, "FADE")] && wd[L(2, "FADE")] > 0 &&
      wheelAt(ju(set, { pulse: true, saw: false }).values, 3),
      "panel: MOD 4 and MOD 5 the mod wheel's vibrato on every sound (MODW -> DEP3, LFO3 -> PITCH), LFO 3 at LFO 1's RATE and DELAY");
+  // the Juno's chorus, HPF and ranges (version 6: value 107's bits 1..5 above slot 8's tenths)
+  const cho = (v) => (v[107] >> 3) & 3, hpf = (v) => (v[107] >> 1) & 3, junoOn = (v) => (v[107] >> 5) & 1;
   const c = ju({}, { chorus: "II" });
-  ok(c.chorus === 80 && ju({}, { chorus: "I" }).chorus === 50 && ju({}, { chorus: "I+II" }).chorus === 110 && ju({}, { chorus: "off" }).chorus === 0 &&
-     va({}, { chorus: "II" }).chorus === 0 && !has(c.values, 6, 5) && c.values[O(3, "LEVEL")] === 0 && c.values[O(0, "LEVEL")] === s.values[O(0, "LEVEL")] &&
-     /CHORUS send at 63 % as the sound loads/.test(c.notes.join()),
-     "panel: the chorus is the part's CHORUS send the sound carries (I 50, II 80, I+II 110), no copy on an oscillator");
+  ok(["off", "I", "II", "I+II"].every((x, k) => cho(ju({}, { chorus: x }).values) === k && ju({}, { chorus: x }).chorus === 0) &&
+     !has(c.values, 6, 5) && c.values[O(3, "LEVEL")] === 0 && c.values[O(0, "LEVEL")] === s.values[O(0, "LEVEL")] && !/Chorus/.test(c.notes.join()) &&
+     va({}, { chorus: "II" }).chorus === 0 && !(va({}, { chorus: "II" }).values[107] >> 1),
+     "panel: the chorus the sound's own (CHORUS off, I, II, I+II), no copy on an oscillator, the part's send left at 0; a VA sound none of it");
+  const hs = [0, 1, 2, 3].map((h) => ju({ "DCO SUB": 100 }, {}, { hpf: h }));
+  ok(hs.every((x, h) => hpf(x.values) === [3, 0, 1, 2][h] && !/HPF/.test(x.notes.join()) && x.values[O(2, "LEVEL")] === hs[1].values[O(2, "LEVEL")]) &&
+     hs.every((x) => junoOn(x.values) && x.blob[1] === 6 && !(x.values[107] & 1)),
+     "panel: HPF 0 the boost (3), 1 flat (0), 2 236 Hz (1), 3 754 Hz (2), the levels as they are, no note; JUNO on; version 6");
+  // the ranges: DEC and REL on JUNO's scale (3 times the VA's); RES on JUNO's law, k >= 4 self-oscillating (121 on)
+  const tm = (v) => 10 ** (4 * v / 127), e3 = ju({ "ENV D": 60, "ENV S": 40, "ENV R": 90 }).values, e1 = va({ "ENV D": 60, "ENV S": 40, "ENV R": 90 }).values;
+  ok([E(0, "DEC"), E(0, "REL"), E(1, "DEC"), E(1, "REL")].every((i) => Math.abs(3 * tm(e3[i]) / tm(e1[i]) - 1) < 0.04) && e3[E(0, "ATK")] === e1[E(0, "ATK")] &&
+     ju({ "ENV R": 110 }).values[E(0, "REL")] < 127 && !/release/.test(ju({ "ENV R": 110 }).notes.join()) &&
+     /ENV R 120 \(\d+ s\): JU-06's longest release is 30 s/.test(ju({ "ENV R": 120 }).notes.join()),
+     `panel: DEC and REL on JUNO's scale (a third of the value's time: ${e3[E(0, "REL")]} for the VA's ${e1[E(0, "REL")]}), the attack as it is; past 30 s noted`);
+  const g = ju({ "ENV A": 50 }, {}, { gate: true }).values;
+  ok([g[E(0, "ATK")], g[E(0, "DEC")], g[E(0, "SUS")], g[E(0, "REL")]].join() === "6,0,127,16", "panel: VCA GATE ENV 1 6 / 0 / 127 / 16 (eng_va.c va_ju06_with's gate)");
+  const res = (n) => ju({ "VCF RES": n }).values[RES], kd = (r) => (r <= 96 ? 8192 - 60 * r : Math.floor(2552 * (127 - r) ** 2 / 961) - 120);
+  ok([0, 40].every((n) => res(n) === va({ "VCF RES": n }).values[RES]) && [64, 80, 96].every((n) => Math.abs(kd(res(n)) / (8192 - 60 * va({ "VCF RES": n }).values[RES]) - 1) < 0.1) &&
+     res(118) <= 120 && res(119) >= 121 && res(127) === 127 &&
+     [96, 100, 105, 110, 115, 118, 119, 127].every((n, i, a) => !i || res(n) >= res(a[i - 1])) && kd(res(110)) > 0 && kd(res(119)) < 0 &&
+     !/self-oscillates/.test(ju({ "VCF RES": 127 }).notes.join()),
+     `panel: RES on JUNO's law: a VA sound's damping (the same value to 96), ${[96, 110, 115, 118, 119, 127].map(res).join(" ")} for the Juno's 96 110 115 118 119 127 (self-oscillating from 119), no note`);
   const sing = ju({ "VCF RES": 127, "VCF ENV": 60, "VCF LFO": 40 }, { saw: false, pulse: false });
   const ms = mods(sing.values), ie = ms.findIndex((x) => x.src === 2 && x.dst === 2), il = ms.findIndex((x) => x.src === 5 && x.dst === 2);
   ok(sing.values[O(0, "WAVE")] === 3 && ie >= 5 && il >= 5 && ms[1].dst === 14 && ms[1].amt === 0 && wheelAt(sing.values, 3),
      "panel: the singing filter's sine on OSC 1, its ENV 2 and LFO 1 routes after the panel's three and the wheel's two (MOD 2 left at 0)");
   const parsed = parseJunoSyx(frame(sliders(), sw1({ chorus: "I+II" }), sw2(), { name: "Wide" }));
-  ok(soundFromJuno(parsed, 1).record[16 + 34] === 110 + 64 && soundFromJuno(parsed, 1, { engine: 13 }).record[16 + 34] === 64,
-     "panel: a JU-06 record carries the chorus in its P_CHOR (110); a VA record keeps the template's 0");
+  ok(soundFromJuno(parsed, 1).record[16 + 34] === 64 && soundFromJuno(parsed, 1, { engine: 13 }).record[16 + 34] === 64,
+     "panel: a JU-06 record's CHORUS send (P_CHOR) the template's 0, as a VA record's: the chorus is in the sound");
 }
 
 /* ------------------------------------------------------------------ the JU-06 packs --- */
@@ -315,7 +336,11 @@ ok(jp.length === 118 && LEFT_OUT.length === 11 && jp[0].name === "INIT JU-06" &&
 ok(["B14 ORGAN I 2", "B31 BRASS 2", "B55 BRASS ENS 2", "B84 HIGH STRGS 2", "B85 ROCKET MEN 2", "A62 CLAV.", "B51 CLAV", "B54 AUTO REL SWP"]
      .every((x) => jp.some((p) => `${p.place} ${p.name}` === x)) && !jp.some((p) => LEFT_OUT.includes(p.place)),
    "JU-06 presets: Roland's names (a second alike: \" 2\"; over 12: by hand), no drum, percussion nor effect");
-ok(jh.sizes.total <= 8128 - 512, `JU-06 presets: ${jh.sizes.total} bytes, the third region's 8128 with 512 to spare`);
+// the third region holds QUAD's, GRAIN's and WHEEL's lists too since 0.46-ju06.5 (1656 B, firmware/src/cr_res.h): the
+// device build's linker is the guard, this one keeps the generator from growing past it
+ok(jh.sizes.total + 1656 <= 8128 - 64, `JU-06 presets: ${jh.sizes.total} bytes, with the other lists' 1656 the third region's 8128 with 64 to spare`);
+ok(jh.cols.every((i) => ![27, 28, 31, 29, 97, 98, 32, 34, 35, 36].includes(i)),
+   "JU-06 presets: no column for the macros nor ENV 1 (the reader takes them from the preset_t)");
 
 /* ------------------------------------------------------------------ the firmware --- */
 const bin = fileURLToPath(new URL("../build/host/sound_templates", import.meta.url));   // (a path with spaces: not .pathname)

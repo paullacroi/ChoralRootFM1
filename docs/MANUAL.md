@@ -1805,9 +1805,9 @@ does, follow the link.
 | Group | Screens |
 | --- | --- |
 | OSC | (1) the four oscillators as rows: Wave · Level · Coarse · Fine. (2) the same four: Mode · Shape · Key trk · Sync/Ring. (3) the mixer: the four levels as tall bars |
-| FILT | the filter curve over two lanes: Cutoff · Reso · Ftype · Env amt, and Key trk · Spread · Drive |
+| FILT | the filter curve over two lanes: Cutoff · Reso · Ftype · Env amt, and Key trk · HPF (the FM-1's, from 0.46-ju06.5) · Spread · Drive |
 | ENV | four screens, `ENV 1 · amp`, `ENV 2 · filter`, `ENV 3 · free`, `ENV 4 · free`, each the envelope's shape over Attack · Decay · Sustain · Release and Hold (ENV 1 also Velocity) |
-| LFO | (1) the four LFOs as rows: Rate · Wave · Depth · Fade. (2) their Sync. (3) `VOICE`: Uspread, the stereo spread of a unison |
+| LFO | (1) the four LFOs as rows: Rate · Wave · Depth · Fade. (2) their Sync. (3) `VOICE`: Uspread, the stereo spread of a unison, and on the FM-1 (from 0.46-ju06.5) Chorus and Juno (see JU-06 below) |
 | MOD | the modulation matrix: eight rows of Source · Dest · Amount. The Amount goes from -64 to +63; below 6 either way it moves in tenths (a slow turn: +0.1, +0.2 ..), from 6 in whole steps, so a gentle vibrato is a small number: LFO to PITCH at +0.5 is about 9 cents with the LFO at full depth, +1 about 19 |
 
 **Quick modulation** (the VA, and GRAIN from 0.24-beta2): hold **ENV** or **LFO** and turn a knob. The envelope or LFO you last looked at
@@ -1825,9 +1825,9 @@ JU-06 plays the VA's voice, but its editor is laid out as a Juno-106's panel, it
 | Group | Screens |
 | --- | --- |
 | OSC | `DCO`: SAW · PULSE · SUB · NOISE (the four sources' levels), and LFO (vibrato) · PWM · PWM LFO · RANGE (in semitones; hold OPT for octaves: 16', 8', 4') |
-| FILT | `VCF`, over the filter curve: FREQ · RES · ENV · KYBD, and LFO · DRIVE |
+| FILT | `VCF`, over the filter curve: FREQ · RES · ENV · KYBD, and LFO · DRIVE · HPF |
 | ENV | `ENV`, over the envelope: ATTACK · DECAY · SUSTAIN · RELEASE, and VCA ATK · VCA DEC · VCA SUS · VCA REL |
-| LFO | `LFO`: RATE · DELAY |
+| LFO | `LFO`: RATE · DELAY · CHORUS · JUNO |
 | MOD | `MOD`: two modulation slots (Source · Dest · Amount), the mod wheel's vibrato on every Juno sound, then EXPR |
 
 As on the Juno there is one envelope: ATTACK .. RELEASE move the filter's envelope and the VCA's together. The VCA
@@ -1835,14 +1835,29 @@ row changes the VCA's alone (set it to a gate, ATK 6, DEC 0, SUS 127, REL 16, an
 the Juno's VCA GATE). RANGE moves the pulse and the sub with the saw. The mod wheel (MIDI CC 1, or the SMK-37's) adds
 a vibrato, as a Juno's lever does: up to about a semitone either way at the top, at the LFO's RATE and DELAY, on top
 of the sound's own LFO. It is the MOD screen's two slots (MODW opens LFO 3, LFO 3 moves the pitch): turn MOD 5's Amount
-for a deeper or lighter vibrato, or route them to something else. A JU-06 sound carries the Juno's chorus: loading
-it sets the part's Chorus send (off, I, II, I+II: 0, 39, 63, 87 %), its reverb and delay stay.
+for a deeper or lighter vibrato, or route them to something else.
+
+From 0.46-ju06.5 a JU-06 sound carries three of the Juno's own settings, on the FM-1:
+
+- **HPF** (VCF, second row): the Juno's four positions. BOOST lifts the bass (+10 dB at the bottom), FLAT leaves the
+  sound alone, 236HZ and 754HZ thin it from below.
+- **CHORUS** (LFO): the Juno's chorus, in the sound itself: I and II are wide and stereo, I+II a fast vibrato. It
+  is not the FX layer's chorus: the part's Chorus send stays 0 when a JU-06 sound loads, and you can still add the
+  FM-1's chorus on top.
+- **JUNO** (LFO, on in every JU-06 sound): the Juno's ranges. Decays and releases last three times as long (up to
+  30 s), and above about RES 120 the filter rings by itself and whistles at its cutoff, even with every source down,
+  as a Juno's does. Off, the sound has the VA's ranges.
+
+A VA sound has the same three on its `FILTER+` and `VOICE` pages, off. A JU-06 sound saved before 0.46-ju06.5 plays
+as it did: its chorus is the part's Chorus send (off, I, II, I+II: 0, 39, 63, 87 %), set when it loads. Sent to a
+FM-1 with an older ChoralRoot, the device manager writes a sound without the three, with a note for each (the
+chorus back as the send).
 
 JU-06's factory presets are the Juno-106's factory sounds (from 0.46-ju06.4): after INIT JU-06, BRASS (A11) to OWGAN
 (B88) in the Juno's order, without its 11 drums, percussion and effects (Steel Drums, Snare Drum, Tom Toms, Timpani,
 Shaker, Gong, Drum Booms, Dust Storm, Hand Claps, Helicopter, Thunder), with Roland's names shortened to 12
-characters (MOVING STRGS, E. PIANO I; a name Roland used twice gets a 2: BRASS 2). Each sets the part's Chorus send
-to its chorus, as a JU-06 sound does. Your own JU-06 sounds follow them in the list. After an install of ChoralRoot
+characters (MOVING STRGS, E. PIANO I; a name Roland used twice gets a 2: BRASS 2). From 0.46-ju06.5 each carries
+its HPF and chorus in its sound, with JUNO on; on 0.46-ju06.4 each set the part's Chorus send to its chorus. Your own JU-06 sounds follow them in the list. After an install of ChoralRoot
 the web installer ("Then sort out the JU-06 sounds") removes the copies of these sounds that an earlier install put
 in your user slots, unless you edited one, so those slots are free again; `tools/fm1_install.py` does the same
 (`--no-ju06-pack` to skip it). On 0.46-ju06.3 and before, JU-06 has INIT JU-06 alone and the installer places the
@@ -2387,7 +2402,7 @@ Each engine's map (from `tests/cr_cc_test.c --map`, the firmware's own walk of t
 | 24-27 | OSC OSC 3 · A: Wave, Level, Coarse, Fine |
 | 28-31 | OSC OSC 4 · A: Wave, Level, Coarse, Fine |
 | 32-35 | FILT FILTER: Cutoff, Reso, Ftype, Env amt |
-| 36-39 | FILT FILTER: Key trk, -, Spread, Drive |
+| 36-39 | FILT FILTER: Key trk, HPF, Spread, Drive |
 | 48-51 | ENV ENV 1 · amp: Attack, Decay, Sustain, Release |
 | 52-55 | ENV ENV 1 · amp: Hold, Velocity, -, - |
 | 56-59 | ENV ENV 2 · filter: Attack, Decay, Sustain, Release |
@@ -2472,6 +2487,24 @@ Each engine's map (from `tests/cr_cc_test.c --map`, the firmware's own walk of t
 | 80-83 | MOD MOD 1: Source, Dest, Amount, - |
 | 84-87 | MOD MOD 2: Source, Dest, Amount, - |
 | 88-90 | MOD MOD 3: Source, Dest, Amount, (none) |
+
+**JU-06**
+
+| CC | cell |
+| --- | --- |
+| common | 10 Pan, 92 Drive, 74 Cutoff, 71 Reso, 73 Attack, 75 Decay, 79 Sustain, 72 Release, 76 Rate |
+| 16-19 | OSC DCO: Level, Level, Level, Level |
+| 20-23 | OSC DCO: Amount, Shape, Amount, Coarse |
+| 32-35 | FILT VCF: Cutoff, Reso, Env amt, Key trk |
+| 36-39 | FILT VCF: Amount, Drive, HPF, - |
+| 48-51 | ENV ENV: Attack, Decay, Sustain, Release |
+| 52-55 | ENV ENV: Attack, Decay, Sustain, Release |
+| 102-105 | LFO LFO: Rate, Fade, Chorus, Juno |
+| 80-83 | MOD MOD: Source, Dest, Amount, - |
+| 84-87 | MOD MOD: Source, Dest, Amount, - |
+| 88-90 | MOD EXPR · VEL: -, -, -, (none) |
+
+HPF (the VA's CC 37, JU-06's 38) and JU-06's Chorus and Juno (CC 104, 105) are the FM-1's, since 0.46-ju06.5 (docs/VA.md "Closer to the Juno-106"); on the SMK-37 the VA's CC 37 does nothing.
 
 ### Bluetooth MIDI
 

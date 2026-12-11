@@ -4,7 +4,7 @@
   "kind": "design",
   "name": "juno-panel",
   "engine": {"index": 17, "name": "JU-06"},
-  "params_hash": "11d4c2bfe2a76f05",
+  "params_hash": "908bc1ef4d3464c7",
   "header": {"kind": "title-line"},
   "style": "p5",
   "groups": [
@@ -64,7 +64,7 @@
               "cells": [
                 {"param": "MOD 2:AMT", "style": "bar", "label": "LFO"},
                 {"param": "FILTER+:DRIVE", "style": "bar", "label": "DRIVE"},
-                null,
+                {"param": "FILTER+:HPF", "style": "text", "label": "HPF"},
                 null
               ]
             }
@@ -119,8 +119,8 @@
               "cells": [
                 {"param": "LFO 1:RATE", "style": "bar", "label": "RATE"},
                 {"param": "LFO 1:FADE", "style": "bar", "label": "DELAY"},
-                null,
-                null
+                {"param": "VOICE:CHORUS", "style": "text", "label": "CHORUS"},
+                {"param": "VOICE:JUNO", "style": "text", "label": "JUNO"}
               ]
             }
           ]

@@ -55,12 +55,14 @@
  * data (firmware/app.ld .res3):
  *   .res3.ju06    JU-06's factory presets (ju06_presets.h, RES3_JU06: the list, the names, INIT JU-06's patch, the
  *                 masks and values)
+ *   .res3.preset  QUAD's, GRAIN's and WHEEL's factory preset lists, QUAD's with its patches (RES_PRESET_SMK, since
+ *                 0.46-ju06.5: 1656 B of the app slot)
  * The package carries it as the entry res3.bin (type CR_RES3_TYPE, tools/fm1pkg_make.py --res3), the whole region:
  * the header with CR_RES3_MAGIC, the data, erased bytes after. The update loader writes its two sectors after the
  * second region's and before the commit marker (ldr_core.c); a package without the entry leaves them. cr_shim.c checks
  * it as the second; refused, cr_res3_ok is 0 and its readers go without (CR_REGION_GONE): JU-06's presets read as
- * eng_preset's stand-in ("NO PRESET", the count kept) and load the init patch (eng_va.c va_track_loaded); the splash
- * says PRESETS MISSING. The host and the emulator keep them in their image (cr_res3_ok the constant 1). */
+ * eng_preset's stand-in ("NO PRESET", the count kept) and load the init patch (eng_va.c va_track_loaded), QUAD's,
+ * GRAIN's and WHEEL's the same (their defaults); the splash says PRESETS MISSING. The host and the emulator keep them in their image (cr_res3_ok the constant 1). */
 #pragma once
 #include <stdint.h>
 

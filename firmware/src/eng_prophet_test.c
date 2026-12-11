@@ -803,7 +803,7 @@ _Static_assert(FS == 44100, "P5_DC_K: the sample rate");
 #ifndef P5_DC_REST
 #define P5_DC_REST (16 << (7 + P5_OUT_SHIFT))     /* (3y46: 8 units of an output at half the level) */
 #endif
-static void p5_post(track_t *t,int32_t *out,uint32_t n,uint32_t nr)
+static void p5_post(ENG_POST_ARGS(t,out,n,nr))
 {
     p5_part_t *P=p5_part((uint32_t)(t-trk)%NPART);
     if(!P)return;

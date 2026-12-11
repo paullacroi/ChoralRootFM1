@@ -196,10 +196,14 @@ static void cr_sense_probe_hook(uint32_t col, uint32_t v, uint32_t pressed);
                                                              * (cr_layout.h; P5's rows, JU-06's panel) */
 #endif
 /* the third resource region (cr_res.h CR_RES3, 2026-12-08): the FM-1's alone, flash 0xE5040.. (firmware/app.ld .res3,
- * tools/fm1pkg_make.py --res3): JU-06's factory presets */
+ * tools/fm1pkg_make.py --res3): JU-06's factory presets; since 0.46-ju06.5 (2026-12-11) QUAD's, GRAIN's and WHEEL's
+ * lists too (1656 B out of the app slot: QUAD's 1344 with its patches; JU-06's presets 763 B smaller for them, their
+ * macros' and ENV 1's values from their preset_t: for JU-06's Juno settings, docs/VA.md "JU-06"), as the SMK-37 keeps
+ * them in its first region (RES_PRESET_SMK above; their readers already ask CR_REGION_GONE) */
 #if !BOARD_SMK37
 #define CR_RES3 1
 #define RES3_JU06 __attribute__((section(".res3.ju06")))
+#define RES_PRESET_SMK __attribute__((section(".res3.preset")))
 #endif
 
 /* ----------------------------------------------------- base, display --- */

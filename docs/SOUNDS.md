@@ -675,20 +675,21 @@ the VCA's response).
 **The conversion** (`junoToVa`; each law in the code is named where FM-106 has it). A JU-06 sound is laid out for
 JU-06's panel on the device (`panel`, docs/VA.md "JU-06"): OSC 1 saw, 2 pulse, 3 sub, 4 noise always (a level 0 when
 off), LFO 1 the Juno's LFO always, MOD 1 / 2 / 3 the DCO, VCF and PWM routes (there at 0), MOD 4 / 5 the mod wheel,
-the chorus the part's send (below); a VA sound as follows, in turn (the wheel's two slots last):
+and since 0.46-ju06.5 the Juno settings of the patch's version 6: its HPF, its chorus and JUNO, the Juno's ranges
+(docs/VA.md "Closer to the Juno-106"); a VA sound as follows, in turn (the wheel's two slots last):
 
 | Juno-106 | VA |
 | --- | --- |
 | saw, pulse, sub, noise | OSC 1 SAW, OSC 2 SQR, OSC 3 SQR an octave down, OSC 4 NOISE WHITE (no key tracking); the range on COARSE (-12, 0, +12). LEVELs (square law) from FM-106's mix (saw 0.6, pulse 0.5, sub 0.75 x its taper, noise by its RMS) x VCA LEVEL's gain, scaled to 0.5 (saw + pulse at VCA 64 is 0.55, the VA's init 0.62), at most 0.7 in all |
 | PWM MAN / LFO | SQR's SHAPE: FM-106's 50..95 % (slider 0..105) on the VA's 50..5 % (1.21 SHAPE a step); LFO: the middle of the width's run and LFO 1 on SHP2 for its swing |
-| VCF FREQ, RES | LP; CUT by the frequency of FM-106's measured curve, 10 steps (0.7 octave) lower without resonance, the shift gone by RES 96 (a 12 dB slope is brighter above its cutoff: below); RES by the peak over the passband, (1 + k) / (4 - k) of the ladder (k: FM-106's ResK) as the SVF's Q (damping (8192 - RES x 60) / 4096 = 1 / Q). The VA's Q tops out near 7 (the Juno's 75 %): it rings but does not self-oscillate (a note at RES 115 and up) |
+| VCF FREQ, RES | LP; CUT by the frequency of FM-106's measured curve, 10 steps (0.7 octave) lower without resonance, the shift gone by RES 96 (a 12 dB slope is brighter above its cutoff: below); RES by the peak over the passband, (1 + k) / (4 - k) of the ladder (k: FM-106's ResK) as the SVF's Q (damping (8192 - RES x 60) / 4096 = 1 / Q). The VA's Q tops out near 7 (the Juno's 75 %): it rings but does not self-oscillate (a note at RES 115 and up). JU-06 (JUNO on): above RES 96 the Juno's law (`jvResOf`: the damping (8192 - 60 x RES up to 96, then 2552 u^2 / 961 - 120, u = 127 - RES) nearest the ladder's), RES 127 when the Juno's k is 4 or more: the filter self-oscillates from RES 121, no note |
 | VCF ENV (and its polarity) | FENV, in hundredths, so ENV 2's top lands on the Juno's (2 cutoff steps a unit); from a cutoff under the VA's 30 Hz floor, ENV 2's times are moved so the cutoff is half-way through its course when the Juno's is at that frequency (decay / release shorter, attack longer) |
 | VCF KYBD | KTRK: FM-106's 0.0703 x KYBD slider steps an octave, read on the curve around the cutoff (127 = 100 %; a note above 110 %) |
 | VCF LFO, DCO LFO | LFO 1 (a triangle) on CUT (the curve's octaves either way) and on PITCH (FM-106's +-DCO LFO / 2048 of the pitch: 104 ct at 127), fine amounts below 6 (version 5) |
 | LFO RATE, DELAY | RATE by FM-106's Hz (0.12 Hz a step); RATE 0, where FM-106 holds its LFO, the Juno's slowest, 0.1 Hz (a note); DELAY: FADE, half-way when FM-106's delay + 250 ms fade-in is |
-| ENV A D S R, VCA ENV / GATE | ENV 1 (the VCA; S by FM-106's VCA response) and ENV 2 (the filter's): the attack's whole ticks, the decay and release by their time constants (the VA's time is 99 %: 4.6 of them), the longest 10 s (a note past 12.5 s); GATE: ENV 1 a gate with the VCA's RC (ATK 6, REL 16) |
-| HPF | 1: flat. 0 (bass boost): played flat (a note). 2 / 3 (236 / 754 Hz): the sub and the level lowered (a note) |
-| Chorus I / II / I+II | **A JU-06 sound carries it**: the part's CHORUS send, I 50, II 80, I+II 110 (39, 63, 87 %) in the record's P_CHOR, set as the sound loads (cr_ui.c cu_sends_own; its reverb and delay left; the chorus's rate and depth are the FM-1's, FX layer > Chorus). A VA sound: the FM-1's chorus is the part's send (cr_ui.c, the 0.18 rule): a VA sound cannot carry it. A copy of the saw (or the pulse) on a free oscillator, its pitch swung by LFO 2 as FM-106's delay line moves it (I: +-6.6 ct at 0.514 Hz, II: +-10.2 ct at 0.863 Hz, square; I+II: +-20 ct at 9.75 Hz, sine), the two at 0.7 each; a note says to turn the part's CHORUS send up for the stereo chorus |
+| ENV A D S R, VCA ENV / GATE | ENV 1 (the VCA; S by FM-106's VCA response) and ENV 2 (the filter's): the attack's whole ticks, the decay and release by their time constants (the VA's time is 99 %: 4.6 of them), the longest 10 s (a note past 12.5 s); JU-06 (JUNO on): DEC and REL on the x3 scale, the longest 30 s (a note past 37.5 s: 6 decays and 4 releases of the factory banks, up to 106 s at FM-106); GATE: ENV 1 a gate with the VCA's RC (ATK 6, REL 16; with JUNO its release 9.6 ms) |
+| HPF | JU-06: in the patch (FILTER+ HPF: BOOST, FLAT, 236HZ, 754HZ, the Juno's positions), played on the part (FM-106's filters), no note. A VA sound: 1 flat; 0 (bass boost) played flat (a note); 2 / 3 (236 / 754 Hz) the sub and the level lowered (a note) |
+| Chorus I / II / I+II | **JU-06: in the patch** (VOICE CHORUS: FM-106's model of the Juno's chorus, in the part, stereo for I and II), the record's P_CHOR 0 (the FM-1's CHORUS send, set as the sound loads, the user's to add). Until 0.46-ju06.5 a JU-06 sound carried it as that send, I 50, II 80, I+II 110 (39, 63, 87 %; cr_ui.c cu_sends_own; its reverb and delay left; the chorus's rate and depth the FM-1's, FX layer > Chorus). A VA sound: the FM-1's chorus is the part's send (cr_ui.c, the 0.18 rule): a VA sound cannot carry it. A copy of the saw (or the pulse) on a free oscillator, its pitch swung by LFO 2 as FM-106's delay line moves it (I: +-6.6 ct at 0.514 Hz, II: +-10.2 ct at 0.863 Hz, square; I+II: +-20 ct at 9.75 Hz, sine), the two at 0.7 each; a note says to turn the part's CHORUS send up for the stereo chorus |
 | no oscillator, RES above 80 | The Juno's filter sings alone (FM-106 seeds it): a SIN on OSC 1 at the cutoff's frequency (+-2 octaves of C4 at most), keyed when KYBD tracks half or more, ENV 2 and LFO 1 on its pitch; the filter open |
 | the mod wheel (not in a patch: the Juno's lever; FM-106's CC 1 = its DCO LFO slider) | Every sound: LFO 3 the Juno's LFO (RATE, DELAY) at DEPTH 0, MODW -> DEP3 63 opens it, LFO3 -> PITCH 5.6 puts it on the pitch: +-103 ct at the wheel's top (FM-106's DCO LFO at 127: 104), added to the patch's DCO LFO; the wheel down, the patch's own sound. JU-06: MOD 4 and MOD 5, LFO 3 following the panel's RATE and DELAY (docs/VA.md "JU-06") |
 | the name | 12 characters: a longer name loses the vowels of its longest words first ("Palmer String" -> "Palmer Strng"); the sound file keeps the full name and the patch (`juno`: name, program, sliders, sw1, sw2, notes) |
@@ -698,7 +699,9 @@ The record is the JU-06 template's (`SOUND_TEMPLATES.ju06`, engine 17; `.va` for
 `tests/sound_templates.c` as the others, `--check` pins them in both clients), with the name and the macros P_E0..P_E7 (CUT RES FENV DRIVE MIX DTN ATK REL) of the patch, the
 binding mark with flags 0 (an added preset). No velocity (VEL 0), no DRIVE, MIX 64, DTN 0. The blob is version 5 (a
 fine amount: the wheel's, so every sound since 2026-12-02): placed on a ChoralRoot before 0.22-beta5 the manager
-converts it down as for any VA sound.
+converts it down as for any VA sound. A JU-06 sound's is version 6 since 0.46-ju06.5 (its Juno settings): placed on
+a firmware before it, the manager writes a version 5 (`fm1sounds.js vaToV5`, docs/VA.md "The patch and the blob"),
+with a note for each setting it loses (the chorus becomes the send again, the times and RES the VA's).
 
 **Measured** (2026-12-01, the JU-06 bank). `node web/test_juno.mjs` (in `tests/run_all.sh` as `web_juno`, after
 `cr_tests`): the frames, the switches, each mapping, the sound and its record, the library items, the pack up to date
@@ -713,10 +716,13 @@ far below the note with a closing envelope (the short basses and plucks: the VA'
 longer), the filters that sing (FM-106's whistle reaches 11 kHz, the VA's sine 1 kHz), the self-oscillating ones.
 Also seen: a narrow pulse (SQR's SHAPE) carries DC in the VA, which a fast release lets out as a low thump (about -25
 dBFS, decaying in 0.3 s); the VA's factory sounds with a SHAPE do the same (an engine matter, not the import's).
+**0.46-ju06.5** (2026-12-11, the factory banks A and B against FM-106's renders, the effects off): VA - FM-106 about
+the median, the spread 6.75 dB before, 5.72 dB with the HPF, the chorus and JUNO; the sounds at Juno RES 115 and up
+-7.1 dB before, -1.3 dB now (the self-oscillation's knee chosen for it: docs/VA.md); the HPF's groups nearer 0.
 
 **Not done.** FM-106's JSON and `.106` (Jarvik7) librarian files; the installer page's and the CLI's imports (the
-device manager only); a real high-pass or bass boost (the VA has one filter); the chorus inside the sound (it is the
-part's); Juno-106 SysEx export.
+device manager only); a VA sound's HPF and chorus (the VA keeps its layout: only JU-06's panel conversion writes the
+Juno settings); decays and releases past 30 s; Juno-106 SysEx export.
 
 ## Decisions taken in the implementation (2026-10-07)
 

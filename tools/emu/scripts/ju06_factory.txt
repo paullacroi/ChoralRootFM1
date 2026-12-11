@@ -1,7 +1,8 @@
 # JU-06's factory presets (0.46-ju06.4: the Juno-106's A11..B88 but for the drums, percussion and effects, in the third
 # resource region, firmware/src/ju06_presets.h): OPT + PRESETS -1 -> JU-06 on its pool's 01, BRASS (A11), its chorus
-# set as the part's CHORUS send; a chord held 1.5 s, released; PRESETS +4 -> 05, MOVING STRGS (A15), its chorus; a
-# chord held 1.5 s, released; the sound, the screens, its tail; silent 7 s after the release
+# the Juno's in the patch (0.46-ju06.5; the part's CHORUS send 0); a chord held 1.5 s, released; PRESETS +4 -> 05,
+# MOVING STRGS (A15), chorus II; a chord held 1.5 s, released; the sound, the screens, its tail; silent 7 s after the
+# release
 wait 300
 btn GLO down
 wait 100

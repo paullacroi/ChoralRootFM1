@@ -411,8 +411,14 @@ typedef struct {                 /* an engine (engines.c ENGINES[]; the eng_*.c 
     void (*legato)(struct track *t, voice_t *v);
     /* a key went down in MONO / LEGATO / UNISON, whether or not it takes the voice */
     void (*mono_key)(struct track *t, uint32_t note);
-    /* the part's block after its voices (FM6: Dexed's DC filter); nr: voices rendered */
+    /* the part's block after its voices (FM6: Dexed's DC filter); nr: voices rendered. On the FM-1 (FELUCCA_JU06) it
+     * has the part's stereo side too, side_on as render2's (the VA's Juno chorus writes it: eng_va.c va_post); the
+     * SMK-37's image as it was (ENG_POST_ARGS) */
+#if FELUCCA_JU06
+    void (*post)(struct track *t, int32_t *out, int32_t *side, uint8_t *side_on, uint32_t n, uint32_t nr);
+#else
     void (*post)(struct track *t, int32_t *out, uint32_t n, uint32_t nr);
+#endif
     /* asked after post when none of the part's voices was rendered: 1 = the part still sounds (P5: its output's
      * capacitor discharging, p5_post), the mix takes the block as if a voice had */
     uint32_t (*tail)(struct track *t);
@@ -437,6 +443,13 @@ typedef struct {                 /* an engine (engines.c ENGINES[]; the eng_*.c 
      * is given (each engine's audit: docs/PROPHET.md, docs/VA.md "Two cores") */
     uint8_t split;
 } engine_t;
+/* an engine's post hook's parameters (engine_t.post): with the side on the FM-1, as the SMK-37 had them elsewhere */
+#if FELUCCA_JU06
+#define ENG_POST_ARGS(t, out, n, nr) struct track *t, int32_t *out, int32_t *post_side __attribute__((unused)), \
+                                     uint8_t *post_side_on __attribute__((unused)), uint32_t n, uint32_t nr
+#else
+#define ENG_POST_ARGS(t, out, n, nr) struct track *t, int32_t *out, uint32_t n, uint32_t nr
+#endif
 /* engine en's factory preset k (k < npresets): every reader in the firmware goes through here, so a list in the FM-1's
  * second resource region (cr_res.h RES2_PRESET) that is not this build's reads as a stand-in rather than as another
  * build's bytes or erased flash: "NO PRESET", the engine's EDIT defaults, a plain envelope, no sends (a valid sound on

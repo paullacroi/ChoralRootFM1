@@ -286,7 +286,7 @@ int main(int argc, char **argv)
             {"FM TONE", 48, "ENV A/A ATK"}, {"FM TONE", 52, "ENV B/B ATK"}, {"FM TONE", 59, "ENV 2/PHRT"}, {"FM TONE", 63, "ENV 2+/VEL"},
             {"FM TONE", 102, "LFO 1/SPEED"}, {"FM TONE", 109, "LFO 1+/DEPTH"}, {"FM TONE", 110, "LFO 2/SPEED"},
             {"VA", 16, "OSC 1/WAVE"}, {"VA", 17, "OSC 1/LEVEL"}, {"VA", 20, "OSC 2/WAVE"}, {"VA", 31, "OSC 4/FINE"},
-            {"VA", 32, "FILTER/CUT"}, {"VA", 35, "FILTER/FENV"}, {"VA", 36, "FILTER+/KTRK"}, {"VA", 37, "-"},
+            {"VA", 32, "FILTER/CUT"}, {"VA", 35, "FILTER/FENV"}, {"VA", 36, "FILTER+/KTRK"}, {"VA", 37, "FILTER+/HPF"},
             {"VA", 39, "FILTER+/DRIVE"}, {"VA", 40, "-"}, {"VA", 48, "ENV 1/ATK"}, {"VA", 53, "ENV 1+/VEL"},
             {"VA", 56, "ENV 2/ATK"}, {"VA", 63, "-"}, {"VA", 102, "LFO 1/RATE"}, {"VA", 106, "LFO 2/RATE"},
             {"VA", 113, "LFO 3/FADE"}, {"VA", 80, "MOD 1/SRC"}, {"VA", 81, "MOD 1/DST"}, {"VA", 84, "MOD 2/SRC"}};

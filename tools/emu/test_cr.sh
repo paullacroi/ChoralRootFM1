@@ -2565,13 +2565,13 @@ has 'part 0: JU-06 / INIT JU-06' "$OUT/ju06_chord.log" && ok "OPT + PRESETS -1, 
 wc=$(python3 tools/emu/wavclicks.py "$OUT/ju06_chord.wav" --from 1.3 | tail -1)
 echo "$wc" | grep -q ': 0 jumps > 0.5 FS, 0 silent holes mid-sound, 0 clicks' && ok "ju06_chord: $wc" || bad "ju06_chord: $wc"
 # JU-06's factory presets (0.46-ju06.4, firmware/src/ju06_presets.h in the third resource region): the engine lands on
-# its pool's 01, BRASS (A11), chorus I as the part's CHORUS send (50); 05 MOVING STRGS (A15), chorus II (80); each sounds
+# its pool's 01, BRASS (A11), 05 MOVING STRGS (A15); each sounds. Their chorus (I, II) is the Juno's in the patch since
+# 0.46-ju06.5 (VOICE CHORUS, eng_va.c va_post): the part's CHORUS send 0 (it was 50, 80)
 rm -f "$OUT"/ju06_factory*
 run ju06_factory
 has 'part 0: JU-06 / BRASS,' "$OUT/ju06_factory.log" && has 'part 0: JU-06 / MOVING STRGS,' "$OUT/ju06_factory.log" &&
-    has 'load: part 0 JU-06 (its chorus) sends: .* chorus 50$' "$OUT/ju06_factory.log" &&
-    has 'load: part 0 JU-06 (its chorus) sends: .* chorus 80$' "$OUT/ju06_factory.log" &&
-    ok "ju06_factory: OPT + PRESETS on JU-06 -> 01 BRASS (chorus I), PRESETS +4 -> 05 MOVING STRGS (chorus II)" ||
+    [ "$(grep -c 'load: part 0 JU-06 (its chorus) sends: .* chorus 0$' "$OUT/ju06_factory.log")" = 2 ] &&
+    ok "ju06_factory: OPT + PRESETS on JU-06 -> 01 BRASS, PRESETS +4 -> 05 MOVING STRGS (the CHORUS send 0: their chorus in the patch)" ||
     bad "ju06_factory: not JU-06's factory presets BRASS and MOVING STRGS with their chorus"
 [ "$(grep -c '^expect .*: ok' "$OUT/ju06_factory.log")" = 4 ] && ok "ju06_factory: both sound, the tail, then silence" ||
     bad "ju06_factory: $(grep -c '^expect .*: ok' "$OUT/ju06_factory.log") of 4 expectations"

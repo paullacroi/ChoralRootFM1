@@ -142,6 +142,16 @@ static int cu_sq_read(uint32_t i, sq_pat_t *p)
     }
     return 0;
 }
+/* n bytes from s to d, the two may overlap (the firmware's libc has no memmove) */
+static void cu_sq_move(uint8_t *d, const uint8_t *s, uint32_t n)
+{
+    if (d < s)
+        while (n--)
+            *d++ = *s++;
+    else if (d > s)
+        while (n--)
+            d[n] = s[n];
+}
 /* pattern i's record (n bytes in cu_sq_pend) into its object, the other pattern kept. 0: written */
 static int cu_sq_write(uint32_t i, uint32_t n)
 {
@@ -153,7 +163,7 @@ static int cu_sq_write(uint32_t i, uint32_t n)
         memcpy(cu_loop_buf + 4u + la, cu_sq_pend, n);
         lb = n;
     } else {                                       /* A: B moves to after it */
-        memmove(cu_loop_buf + 4u + n, cu_loop_buf + 4u + la, lb);
+        cu_sq_move(cu_loop_buf + 4u + n, cu_loop_buf + 4u + la, lb);
         memcpy(cu_loop_buf + 4u, cu_sq_pend, n);
         la = n;
     }

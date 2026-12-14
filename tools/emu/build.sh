@@ -30,6 +30,7 @@ OBJ=build/host/emu_obj
 # its own objects (tools/emu/test_cr.sh: one flash file read and written by both)
 EXE=emu SC=
 if [ "${CR_SINGLE_CORE:-0}" = 1 ]; then EXE=emu_1core SC=-DCR_SINGLE_CORE=1 OBJ=build/host/emu_obj_1core; fi
+case "${EMU_SEQ:-}" in 0|1) SC="$SC -DCR_SEQ=$EMU_SEQ" ;; esac   # the step sequencer or the looper (choralroot.c's default)
 mkdir -p "$OUT" "$OBJ" build/emu
 # the version the firmware shows: firmware/src/choralroot.c's FELUCCA_VERSION (the device build's default), or
 # CR_VERSION=X.Y as ./build.sh --release X.Y ("ChoralRoot X.Y")

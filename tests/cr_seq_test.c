@@ -101,7 +101,7 @@ static int first_note(cr_stream_t s, uint32_t t0, uint32_t t1)   /* the lowest n
 }
 static void put(uint32_t t, uint32_t k, uint8_t root, uint8_t q, uint8_t vel, uint8_t len)
 {
-    crs_step_t *e = &S.p.t[t].s[k];
+    sq_step_t *e = &S.p.t[t].s[k];
     memset(e, 0, sizeof *e);
     e->root = root;
     e->qx = (uint8_t)(q << 4);
@@ -122,15 +122,15 @@ int main(void)
 
     /* ---- an empty pattern */
     reset();
-    ok(S.p.t[0].len == 16 && S.p.t[4].speed == CRS_SPEED_1 && S.p.swing == 50, "init: 16 steps a track at x1, swing 50");
-    ok(cr_seq_step_ticks(CRS_SPEED_1) == 24 && cr_seq_step_ticks(0) == 192 && cr_seq_step_ticks(6) == 12,
+    ok(S.p.t[0].len == 16 && S.p.t[4].speed == SQ_SPEED_1 && S.p.swing == 50, "init: 16 steps a track at x1, swing 50");
+    ok(cr_seq_step_ticks(SQ_SPEED_1) == 24 && cr_seq_step_ticks(0) == 192 && cr_seq_step_ticks(6) == 12,
        "speeds: x1 a 16th (24 ticks), x1/8 a half (192), x2 a 32nd (12)");
 
     /* ---- four chords on T1: steps 1, 5, 9, 13 at x1 = every quarter */
     reset();
     for (i = 0; i < 16; i += 4) put(0, i, 60, CR_Q_MAJ, 100, 2);
     t0 = S.rt;
-    ok(cr_seq_play(&S, &C) == CRS_DID_PLAY && S.state == CRS_PLAYING, "PLAY: playing");
+    ok(cr_seq_play(&S, &C) == SQ_DID_PLAY && S.state == SQ_PLAYING, "PLAY: playing");
     to_tick(t0 + 384 * 2 + 10);
     ok(hits(CR_STREAM_MAIN, t0, t0 + 2) == 1, "step 1 at once");
     ok(hits(CR_STREAM_MAIN, t0 + 95, t0 + 97) == 1 && hits(CR_STREAM_MAIN, t0 + 3, t0 + 94) == 0, "step 5 a quarter later");
@@ -222,7 +222,7 @@ int main(void)
 
     /* ---- a pattern queued while playing: taken at the bar */
     {
-        static crs_pat_t p2;
+        static sq_pat_t p2;
         reset();
         put(0, 0, 60, CR_Q_MAJ, 100, 1);
         cr_seq_pat_init(&p2);
@@ -252,7 +252,7 @@ int main(void)
     step(5);
     ok(first_note(CR_STREAM_RAW, t0, t0 + 2) == 62 || first_note(CR_STREAM_MAIN, t0, t0 + 2) == 62, "transpose +2: C plays D");
     cr_seq_stop(&S, &C);
-    S.p.t[1].flags = CRS_TF_MUTE;
+    S.p.t[1].flags = SQ_TF_MUTE;
     nlog = 0;
     t0 = S.rt;
     cr_seq_play(&S, &C);
@@ -262,7 +262,7 @@ int main(void)
 
     /* ---- the bass track: a bass-side note */
     reset();
-    put(CRS_T_BASS, 0, 36, 0, 100, 2);
+    put(SQ_T_BASS, 0, 36, 0, 100, 2);
     t0 = S.rt;
     cr_seq_play(&S, &C);
     step(5);
@@ -271,14 +271,14 @@ int main(void)
 
     /* ---- the drums */
     reset();
-    put(CRS_T_DRUM, 0, 1u << CRS_KICK | 1u << CRS_HAT, 0, 110, 0);
-    put(CRS_T_DRUM, 2, 1u << CRS_HAT, 0, 80, 0);
+    put(SQ_T_DRUM, 0, 1u << SQ_KICK | 1u << SQ_HAT, 0, 110, 0);
+    put(SQ_T_DRUM, 2, 1u << SQ_HAT, 0, 80, 0);
     t0 = S.rt;
     cr_seq_play(&S, &C);
     to_tick(t0 + 60);
-    ok(ndrum >= 2 && drum_lanes[0] == (1u << CRS_KICK | 1u << CRS_HAT) && drum_acc[0] == drum_lanes[0],
+    ok(ndrum >= 2 && drum_lanes[0] == (1u << SQ_KICK | 1u << SQ_HAT) && drum_acc[0] == drum_lanes[0],
        "T5: kick and hat at step 1, accented");
-    ok(drum_lanes[1] == 1u << CRS_HAT && drum_acc[1] == 0 && drum_ticks[1] - drum_ticks[0] >= 47 &&
+    ok(drum_lanes[1] == 1u << SQ_HAT && drum_acc[1] == 0 && drum_ticks[1] - drum_ticks[0] >= 47 &&
        drum_ticks[1] - drum_ticks[0] <= 49, "T5: the hat at step 3, soft");
     cr_seq_stop(&S, &C);
 
@@ -288,11 +288,11 @@ int main(void)
     ok(cr_seq_tap(&S, 0, 4, 0) == 1 && S.p.t[0].s[4].root == 62 && S.p.t[0].s[4].len == 4 && S.dirty,
        "tap an empty step: the last chord played, a step long");
     ok(cr_seq_tap(&S, 0, 4, 0) == 0 && S.p.t[0].s[4].vel == 0, "tap it again: empty");
-    cr_seq_tap(&S, CRS_T_DRUM, 0, CRS_SNARE);
-    cr_seq_tap(&S, CRS_T_DRUM, 0, CRS_HAT);
-    ok(S.p.t[4].s[0].root == (1u << CRS_SNARE | 1u << CRS_HAT), "T5: taps toggle lanes into a step");
-    cr_seq_tap(&S, CRS_T_DRUM, 0, CRS_SNARE);
-    cr_seq_tap(&S, CRS_T_DRUM, 0, CRS_HAT);
+    cr_seq_tap(&S, SQ_T_DRUM, 0, SQ_SNARE);
+    cr_seq_tap(&S, SQ_T_DRUM, 0, SQ_HAT);
+    ok(S.p.t[4].s[0].root == (1u << SQ_SNARE | 1u << SQ_HAT), "T5: taps toggle lanes into a step");
+    cr_seq_tap(&S, SQ_T_DRUM, 0, SQ_SNARE);
+    cr_seq_tap(&S, SQ_T_DRUM, 0, SQ_HAT);
     ok(S.p.t[4].s[0].vel == 0, "T5: the last lane out empties it");
 
     /* ---- hold a step, play a chord: it goes into the step */
@@ -305,27 +305,27 @@ int main(void)
 
     /* ---- step entry */
     reset();
-    ok(cr_seq_rec(&S, &C) == CRS_DID_STEP && S.rec == CRS_REC_STEP, "REC stopped: step entry");
+    ok(cr_seq_rec(&S, &C) == SQ_DID_STEP && S.rec == SQ_REC_STEP, "REC stopped: step entry");
     chord(60, CR_MOD_MAJ, 30);
-    cr_seq_step(&S, CRS_STEP_KEYSUP);
+    cr_seq_step(&S, SQ_STEP_KEYSUP);
     chord(65, CR_MOD_MAJ, 30);
-    cr_seq_step(&S, CRS_STEP_KEYSUP);
-    cr_seq_step(&S, CRS_STEP_REST);
+    cr_seq_step(&S, SQ_STEP_KEYSUP);
+    cr_seq_step(&S, SQ_STEP_REST);
     chord(67, CR_MOD_MAJ, 30);
-    cr_seq_step(&S, CRS_STEP_KEYSUP);
+    cr_seq_step(&S, SQ_STEP_KEYSUP);
     ok(S.p.t[0].s[0].vel && S.p.t[0].s[1].vel && !S.p.t[0].s[2].vel && S.p.t[0].s[3].vel && S.cur == 4,
        "C, F, a rest, G: steps 1 2 4, the cursor on 5");
-    cr_seq_step(&S, CRS_STEP_BACK);
+    cr_seq_step(&S, SQ_STEP_BACK);
     ok(S.cur == 3, "OCT-: back a step");
-    ok(cr_seq_rec(&S, &C) == CRS_DID_STEP_DONE && S.rec == CRS_REC_OFF, "REC again: done");
-    ok(cr_seq_undo(&S) == CRS_DID_UNDO && !S.p.t[0].s[0].vel, "REC held: the run taken back");
-    ok(cr_seq_undo(&S) == CRS_DID_UNDO && S.p.t[0].s[0].vel, "again: back again");
+    ok(cr_seq_rec(&S, &C) == SQ_DID_STEP_DONE && S.rec == SQ_REC_OFF, "REC again: done");
+    ok(cr_seq_undo(&S) == SQ_DID_UNDO && !S.p.t[0].s[0].vel, "REC held: the run taken back");
+    ok(cr_seq_undo(&S) == SQ_DID_UNDO && S.p.t[0].s[0].vel, "again: back again");
 
     /* ---- live: the nearest step, the length held, no double hit */
     reset();
     t0 = S.rt;
     cr_seq_play(&S, &C);
-    ok(cr_seq_rec(&S, &C) == CRS_DID_REC && S.rec == CRS_REC_LIVE, "REC playing: live");
+    ok(cr_seq_rec(&S, &C) == SQ_DID_REC && S.rec == SQ_REC_LIVE, "REC playing: live");
     to_tick(t0 + 44);                                /* 4 ticks before step 3 (48) */
     nlog = 0;
     chord(60, CR_MOD_MAJ, 160);                      /* ~30 ticks */
@@ -334,20 +334,20 @@ int main(void)
     ok(hits(CR_STREAM_MAIN, t0 + 47, t0 + 60) == 0, "not struck again at its step on the pass it was played");
     to_tick(t0 + 384 + 50);
     ok(hits(CR_STREAM_MAIN, t0 + 384 + 47, t0 + 384 + 49) == 1, "the next pass plays it");
-    ok(cr_seq_rec(&S, &C) == CRS_DID_REC_DONE, "REC: done, playing on");
+    ok(cr_seq_rec(&S, &C) == SQ_DID_REC_DONE, "REC: done, playing on");
     cr_seq_stop(&S, &C);
 
     /* ---- the count-in: step entry armed, PLAY: a bar of clicks, then a live take */
     reset();
     cr_seq_rec(&S, &C);
     t0 = S.rt;
-    ok(cr_seq_play(&S, &C) == CRS_DID_COUNTIN && S.state == CRS_COUNTIN, "REC then PLAY: the count-in");
+    ok(cr_seq_play(&S, &C) == SQ_DID_COUNTIN && S.state == SQ_COUNTIN, "REC then PLAY: the count-in");
     to_tick(t0 + 383);
-    ok(S.state == CRS_COUNTIN && clicks[1] + clicks[2] >= 3, "a bar of clicks");
+    ok(S.state == SQ_COUNTIN && clicks[1] + clicks[2] >= 3, "a bar of clicks");
     to_tick(t0 + 385);
-    ok(S.state == CRS_PLAYING && S.rec == CRS_REC_LIVE, "then playing, recording live");
+    ok(S.state == SQ_PLAYING && S.rec == SQ_REC_LIVE, "then playing, recording live");
     cr_seq_stop(&S, &C);
-    ok(S.rec == CRS_REC_OFF, "stop: the take ends");
+    ok(S.rec == SQ_REC_OFF, "stop: the take ends");
 
     /* ---- clear and undo */
     reset();
@@ -371,29 +371,29 @@ int main(void)
 
     /* ---- the record */
     {
-        static crs_pat_t a, b;
-        static uint8_t buf[CRS_PACK_MAX + 16];
+        static sq_pat_t a, b;
+        static uint8_t buf[SQ_PACK_MAX + 16];
         uint32_t t, k, len;
         cr_seq_pat_init(&a);
-        for (t = 0; t < CRS_TRACKS; t++)
-            for (k = 0; k < CRS_STEPS; k++) {
-                crs_step_t *e = &a.t[t].s[k];
-                e->root = (uint8_t)(t == CRS_T_DRUM ? 1u + k % 31u : 40u + k);
-                e->qx = (uint8_t)(t < CRS_T_BASS ? (k % 13u) << 4 | (k & 15u) : 0u);
+        for (t = 0; t < SQ_TRACKS; t++)
+            for (k = 0; k < SQ_STEPS; k++) {
+                sq_step_t *e = &a.t[t].s[k];
+                e->root = (uint8_t)(t == SQ_T_DRUM ? 1u + k % 31u : 40u + k);
+                e->qx = (uint8_t)(t < SQ_T_BASS ? (k % 13u) << 4 | (k & 15u) : 0u);
                 e->vel = (uint8_t)(1u + k);
-                e->len = (uint8_t)(t == CRS_T_DRUM ? 0u : 1u + k);
+                e->len = (uint8_t)(t == SQ_T_DRUM ? 0u : 1u + k);
                 e->st0 = (uint8_t)(k % 48u);
                 e->st1 = (uint8_t)((k % 26u) | (k & 7u) << 5);
             }
-        a.t[1].len = 12; a.t[2].speed = 6; a.t[3].flags = CRS_TF_MUTE;
+        a.t[1].len = 12; a.t[2].speed = 6; a.t[3].flags = SQ_TF_MUTE;
         a.swing = 66; a.transpose = -5;
         a.t[0].s[0].st0 = a.t[0].s[0].st1 = 0;
         len = cr_seq_pack(&a, buf);
-        ok(len <= CRS_PACK_MAX && len >= CRS_PACK_MAX - 10u, "a full pattern packs to CRS_PACK_MAX at most");
+        ok(len <= SQ_PACK_MAX && len >= SQ_PACK_MAX - 10u, "a full pattern packs to SQ_PACK_MAX at most");
         ok(cr_seq_unpack(&b, buf, len) == (int)len && !memcmp(&a, &b, sizeof a), "unpack: the same pattern");
         cr_seq_pat_init(&a);
         len = cr_seq_pack(&a, buf);
-        ok(len == 8u + 12u * CRS_TRACKS, "an empty pattern: 68 bytes");
+        ok(len == 8u + 12u * SQ_TRACKS, "an empty pattern: 68 bytes");
         ok(cr_seq_unpack(&b, buf, len) == (int)len, "an empty one unpacks");
         a.t[0].s[3].root = 60; a.t[0].s[3].vel = 100; a.t[0].s[3].len = 4;
         len = cr_seq_pack(&a, buf);

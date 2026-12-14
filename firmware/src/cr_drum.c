@@ -572,6 +572,9 @@ static uint32_t crd_beat_at(uint32_t d, uint32_t st)
     return lv > 255u - crd_dens[d % 3u] ? (lv > 192u ? 2u : 1u) : 0u;
 }
 
+#if CR_SEQ
+static uint8_t crd_solo CRD_BSS;                 /* crd_hits: the snare and the clap each at its own level */
+#endif
 /* a hit of sound sn (the ISR): its drum's knobs; acc: an accent (the full level; else 70 %). The snare's Character past
  * 64 fades the snare out and the clap in; the closed hat chokes the open one */
 static __attribute__((noinline)) void crd_hit(uint32_t sn, int acc)
@@ -584,7 +587,11 @@ static __attribute__((noinline)) void crd_hit(uint32_t sn, int acc)
     c = kn->chr;
     lvl = (uint32_t)crd_level * (acc ? 100u : 70u) / 100u;
     m = c;
+#if CR_SEQ
+    if ((sn == DSS_SNARE || sn == DSS_CLAP) && !crd_solo) {
+#else
     if (sn == DSS_SNARE || sn == DSS_CLAP) {
+#endif
         xf = c > 64u ? (c - 64u) * 127u / 63u : 0u;           /* the clap's share, 0..127 */
         if (sn == DSS_SNARE) {
             m = c < 64u ? c * 2u : 127u;
@@ -603,6 +610,28 @@ static __attribute__((noinline)) void crd_hit(uint32_t sn, int acc)
     if (lv != 64u)                                       /* the drum's Level (3y303): x lv / 64 on the hit's gain */
         crd_v[sn].out = (crd_v[sn].out * (int32_t)lv) >> 6;
 }
+
+#if CR_SEQ
+/* the step sequencer's T5 (cr_seq.c; the ISR: choralroot.c mix_block): lanes, bit 0 the kick .. 4 the open hat, and the
+ * accented ones. The snare and the clap are lanes of their own: each at its own level (no crossfade between them), its
+ * Character its morph */
+static __attribute__((noinline)) void crd_hits(uint32_t lanes, uint32_t acc)
+{
+    static const uint8_t SN[5] = {DSS_KICK, DSS_SNARE, DSS_CLAP, DSS_HATC, DSS_HATO}, DR[5] = {0, 1, 1, 2, 2};
+    uint32_t i;
+    if (!crd_kit_ok)
+        return;
+    crd_solo = 1;
+    for (i = 0; i < 5u; i++)
+        if ((lanes >> i) & 1u) {
+            crd_hit(SN[i], (int)((acc >> i) & 1u));
+            crd_acc[DR[i]] = (uint8_t)((acc >> i) & 1u);
+            crd_hitn[DR[i]]++;
+        }
+    crd_solo = 0;
+    crd_now = 1;
+}
+#endif
 
 /* the beat's step st (0..31) now (the ISR, cr_loop.c's grid: choralroot.c mix_block) */
 static __attribute__((noinline)) void crd_beat_step(uint32_t st)

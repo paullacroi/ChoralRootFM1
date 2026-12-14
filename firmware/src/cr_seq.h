@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca) */
-/* ChoralRoot FM-1: the step sequencer (docs/SEQUENCER.md), the looper's replacement on the FM-1 (FELUCCA_SEQ).
+/* ChoralRoot FM-1: the step sequencer (docs/SEQUENCER.md), the looper's replacement on the FM-1 (CR_SEQ).
  * Portable C99, integer only, no allocation; host tests in tests/cr_seq_test.c on the real engine (cr_engine.c).
  *
  * Five tracks of 64 steps: three on the chord part (T1-T3), the bass (T4), the drums (T5, five lanes). Each track has
@@ -9,7 +9,7 @@
  * reference packed above the qualities, CRL_Q_PROG0), and the loop editor's step properties (st0: ratchet | condition
  * << 2; st1: voicing | chance << 5), so the voicing, the bass and the chord sound apply when it plays.
  *
- * Time: tempo ticks (CRS_PPQN a quarter) from the ms clock at the engine's BPM, or locked to MIDI Clock In; the clock
+ * Time: tempo ticks (SQ_PPQN a quarter) from the ms clock at the engine's BPM, or locked to MIDI Clock In; the clock
  * is cr_loop.c's (cr_loop_tick, the ext pulse and its hold), copied rather than shared so the SMK builds' looper stays
  * byte for byte as it is. cr_seq_tick runs in the audio ISR after cr_tick; every other call is made where the ISR
  * cannot run in between (cr_out.c's queue, or with the interrupts off) */
@@ -20,38 +20,39 @@
 #include "cr_engine.h"
 #include "cr_loop.h"             /* (the encodings a step shares with the loop's events: CRL_C_*, CRL_Q_PROG0, ...) */
 
-#define CRS_PPQN 96u
-#define CRS_TRACKS 5u
-#define CRS_T_BASS 3u
-#define CRS_T_DRUM 4u
-#define CRS_IS_CHORD(t) ((t) < CRS_T_BASS)
-#define CRS_STEPS 64u
-#define CRS_PATTERNS 16u
-#define CRS_NSPEED 7u            /* x1/8 x1/4 x1/2 x3/4 x1 x3/2 x2: a step is 192 96 48 32 24 16 12 ticks */
-#define CRS_SPEED_1 4u
-#define CRS_NLANE 5u
-enum { CRS_KICK, CRS_SNARE, CRS_CLAP, CRS_HAT, CRS_OPEN };   /* T5's lanes: bit n of a drum step's root */
-#define CRS_ACCENT 100u          /* a drum step's velocity from here: the hard hit (the drum's B setting) */
-#define CRS_SWING_MIN 50u
-#define CRS_SWING_MAX 75u
-#define CRS_TF_MUTE 1u
+#define SQ_PPQN 96u
+#define SQ_TRACKS 5u
+#define SQ_T_BASS 3u
+#define SQ_T_DRUM 4u
+#define SQ_IS_CHORD(t) ((t) < SQ_T_BASS)
+#define SQ_STEPS 64u
+#define SQ_PATTERNS 16u
+#define SQ_NSPEED 7u            /* x1/8 x1/4 x1/2 x3/4 x1 x3/2 x2: a step is 192 96 48 32 24 16 12 ticks */
+#define SQ_SPEED_1 4u
+#define SQ_NLANE 5u
+enum { SQ_KICK, SQ_SNARE, SQ_CLAP, SQ_HAT, SQ_OPEN };   /* T5's lanes: bit n of a drum step's root */
+#define SQ_ACCENT 100u          /* a drum step's velocity from here: the hard hit (the drum's B setting) */
+#define SQ_SWING_MIN 50u
+#define SQ_SWING_MAX 75u
+#define SQ_TF_MUTE 1u
 
 /* a step: vel 0 = empty. T1-T3: root and qx as crl_ev_t's (a progression's chord packed: CRL_EV_PROG); T4: root the
  * note (qx 0); T5: root the lanes. len: quarter steps (1 .. 255; T5: unused). st0 / st1: the loop editor's step
  * properties (cr_loop.h CRL_C_*, CRL_NVOIC, CRL_CHANCE_PCT) */
-typedef struct { uint8_t root, qx, vel, len, st0, st1; } crs_step_t;
-typedef struct { crs_step_t s[CRS_STEPS]; uint8_t len, speed, flags, rsv; } crs_track_t;
-typedef struct { crs_track_t t[CRS_TRACKS]; uint8_t swing; int8_t transpose; uint8_t rsv[2]; } crs_pat_t;
+typedef struct { uint8_t root, qx, vel, len, st0, st1; } sq_step_t;
+typedef struct { sq_step_t s[SQ_STEPS]; uint8_t len, speed, flags, rsv; } sq_track_t;
+typedef struct { sq_track_t t[SQ_TRACKS]; uint8_t swing; int8_t transpose; uint8_t rsv[2]; } sq_pat_t;
 
-enum { CRS_STOPPED, CRS_COUNTIN, CRS_PLAYING };
-enum { CRS_REC_OFF, CRS_REC_STEP, CRS_REC_LIVE };
+enum { SQ_STOPPED, SQ_COUNTIN, SQ_PLAYING };
+enum { SQ_REC_OFF, SQ_REC_STEP, SQ_REC_LIVE };
 
 typedef struct {
-    crs_pat_t p;                               /* the open pattern: what plays and what is edited */
-    const crs_pat_t *next;                     /* queued (next_on): taken at the next bar's first tick (0: empty) */
+    sq_pat_t p;                               /* the open pattern: what plays and what is edited */
+    const sq_pat_t *next;                     /* queued (next_on): taken at the next bar's first tick (0: empty) */
     uint8_t next_on;
-    uint8_t state, rec, sel;                   /* CRS_STOPPED ..; CRS_REC_*; the selected track (what REC records) */
+    uint8_t state, rec, sel;                   /* SQ_STOPPED ..; SQ_REC_*; the selected track (what REC records) */
     uint8_t sig, metro, count_in, level;       /* CRL_SIG_*; the click; a bar of clicks before a take; velocity % */
+    uint8_t metro_vol;                         /* the click's level 0..100 (cr_out.c cr_click_mix) */
     uint8_t dirty;                             /* the pattern changed since it was loaded or saved */
     uint16_t gen;                              /* + 1 whenever the steps change (the UI's redraw) */
     /* the clock (cr_loop.c's): rt, tempo ticks; MIDI Clock In's lock */
@@ -62,7 +63,7 @@ typedef struct {
     /* each track: the step it is on, the ticks into it, its pass (mod 12, the A:B conditions; pass_n 0 on the
      * first), a step not to play this pass + 1 (written live just ahead of the playhead: it was heard as played),
      * its chance word (new each pass) */
-    struct { uint8_t k, tk, pass12, pass_n, skip; uint32_t rnd; } ts[CRS_TRACKS];
+    struct { uint8_t k, tk, pass12, pass_n, skip; uint32_t rnd; } ts[SQ_TRACKS];
     /* the loop voices (cr_loop_event_v, CR_MAX_LOOPV): used 1 sounding (off: its end), 2 a ratchet waiting for its
      * next hit (off: when); hits still to come, slice apart, each gate long but the last, `last` long */
     struct { uint32_t off; uint16_t last; uint8_t used, hits, slice, gate, root, qx, vel; int8_t voic; } pv[CR_MAX_LOOPV];
@@ -76,17 +77,17 @@ typedef struct {
     uint64_t held;
     struct { uint32_t gid, t0; uint8_t used, k, t; } open[4];   /* (t: its track; k: live, the step it went to) */
     /* what was last played on each track (a tap on an empty step places it) */
-    struct { uint8_t root, qx, vel; } last[CRS_TRACKS];
+    struct { uint8_t root, qx, vel; } last[SQ_TRACKS];
     /* one undo: a track as it was before a recording run, a clear, a fill (undo_t 0xFF: none) */
-    crs_track_t undo;
+    sq_track_t undo;
     uint8_t undo_t;
     uint32_t played;                           /* hits (diagnostics) */
 } cr_seq_t;
 
 void cr_seq_init(cr_seq_t *s);
 void cr_seq_seed(cr_seq_t *s, uint32_t seed);  /* the chance rolls (the host tests: the same seed, the same passes) */
-void cr_seq_pat_init(crs_pat_t *p);            /* an empty pattern: 16 steps a track at x1, swing 50 */
-uint32_t cr_seq_step_ticks(uint32_t speed);    /* a step's ticks at a speed (CRS_NSPEED) */
+void cr_seq_pat_init(sq_pat_t *p);            /* an empty pattern: 16 steps a track at x1, swing 50 */
+uint32_t cr_seq_step_ticks(uint32_t speed);    /* a step's ticks at a speed (SQ_NSPEED) */
 
 /* the clock (the audio ISR, after cr_tick) and MIDI Clock In, as cr_loop.c's */
 void cr_seq_tick(cr_seq_t *s, cr_t *c, uint32_t now_ms);
@@ -97,19 +98,19 @@ void cr_seq_ext_off(cr_seq_t *s);
 
 /* the transport. PLAY stopped: from step 1 (step entry armed: the count-in if on, then playing and recording live);
  * playing: stop. REC stopped: step entry on / off; playing: live recording on / off. Each returns what it did */
-enum { CRS_DID_NOTHING, CRS_DID_PLAY, CRS_DID_STOP, CRS_DID_COUNTIN, CRS_DID_STEP, CRS_DID_STEP_DONE, CRS_DID_REC,
-       CRS_DID_REC_DONE, CRS_DID_UNDO };
+enum { SQ_DID_NOTHING, SQ_DID_PLAY, SQ_DID_STOP, SQ_DID_COUNTIN, SQ_DID_STEP, SQ_DID_STEP_DONE, SQ_DID_REC,
+       SQ_DID_REC_DONE, SQ_DID_UNDO };
 int  cr_seq_play(cr_seq_t *s, cr_t *c);
 int  cr_seq_rec(cr_seq_t *s, cr_t *c);
 int  cr_seq_undo(cr_seq_t *s);                 /* REC held: the track back as it was (once) */
 void cr_seq_stop(cr_seq_t *s, cr_t *c);
 void cr_seq_panic(cr_seq_t *s);                /* after cr_panic: stopped, the steps kept */
-enum { CRS_STEP_KEYSUP, CRS_STEP_REST, CRS_STEP_BACK };
+enum { SQ_STEP_KEYSUP, SQ_STEP_REST, SQ_STEP_BACK };
 void cr_seq_step(cr_seq_t *s, int op);         /* step entry: every key up (the cursor moves on after a chord), OCT+, OCT- */
 
 /* patterns: load now (stops) / queue (playing: at the next bar; else now); p = 0: an empty pattern */
-void cr_seq_set(cr_seq_t *s, cr_t *c, const crs_pat_t *p);
-void cr_seq_queue(cr_seq_t *s, cr_t *c, const crs_pat_t *p);
+void cr_seq_set(cr_seq_t *s, cr_t *c, const sq_pat_t *p);
+void cr_seq_queue(cr_seq_t *s, cr_t *c, const sq_pat_t *p);
 
 /* what is played: cr_out_t.gesture's body (the chord tracks and the bass), and a drum key (T5's lanes, played here
  * too). Recorded as the transport says: live at the nearest step, step entry at the cursor, into the held steps */
@@ -127,11 +128,11 @@ void cr_seq_changed(cr_seq_t *s);              /* a step or a setting was edited
 uint32_t cr_seq_pos(const cr_seq_t *s, uint32_t t);
 void cr_seq_where(const cr_seq_t *s, uint32_t *bar, uint32_t *beat);
 
-/* the record (docs/SEQUENCER.md "Data"): little-endian, CRS_PACK_MAX bytes at most; unpack checks every field and
+/* the record (docs/SEQUENCER.md "Data"): little-endian, SQ_PACK_MAX bytes at most; unpack checks every field and
  * refuses a bad record (0) */
-#define CRS_MAGIC 0x31535243u                  /* "CRS1" */
-#define CRS_PACK_MAX 1796u
-uint32_t cr_seq_pack(const crs_pat_t *p, uint8_t *out);
-int cr_seq_unpack(crs_pat_t *p, const uint8_t *in, uint32_t n);
+#define SQ_MAGIC 0x31535243u                  /* "CRS1" */
+#define SQ_PACK_MAX 1796u
+uint32_t cr_seq_pack(const sq_pat_t *p, uint8_t *out);
+int cr_seq_unpack(sq_pat_t *p, const uint8_t *in, uint32_t n);
 
 #endif

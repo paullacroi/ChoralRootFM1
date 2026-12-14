@@ -3,7 +3,7 @@
 This is the design of the step sequencer that replaces the looper on the FM-1. It does not exist in the code yet.
 - **What it replaces:** the looper's record modes, the PLAY menu, step entry, the loop editor and the ten loop slots
   (docs/LOOPER.md, docs/LOOPER-MODES.md).
-- **Where:** FM-1 builds only, under `FELUCCA_SEQ`. The SMK-37 builds keep the looper unchanged, byte for byte.
+- **Where:** FM-1 builds only, under `CR_SEQ`. The SMK-37 builds keep the looper unchanged, byte for byte.
 - **Mock-ups:** `design/choralroot-fm1-seq-screens.png`, drawn by `design/make_seq_mockups.py`.
 
 ## Why
@@ -45,7 +45,7 @@ does not have.
 - **Voices.** T1 to T4 share the eight loop voices (`CR_MAX_LOOPV`), as loops did. Each chord takes a voice. When all
   eight are busy, the voice that would end first is taken.
 - **Drums.** T5's hits go to `crd_hit`, as the Grids beat's did.
-- **Track count.** `CRS_TRACKS` is a constant: a sixth track is about 0.4 KB more RAM.
+- **Track count.** `SQ_TRACKS` is a constant: a sixth track is about 0.4 KB more RAM.
 
 Every track has its own:
 - **Length**, 1 to 64 steps (default 16).
@@ -236,7 +236,7 @@ A layer like the others: hold to open, OCT-, HOME or PLAY held again to close.
 
 ## Timing and the engine (cr_seq.c)
 
-- **Ticks.** 96 per quarter note (`CRS_PPQN`, the loop's `CRL_PPQN`), from the ms clock at the engine's BPM, or locked
+- **Ticks.** 96 per quarter note (`SQ_PPQN`, the loop's `CRL_PPQN`), from the ms clock at the engine's BPM, or locked
   to MIDI Clock In. The clock is the looper's (`cr_loop.c cr_loop_tick`, `cr_loop_ext_pulse`, `cr_loop_clock_pulse`,
   `cr_loop_clock_idle`), copied into cr_seq.c rather than moved, so the SMK's cr_loop.c stays untouched.
 - **Where it runs.** `cr_seq_tick` runs in the audio ISR, after `cr_tick`, where `cr_loop_tick` ran. Per tick, for
@@ -258,7 +258,7 @@ A layer like the others: hold to open, OCT-, HOME or PLAY held again to close.
 ## Data
 
 ```c
-typedef struct { uint8_t root, qx, vel, len, st0, st1; } crs_step_t;   /* 6 bytes; vel 0 = empty */
+typedef struct { uint8_t root, qx, vel, len, st0, st1; } sq_step_t;   /* 6 bytes; vel 0 = empty */
 ```
 
 | field | T1-T3 | T4 | T5 |
@@ -285,7 +285,7 @@ A track is its 64 steps plus `len` (1-64), `speed` (0-6) and `flags` (bit 0 mute
      u8 root, u8 qx (T1-T3 only), u8 vel | 0x80 when st0 st1 follow, u8 len (T1-T4 only), [u8 st0, u8 st1]
 ```
 
-An empty pattern is 68 bytes, a full one 1,796 (`CRS_PACK_MAX`). Unpack checks every field (the magic, the version,
+An empty pattern is 68 bytes, a full one 1,796 (`SQ_PACK_MAX`). Unpack checks every field (the magic, the version,
 each length, speed, flag, velocity, root, condition and voicing) and refuses a bad record.
 
 **Flash.**
@@ -324,7 +324,7 @@ at the selected track of cr_seq: its model, a tap on an empty step to place the 
 
 - **New:**
   - `firmware/src/cr_seq.[ch]`: portable C99, integer only, no allocation, host tests in `tests/cr_seq_test.c`;
-  - the GRID, the PATTERN menu and their screens in `cr_ui.c` and `cr_draw.c`, behind `FELUCCA_SEQ`.
+  - the GRID, the PATTERN menu and their screens in `cr_ui.c` and `cr_draw.c`, behind `CR_SEQ`.
 - **Not in the FM-1 build:** `cr_loop.c` and the looper's UI.
 - **Size.** The evaluation's estimate is about 30-40 KB of code freed and 20-27 KB added, so 8-15 KB of the app slot's
   margin back. Each step of the work is measured by an Actions build.

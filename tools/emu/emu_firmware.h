@@ -81,18 +81,35 @@ static struct { uint8_t drive, probe; } fm1_an;
 #include "../../firmware/src/cr_engine.c"
 #undef cr_param_t
 #include "../../firmware/src/cr_loop.h"
+#ifndef CR_SEQ
+#define CR_SEQ 0                                 /* as choralroot.c's (EMU_SEQ=1 tools/emu/build.sh: the sequencer) */
+#endif
+#if CR_SEQ
+#include "../../firmware/src/cr_seq.h"
+#include "../../firmware/src/cr_seq.c"                /* the step sequencer (ticked with the engine) */
+#else
 #include "../../firmware/src/cr_loop.c"               /* the looper (ticked with the engine) */
+#endif
 #include "../../firmware/src/cr_out.c"                /* streams -> parts 0 / 1 and MIDI; the engine's clock */
 static void mix_block(int32_t *out, uint32_t n)        /* the audio ISR's block: the engine first, then the mix */
 {
     CR_PROF_START();             /* the ISR's stages (cr_cpu1.h): the tick from here to fx.c's parts */
     cr_audio_block(n);
+#if CR_SEQ
+    if (csq.dhit) {                                    /* T5's hits (as choralroot.c's) */
+        crd_hits(csq.dhit, csq.dacc);
+        csq.dhit = csq.dacc = 0;
+    } else if (csq.state != SQ_PLAYING) {
+        crd_now = 0;
+    }
+#else
     if (crl.dstep) {                                   /* the drums' step (as choralroot.c's) */
         crd_beat_step(crl.dstep - 1u);
         crl.dstep = 0;
     } else if (!crl.drum_run) {
         crd_now = 0;
     }
+#endif
     fx_mix_block(out, n);
     cr_click_mix(out, n);                              /* the metronome / count-in click */
     CR_PROF(CRP_MASTER);         /* the master, the USB tap, the click */

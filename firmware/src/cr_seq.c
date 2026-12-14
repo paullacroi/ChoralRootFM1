@@ -10,59 +10,60 @@
  * tick, where every track restarts. The clock is cr_loop.c's (cr_loop_tick, cr_loop_ext_pulse, cr_loop_clock_*) */
 #include "cr_seq.h"
 
-static const uint8_t CRS_ST[CRS_NSPEED] = {192, 96, 48, 32, 24, 16, 12};
+static const uint8_t SQ_ST[SQ_NSPEED] = {192, 96, 48, 32, 24, 16, 12};
 
-static void crs_zero(void *p, uint32_t n)
+static void sq_zero(void *p, uint32_t n)
 {
     uint8_t *b = (uint8_t *)p;
     while (n--) *b++ = 0;
 }
-static void crs_copy(void *d, const void *s, uint32_t n)
+static void sq_copy(void *d, const void *s, uint32_t n)
 {
     uint8_t *a = (uint8_t *)d;
     const uint8_t *b = (const uint8_t *)s;
     while (n--) *a++ = *b++;
 }
-static uint32_t crs_xs(uint32_t x)                  /* xorshift32 (cr_engine.c crx_rand's) */
+static uint32_t sq_xs(uint32_t x)                  /* xorshift32 (cr_engine.c crx_rand's) */
 {
     if (!x) x = 0x9E3779B9u;
     x ^= x << 13; x ^= x >> 17; x ^= x << 5;
     return x;
 }
 
-uint32_t cr_seq_step_ticks(uint32_t speed) { return CRS_ST[speed < CRS_NSPEED ? speed : CRS_SPEED_1]; }
-static uint32_t crs_bar(const cr_seq_t *s) { return s->sig == CRL_SIG_44 ? 4u * CRS_PPQN : 3u * CRS_PPQN; }
-static uint32_t crs_beat(const cr_seq_t *s) { return s->sig == CRL_SIG_68 ? CRS_PPQN / 2u : CRS_PPQN; }
+uint32_t cr_seq_step_ticks(uint32_t speed) { return SQ_ST[speed < SQ_NSPEED ? speed : SQ_SPEED_1]; }
+static uint32_t sq_bar(const cr_seq_t *s) { return s->sig == CRL_SIG_44 ? 4u * SQ_PPQN : 3u * SQ_PPQN; }
+static uint32_t sq_beat(const cr_seq_t *s) { return s->sig == CRL_SIG_68 ? SQ_PPQN / 2u : SQ_PPQN; }
 
-void cr_seq_pat_init(crs_pat_t *p)
+void cr_seq_pat_init(sq_pat_t *p)
 {
     uint32_t t;
-    crs_zero(p, sizeof *p);
-    for (t = 0; t < CRS_TRACKS; t++) {
+    sq_zero(p, sizeof *p);
+    for (t = 0; t < SQ_TRACKS; t++) {
         p->t[t].len = 16;
-        p->t[t].speed = CRS_SPEED_1;
+        p->t[t].speed = SQ_SPEED_1;
     }
-    p->swing = CRS_SWING_MIN;
+    p->swing = SQ_SWING_MIN;
 }
 
 void cr_seq_seed(cr_seq_t *s, uint32_t seed)
 {
     uint32_t t;
-    for (t = 0; t < CRS_TRACKS; t++) s->ts[t].rnd = crs_xs(seed + (t + 1u) * 0x9E3779B1u);
+    for (t = 0; t < SQ_TRACKS; t++) s->ts[t].rnd = sq_xs(seed + (t + 1u) * 0x9E3779B1u);
 }
 
 void cr_seq_init(cr_seq_t *s)
 {
     uint32_t t;
-    crs_zero(s, sizeof *s);
+    sq_zero(s, sizeof *s);
     cr_seq_pat_init(&s->p);
     s->count_in = 1;
     s->level = 100;
+    s->metro_vol = 70;
     s->undo_t = 0xFF;
     cr_seq_seed(s, 0x2545F491u);
-    for (t = 0; t < CRS_TRACKS; t++) {                /* before anything is played: C major, C2, the kick */
-        s->last[t].root = (uint8_t)(t < CRS_T_BASS ? 60u : t == CRS_T_BASS ? 36u : 1u << CRS_KICK);
-        s->last[t].qx = (uint8_t)(t < CRS_T_BASS ? CR_Q_MAJ << 4 : 0u);
+    for (t = 0; t < SQ_TRACKS; t++) {                /* before anything is played: C major, C2, the kick */
+        s->last[t].root = (uint8_t)(t < SQ_T_BASS ? 60u : t == SQ_T_BASS ? 36u : 1u << SQ_KICK);
+        s->last[t].qx = (uint8_t)(t < SQ_T_BASS ? CR_Q_MAJ << 4 : 0u);
         s->last[t].vel = 100;
     }
 }
@@ -75,13 +76,13 @@ void cr_seq_changed(cr_seq_t *s)
 
 /* ------------------------------------------------------------ playback --- */
 /* a step's condition on its track's pass, and its chance roll: cr_loop.c crl_cond and crl_chance, per track */
-static int crs_cond(uint32_t pass12, uint32_t pass_n, uint32_t cd)
+static int sq_cond(uint32_t pass12, uint32_t pass_n, uint32_t cd)
 {
     static const uint16_t M[10] = {0xFFFu, 0x555u, 0xAAAu, 0x249u, 0x492u, 0x924u, 0x111u, 0x222u, 0x444u, 0x888u};
     if (cd < 10u) return (M[cd] >> pass12) & 1u;
     return cd == CRL_C_FIRST ? !pass_n : pass_n != 0;
 }
-static int crs_chance(uint32_t rnd, uint32_t ch, uint32_t k)
+static int sq_chance(uint32_t rnd, uint32_t ch, uint32_t k)
 {
     static const uint8_t T[8] = {255, 230, 192, 154, 128, 102, 64, 26};   /* CRL_CHANCE_PCT of 256 */
     uint32_t x = rnd + (k + 1u) * 0x9E3779B1u;
@@ -89,7 +90,7 @@ static int crs_chance(uint32_t rnd, uint32_t ch, uint32_t k)
     return (x >> 24) < T[ch & 7u];
 }
 
-static void crs_voices_off(cr_seq_t *s, cr_t *c)
+static void sq_voices_off(cr_seq_t *s, cr_t *c)
 {
     int lv;
     for (lv = 0; lv < CR_MAX_LOOPV; lv++)
@@ -100,7 +101,7 @@ static void crs_voices_off(cr_seq_t *s, cr_t *c)
     s->dr.hits = 0;
 }
 
-static void crs_hit(cr_seq_t *s, cr_t *c, int lv)    /* voice lv sounds its chord (a ratchet: again) */
+static void sq_hit(cr_seq_t *s, cr_t *c, int lv)    /* voice lv sounds its chord (a ratchet: again) */
 {
     uint32_t qx = s->pv[lv].qx;
     if (CRL_EV_PROG(qx))                             /* a progression's chord: its reference (cr_loop.h CRL_Q_PROG0) */
@@ -116,13 +117,13 @@ static void crs_hit(cr_seq_t *s, cr_t *c, int lv)    /* voice lv sounds its chor
 }
 
 /* the voices' ends, a ratchet's next hit (cr_loop.c crl_offs), T5's ratchet */
-static void crs_offs(cr_seq_t *s, cr_t *c)
+static void sq_offs(cr_seq_t *s, cr_t *c)
 {
     int lv;
     for (lv = 0; lv < CR_MAX_LOOPV; lv++) {
         if (!s->pv[lv].used) continue;
         if (s->pv[lv].used == 2u) {
-            if ((int32_t)(s->rt - s->pv[lv].off) >= 0) crs_hit(s, c, lv);
+            if ((int32_t)(s->rt - s->pv[lv].off) >= 0) sq_hit(s, c, lv);
             continue;
         }
         if (!cr_loop_busy(c, lv)) s->pv[lv].used = 0;            /* (a panic took it) */
@@ -131,7 +132,7 @@ static void crs_offs(cr_seq_t *s, cr_t *c)
             s->pv[lv].used = 0;
             if (s->pv[lv].hits) {
                 s->pv[lv].hits--;
-                if (s->pv[lv].gate >= s->pv[lv].slice) crs_hit(s, c, lv);
+                if (s->pv[lv].gate >= s->pv[lv].slice) sq_hit(s, c, lv);
                 else {
                     s->pv[lv].used = 2;
                     s->pv[lv].off += (uint32_t)s->pv[lv].slice - s->pv[lv].gate;
@@ -149,7 +150,7 @@ static void crs_offs(cr_seq_t *s, cr_t *c)
 
 /* a chord moved by the pattern's transpose: a note clamped, a progression's chord within -7 .. +7 (cr_loop.c
  * crl_ev_chord's packing) */
-static void crs_tr(uint8_t *root, uint8_t *qx, int tr)
+static void sq_tr(uint8_t *root, uint8_t *qx, int tr)
 {
     if (!tr) return;
     if (CRL_EV_PROG(*qx)) {
@@ -167,36 +168,36 @@ static void crs_tr(uint8_t *root, uint8_t *qx, int tr)
 }
 
 /* track t's step k is due at this tick (an odd step: the swing's share later) */
-static void crs_fire(cr_seq_t *s, cr_t *c, uint32_t t)
+static void sq_fire(cr_seq_t *s, cr_t *c, uint32_t t)
 {
-    const crs_track_t *tr = &s->p.t[t];
-    const crs_step_t *e;
+    const sq_track_t *tr = &s->p.t[t];
+    const sq_step_t *e;
     uint32_t k = s->ts[t].k, st = cr_seq_step_ticks(tr->speed), at = 0, a, b, n, sl, vel, dur, g;
     int lv, best = -1;
-    if ((k & 1u) && s->p.swing > CRS_SWING_MIN) at = (uint32_t)(s->p.swing - CRS_SWING_MIN) * 2u * st / 100u;
+    if ((k & 1u) && s->p.swing > SQ_SWING_MIN) at = (uint32_t)(s->p.swing - SQ_SWING_MIN) * 2u * st / 100u;
     if (s->ts[t].tk != at) return;
     if (s->ts[t].skip == k + 1u) {                   /* written live just before: heard as played */
         s->ts[t].skip = 0;
         return;
     }
     e = &tr->s[k];
-    if ((tr->flags & CRS_TF_MUTE) || !e->vel) return;
+    if ((tr->flags & SQ_TF_MUTE) || !e->vel) return;
     a = e->st0;
     b = e->st1;
-    if ((a >> 2) && !crs_cond(s->ts[t].pass12, s->ts[t].pass_n, a >> 2)) return;
-    if ((b >> 5) && !crs_chance(s->ts[t].rnd, b >> 5, k)) return;
+    if ((a >> 2) && !sq_cond(s->ts[t].pass12, s->ts[t].pass_n, a >> 2)) return;
+    if ((b >> 5) && !sq_chance(s->ts[t].rnd, b >> 5, k)) return;
     vel = (uint32_t)e->vel * s->level / 100u;
     if (!vel) return;
     n = a & 3u;
     sl = st / (n + 1u);
-    if (t == CRS_T_DRUM) {
+    if (t == SQ_T_DRUM) {
         s->dhit |= (uint8_t)(e->root & 31u);
-        if (e->vel >= CRS_ACCENT) s->dacc |= (uint8_t)(e->root & 31u);
+        if (e->vel >= SQ_ACCENT) s->dacc |= (uint8_t)(e->root & 31u);
         s->dr.hits = (uint8_t)n;
         s->dr.slice = (uint8_t)sl;
         s->dr.next = s->rt + sl;
         s->dr.lanes = (uint8_t)(e->root & 31u);
-        s->dr.acc = (uint8_t)(e->vel >= CRS_ACCENT ? e->root & 31u : 0u);
+        s->dr.acc = (uint8_t)(e->vel >= SQ_ACCENT ? e->root & 31u : 0u);
         s->played++;
         return;
     }
@@ -206,10 +207,10 @@ static void crs_fire(cr_seq_t *s, cr_t *c, uint32_t t)
         for (lv = 0; lv < CR_MAX_LOOPV; lv++)
             if (best < 0 || (int32_t)(s->pv[lv].off - s->pv[best].off) < 0) best = lv;
     s->pv[best].root = e->root;
-    s->pv[best].qx = (uint8_t)(t == CRS_T_BASS ? CRL_X_BASS : e->qx);
-    crs_tr(&s->pv[best].root, &s->pv[best].qx, s->p.transpose);
+    s->pv[best].qx = (uint8_t)(t == SQ_T_BASS ? CRL_X_BASS : e->qx);
+    sq_tr(&s->pv[best].root, &s->pv[best].qx, s->p.transpose);
     s->pv[best].vel = (uint8_t)vel;
-    s->pv[best].voic = (int8_t)(t < CRS_T_BASS && (b & 31u) && (b & 31u) < CRL_NVOIC ? (int)(b & 31u) - 13
+    s->pv[best].voic = (int8_t)(t < SQ_T_BASS && (b & 31u) && (b & 31u) < CRL_NVOIC ? (int)(b & 31u) - 13
                                                                                       : CR_VOIC_FOLLOW);
     s->pv[best].hits = (uint8_t)n;
     s->pv[best].slice = (uint8_t)sl;
@@ -222,37 +223,37 @@ static void crs_fire(cr_seq_t *s, cr_t *c, uint32_t t)
         dur = dur > st ? dur - n * sl : g;
     }
     s->pv[best].last = (uint16_t)dur;
-    crs_hit(s, c, best);
+    sq_hit(s, c, best);
 }
 
-static void crs_restart(cr_seq_t *s)                /* every track at step 1, its first pass */
+static void sq_restart(cr_seq_t *s)                /* every track at step 1, its first pass */
 {
     uint32_t t;
-    for (t = 0; t < CRS_TRACKS; t++) {
+    for (t = 0; t < SQ_TRACKS; t++) {
         s->ts[t].k = s->ts[t].tk = s->ts[t].pass12 = s->ts[t].pass_n = s->ts[t].skip = 0;
-        s->ts[t].rnd = crs_xs(s->ts[t].rnd ^ s->rt * 0x9E3779B1u);
+        s->ts[t].rnd = sq_xs(s->ts[t].rnd ^ s->rt * 0x9E3779B1u);
     }
     s->bt = 0;
 }
 
-static void crs_adv(cr_seq_t *s, uint32_t t)        /* one tick of track t */
+static void sq_adv(cr_seq_t *s, uint32_t t)        /* one tick of track t */
 {
-    const crs_track_t *tr = &s->p.t[t];
+    const sq_track_t *tr = &s->p.t[t];
     if (++s->ts[t].tk < cr_seq_step_ticks(tr->speed)) return;
     s->ts[t].tk = 0;
     if (++s->ts[t].k < tr->len) return;
     s->ts[t].k = 0;                                  /* the track's next pass */
     s->ts[t].pass12 = (uint8_t)(s->ts[t].pass12 >= 11u ? 0u : s->ts[t].pass12 + 1u);
     s->ts[t].pass_n = 1;
-    s->ts[t].rnd = crs_xs(s->ts[t].rnd);
+    s->ts[t].rnd = sq_xs(s->ts[t].rnd);
 }
 
-static void crs_close_open(cr_seq_t *s);
+static void sq_close_open(cr_seq_t *s);
 
-static void crs_take_next(cr_seq_t *s)
+static void sq_take_next(cr_seq_t *s)
 {
-    crs_close_open(s);
-    if (s->next) crs_copy(&s->p, s->next, sizeof s->p);
+    sq_close_open(s);
+    if (s->next) sq_copy(&s->p, s->next, sizeof s->p);
     else cr_seq_pat_init(&s->p);
     s->next = 0;
     s->next_on = 0;
@@ -261,52 +262,52 @@ static void crs_take_next(cr_seq_t *s)
     s->gen++;
 }
 
-static void crs_start(cr_seq_t *s, cr_t *c)
+static void sq_start(cr_seq_t *s, cr_t *c)
 {
     uint32_t t;
-    s->state = CRS_PLAYING;
+    s->state = SQ_PLAYING;
     s->bars = 0;
-    crs_restart(s);
-    for (t = 0; t < CRS_TRACKS; t++) crs_fire(s, c, t);
+    sq_restart(s);
+    for (t = 0; t < SQ_TRACKS; t++) sq_fire(s, c, t);
     if (s->metro) s->click = 2;
     s->bpos = 1;
 }
 
 /* one tempo tick (adv 0: the clock's first call) */
-static void crs_tick1(cr_seq_t *s, cr_t *c, int adv)
+static void sq_tick1(cr_seq_t *s, cr_t *c, int adv)
 {
-    uint32_t bar = crs_bar(s), beat = crs_beat(s), t, rel = 0;
+    uint32_t bar = sq_bar(s), beat = sq_beat(s), t, rel = 0;
     int on = 0;
     if (adv) s->rt++;
-    crs_offs(s, c);
-    if (s->state == CRS_COUNTIN && s->rt - s->cin0 >= bar) {
-        crs_start(s, c);
-        s->rec = CRS_REC_LIVE;
+    sq_offs(s, c);
+    if (s->state == SQ_COUNTIN && s->rt - s->cin0 >= bar) {
+        sq_start(s, c);
+        s->rec = SQ_REC_LIVE;
         return;
     }
-    if (s->state == CRS_PLAYING) {
+    if (s->state == SQ_PLAYING) {
         if (adv) {
             if (++s->bt >= bar) {
                 s->bt = 0;
                 s->bars++;
             }
             if (!s->bt && s->next_on) {
-                crs_take_next(s);
-                crs_restart(s);
+                sq_take_next(s);
+                sq_restart(s);
             } else {
-                for (t = 0; t < CRS_TRACKS; t++) crs_adv(s, t);
+                for (t = 0; t < SQ_TRACKS; t++) sq_adv(s, t);
             }
         }
-        for (t = 0; t < CRS_TRACKS; t++) crs_fire(s, c, t);
+        for (t = 0; t < SQ_TRACKS; t++) sq_fire(s, c, t);
         if (s->bt % beat == 0u) s->bpos = (uint8_t)(s->bt / beat + 1u);
     }
-    if (s->state == CRS_COUNTIN) { rel = s->rt - s->cin0; on = 1; }
-    else if (s->metro) { rel = s->state == CRS_PLAYING ? s->bt : s->rt - s->met0; on = 1; }
+    if (s->state == SQ_COUNTIN) { rel = s->rt - s->cin0; on = 1; }
+    else if (s->metro) { rel = s->state == SQ_PLAYING ? s->bt : s->rt - s->met0; on = 1; }
     if (on && rel % beat == 0u) {
         s->click = rel % bar == 0u ? 2u : 1u;
-        if (s->state != CRS_PLAYING) s->bpos = (uint8_t)((rel % bar) / beat + 1u);
+        if (s->state != SQ_PLAYING) s->bpos = (uint8_t)((rel % bar) / beat + 1u);
     }
-    if (!on && s->state != CRS_PLAYING) s->bpos = 0;
+    if (!on && s->state != SQ_PLAYING) s->bpos = 0;
 }
 
 /* ----------------------------------------------------------- the clock --- */
@@ -317,26 +318,26 @@ void cr_seq_tick(cr_seq_t *s, cr_t *c, uint32_t now_ms)
     if (!s->clk_on) {
         s->clk_on = 1;
         s->last_ms = now_ms;
-        crs_tick1(s, c, 0);
+        sq_tick1(s, c, 0);
         return;
     }
     dms = now_ms - s->last_ms;
     s->last_ms = now_ms;
     if (dms > 1000u) dms = 1000u;
-    s->acc += dms * bpm * CRS_PPQN;
+    s->acc += dms * bpm * SQ_PPQN;
     while (s->acc >= 60000u) {
-        if (s->ext_on && (int32_t)(s->rt - s->ext_rt) >= (int32_t)(CRS_PPQN / 24u - 1u)) {
+        if (s->ext_on && (int32_t)(s->rt - s->ext_rt) >= (int32_t)(SQ_PPQN / 24u - 1u)) {
             s->acc = 0;                              /* ahead of the master: wait for its next pulse */
             break;
         }
         s->acc -= 60000u;
-        crs_tick1(s, c, 1);
+        sq_tick1(s, c, 1);
     }
     while (s->ext_on && (int32_t)(s->ext_rt - s->rt) > 0)
-        crs_tick1(s, c, 1);                          /* behind the master: to its pulse now */
+        sq_tick1(s, c, 1);                          /* behind the master: to its pulse now */
 }
 
-static void crs_ext_pulse(cr_seq_t *s)
+static void sq_ext_pulse(cr_seq_t *s)
 {
     if (!s->ext_on) {
         s->ext_on = 1;
@@ -344,7 +345,7 @@ static void crs_ext_pulse(cr_seq_t *s)
     } else if (s->ext_first) {
         s->ext_first = 0;
     } else {
-        s->ext_rt += CRS_PPQN / 24u;
+        s->ext_rt += SQ_PPQN / 24u;
     }
 }
 
@@ -356,7 +357,7 @@ int cr_seq_clock_pulse(cr_seq_t *s, uint32_t src, uint32_t now_ms)
         return 0;
     s->ext_src = (uint8_t)src;
     s->ext_ms = now_ms;
-    crs_ext_pulse(s);
+    sq_ext_pulse(s);
     return 1;
 }
 
@@ -375,14 +376,14 @@ void cr_seq_clock_idle(cr_seq_t *s, uint32_t now_ms)
 }
 
 /* ------------------------------------------------------------- editing --- */
-static void crs_empty(crs_step_t *e) { crs_zero(e, sizeof *e); }
+static void sq_empty(sq_step_t *e) { sq_zero(e, sizeof *e); }
 
 /* what is played into step k of track t: a chord (a note, lanes); len 0 keeps the step's length (an empty one: a step) */
-static void crs_put(cr_seq_t *s, uint32_t t, uint32_t k, uint8_t root, uint8_t qx, uint8_t vel, uint32_t len)
+static void sq_put(cr_seq_t *s, uint32_t t, uint32_t k, uint8_t root, uint8_t qx, uint8_t vel, uint32_t len)
 {
-    crs_step_t *e = &s->p.t[t].s[k];
+    sq_step_t *e = &s->p.t[t].s[k];
     if (!e->vel) {
-        crs_empty(e);
+        sq_empty(e);
         e->len = 4;
     }
     e->root = root;
@@ -394,43 +395,43 @@ static void crs_put(cr_seq_t *s, uint32_t t, uint32_t k, uint8_t root, uint8_t q
 
 void cr_seq_keep(cr_seq_t *s, uint32_t t)
 {
-    if (t >= CRS_TRACKS) return;
-    crs_copy(&s->undo, &s->p.t[t], sizeof s->undo);
+    if (t >= SQ_TRACKS) return;
+    sq_copy(&s->undo, &s->p.t[t], sizeof s->undo);
     s->undo_t = (uint8_t)t;
 }
 
 int cr_seq_undo(cr_seq_t *s)                        /* the track and its copy swap: REC held again redoes */
 {
-    crs_track_t tmp;
-    if (s->undo_t >= CRS_TRACKS) return CRS_DID_NOTHING;
-    crs_copy(&tmp, &s->p.t[s->undo_t], sizeof tmp);
-    crs_copy(&s->p.t[s->undo_t], &s->undo, sizeof tmp);
-    crs_copy(&s->undo, &tmp, sizeof tmp);
+    sq_track_t tmp;
+    if (s->undo_t >= SQ_TRACKS) return SQ_DID_NOTHING;
+    sq_copy(&tmp, &s->p.t[s->undo_t], sizeof tmp);
+    sq_copy(&s->p.t[s->undo_t], &s->undo, sizeof tmp);
+    sq_copy(&s->undo, &tmp, sizeof tmp);
     cr_seq_changed(s);
-    return CRS_DID_UNDO;
+    return SQ_DID_UNDO;
 }
 
 void cr_seq_clear(cr_seq_t *s, uint32_t t)
 {
-    if (t >= CRS_TRACKS) return;
+    if (t >= SQ_TRACKS) return;
     cr_seq_keep(s, t);
-    crs_zero(s->p.t[t].s, sizeof s->p.t[t].s);
+    sq_zero(s->p.t[t].s, sizeof s->p.t[t].s);
     cr_seq_changed(s);
 }
 
 int cr_seq_tap(cr_seq_t *s, uint32_t t, uint32_t k, uint32_t lane)
 {
-    crs_step_t *e;
-    if (t >= CRS_TRACKS || k >= CRS_STEPS) return 0;
+    sq_step_t *e;
+    if (t >= SQ_TRACKS || k >= SQ_STEPS) return 0;
     e = &s->p.t[t].s[k];
-    if (t == CRS_T_DRUM) {
-        uint8_t b = (uint8_t)(1u << (lane < CRS_NLANE ? lane : 0u));
-        if (!e->vel) crs_put(s, t, k, b, 0, s->last[t].vel, 0);
-        else if (!(e->root ^= b)) crs_empty(e);
+    if (t == SQ_T_DRUM) {
+        uint8_t b = (uint8_t)(1u << (lane < SQ_NLANE ? lane : 0u));
+        if (!e->vel) sq_put(s, t, k, b, 0, s->last[t].vel, 0);
+        else if (!(e->root ^= b)) sq_empty(e);
     } else if (e->vel) {
-        crs_empty(e);
+        sq_empty(e);
     } else {
-        crs_put(s, t, k, s->last[t].root, s->last[t].qx, s->last[t].vel, 0);
+        sq_put(s, t, k, s->last[t].root, s->last[t].qx, s->last[t].vel, 0);
     }
     cr_seq_changed(s);
     return e->vel != 0;
@@ -438,16 +439,16 @@ int cr_seq_tap(cr_seq_t *s, uint32_t t, uint32_t k, uint32_t lane)
 
 /* ------------------------------------------------------------ recording --- */
 /* the step nearest the playhead on track t (live): the one it is in, or the next past its middle */
-static uint32_t crs_near(const cr_seq_t *s, uint32_t t)
+static uint32_t sq_near(const cr_seq_t *s, uint32_t t)
 {
     uint32_t k = s->ts[t].k, len = s->p.t[t].len;
     if (2u * s->ts[t].tk >= cr_seq_step_ticks(s->p.t[t].speed)) k = k + 1u < len ? k + 1u : 0u;
     return k;
 }
 
-static int crs_ahead(const cr_seq_t *s, uint32_t t, uint32_t k) { return k != s->ts[t].k; }
+static int sq_ahead(const cr_seq_t *s, uint32_t t, uint32_t k) { return k != s->ts[t].k; }
 
-static uint32_t crs_quarters(const cr_seq_t *s, uint32_t t, uint32_t k, uint32_t ticks)
+static uint32_t sq_quarters(const cr_seq_t *s, uint32_t t, uint32_t k, uint32_t ticks)
 {
     uint32_t st = cr_seq_step_ticks(s->p.t[t].speed), q = (ticks * 4u + st / 2u) / st,
              most = (s->p.t[t].len > k ? s->p.t[t].len - k : 1u) * 4u;   /* (cut at the track's end) */
@@ -456,21 +457,21 @@ static uint32_t crs_quarters(const cr_seq_t *s, uint32_t t, uint32_t k, uint32_t
 }
 
 /* the gestures open while recording end where they are (a stop, REC off, a pattern taken) */
-static void crs_close_open(cr_seq_t *s)
+static void sq_close_open(cr_seq_t *s)
 {
     uint32_t i, t;
     for (i = 0; i < 4u; i++) {
         if (!s->open[i].used) continue;
         s->open[i].used = 0;
         t = s->open[i].t;
-        if (s->open[i].k != 0xFFu && t < CRS_T_DRUM && s->p.t[t].s[s->open[i].k].vel)
-            s->p.t[t].s[s->open[i].k].len = (uint8_t)crs_quarters(s, t, s->open[i].k, s->rt - s->open[i].t0);
+        if (s->open[i].k != 0xFFu && t < SQ_T_DRUM && s->p.t[t].s[s->open[i].k].vel)
+            s->p.t[t].s[s->open[i].k].len = (uint8_t)sq_quarters(s, t, s->open[i].k, s->rt - s->open[i].t0);
     }
 }
 
 /* a chord as a step keeps it: cr_loop.c crl_ev_chord (a progression's reference packed above the qualities) */
-typedef char crs_prog_q[CRL_Q_PROG0 == CR_Q_COUNT && CR_Q_PROG == CR_Q_COUNT ? 1 : -1];
-static void crs_chord(uint8_t *root, uint8_t *qx, int16_t r, uint8_t q, uint8_t ext)
+typedef char sq_prog_q[CRL_Q_PROG0 == CR_Q_COUNT && CR_Q_PROG == CR_Q_COUNT ? 1 : -1];
+static void sq_chord(uint8_t *root, uint8_t *qx, int16_t r, uint8_t q, uint8_t ext)
 {
     if (q == CR_Q_PROG) {
         int t = CR_PROG_TR(r);
@@ -487,19 +488,19 @@ static void crs_chord(uint8_t *root, uint8_t *qx, int16_t r, uint8_t q, uint8_t 
     *qx = (uint8_t)(q << 4 | (q ? ext & 15u : 0u));
 }
 
-static void crs_write(cr_seq_t *s, uint32_t t, uint32_t slot, uint8_t root, uint8_t qx, uint8_t vel, int end)
+static void sq_write(cr_seq_t *s, uint32_t t, uint32_t slot, uint8_t root, uint8_t qx, uint8_t vel, int end)
 {
     uint32_t k;
     uint64_t h = s->held;
-    for (k = 0; h && k < CRS_STEPS; k++, h >>= 1)    /* the GRID's held steps */
-        if (h & 1u) crs_put(s, t, k, root, qx, vel, 0);
-    if (s->rec == CRS_REC_STEP && s->state == CRS_STOPPED && s->cur < CRS_STEPS) {
-        crs_put(s, t, s->cur, root, qx, vel, 0);
+    for (k = 0; h && k < SQ_STEPS; k++, h >>= 1)    /* the GRID's held steps */
+        if (h & 1u) sq_put(s, t, k, root, qx, vel, 0);
+    if (s->rec == SQ_REC_STEP && s->state == SQ_STOPPED && s->cur < SQ_STEPS) {
+        sq_put(s, t, s->cur, root, qx, vel, 0);
         s->cur_w = 1;
     }
     if (s->open[slot].k != 0xFFu) {                 /* live: the step it went to, its length at the end */
         k = s->open[slot].k;
-        crs_put(s, t, k, root, qx, vel, end ? crs_quarters(s, t, k, s->rt - s->open[slot].t0) : 4u);
+        sq_put(s, t, k, root, qx, vel, end ? sq_quarters(s, t, k, s->rt - s->open[slot].t0) : 4u);
     }
 }
 
@@ -507,12 +508,12 @@ void cr_seq_gesture(cr_seq_t *s, uint32_t gid, int16_t root, uint8_t q, uint8_t 
 {
     uint32_t t = s->sel, i, slot = 4u;
     uint8_t r, qx = 0;
-    if (t >= CRS_T_DRUM || ((ext & CR_GX_BASS) && t < CRS_T_BASS)) return;   /* (a bass-side note: T4's only) */
-    if (t == CRS_T_BASS) {
+    if (t >= SQ_T_DRUM || ((ext & CR_GX_BASS) && t < SQ_T_BASS)) return;   /* (a bass-side note: T4's only) */
+    if (t == SQ_T_BASS) {
         if (q == CR_Q_PROG) return;                  /* (a progression's chord has no note to give the bass) */
         r = (uint8_t)(root < 0 ? 0 : root > 127 ? 127 : root);
     } else {
-        crs_chord(&r, &qx, root, q, ext);
+        sq_chord(&r, &qx, root, q, ext);
     }
     if (on == 1) {
         for (i = 0; i < 4u; i++)
@@ -523,10 +524,10 @@ void cr_seq_gesture(cr_seq_t *s, uint32_t gid, int16_t root, uint8_t q, uint8_t 
         s->open[slot].t0 = s->rt;
         s->open[slot].k = 0xFF;
         s->open[slot].t = (uint8_t)t;
-        if (s->rec == CRS_REC_LIVE && s->state == CRS_PLAYING) {
-            uint32_t k = crs_near(s, t);
+        if (s->rec == SQ_REC_LIVE && s->state == SQ_PLAYING) {
+            uint32_t k = sq_near(s, t);
             s->open[slot].k = (uint8_t)k;
-            if (crs_ahead(s, t, k)) s->ts[t].skip = (uint8_t)(k + 1u);
+            if (sq_ahead(s, t, k)) s->ts[t].skip = (uint8_t)(k + 1u);
         }
     } else {
         for (i = 0; i < 4u; i++)
@@ -540,54 +541,54 @@ void cr_seq_gesture(cr_seq_t *s, uint32_t gid, int16_t root, uint8_t q, uint8_t 
     s->last[t].root = r;
     s->last[t].qx = qx;
     s->last[t].vel = vel;
-    crs_write(s, t, slot, r, qx, vel, on != 1);
+    sq_write(s, t, slot, r, qx, vel, on != 1);
     if (on != 1) s->open[slot].used = 0;
 }
 
 void cr_seq_drum(cr_seq_t *s, uint32_t lane, uint8_t vel)
 {
-    uint8_t b = (uint8_t)(1u << (lane < CRS_NLANE ? lane : 0u)), v = vel ? vel : 1u;
-    uint32_t k, t = CRS_T_DRUM;
+    uint8_t b = (uint8_t)(1u << (lane < SQ_NLANE ? lane : 0u)), v = vel ? vel : 1u;
+    uint32_t k, t = SQ_T_DRUM;
     uint64_t h = s->held;
-    crs_step_t *e;
+    sq_step_t *e;
     s->dhit |= b;                                    /* heard */
-    if (v >= CRS_ACCENT) s->dacc |= b;
+    if (v >= SQ_ACCENT) s->dacc |= b;
     s->last[t].root = b;
     s->last[t].vel = v;
     if (s->sel != t) return;
-    for (k = 0; h && k < CRS_STEPS; k++, h >>= 1)    /* held steps: the lane toggles */
+    for (k = 0; h && k < SQ_STEPS; k++, h >>= 1)    /* held steps: the lane toggles */
         if (h & 1u) {
             e = &s->p.t[t].s[k];
-            if (!e->vel) crs_put(s, t, k, b, 0, v, 0);
-            else if (!(e->root ^= b)) crs_empty(e);
+            if (!e->vel) sq_put(s, t, k, b, 0, v, 0);
+            else if (!(e->root ^= b)) sq_empty(e);
             cr_seq_changed(s);
         }
     k = 0xFFu;
-    if (s->rec == CRS_REC_STEP && s->state == CRS_STOPPED && s->cur < CRS_STEPS) {
+    if (s->rec == SQ_REC_STEP && s->state == SQ_STOPPED && s->cur < SQ_STEPS) {
         k = s->cur;
         s->cur_w = 1;
-    } else if (s->rec == CRS_REC_LIVE && s->state == CRS_PLAYING) {
-        k = crs_near(s, t);
-        if (crs_ahead(s, t, k)) s->ts[t].skip = (uint8_t)(k + 1u);
+    } else if (s->rec == SQ_REC_LIVE && s->state == SQ_PLAYING) {
+        k = sq_near(s, t);
+        if (sq_ahead(s, t, k)) s->ts[t].skip = (uint8_t)(k + 1u);
     }
     if (k == 0xFFu) return;
     e = &s->p.t[t].s[k];                             /* the lane added to the step's */
-    crs_put(s, t, k, (uint8_t)((e->vel ? e->root : 0u) | b), 0, v, 0);
+    sq_put(s, t, k, (uint8_t)((e->vel ? e->root : 0u) | b), 0, v, 0);
 }
 
 void cr_seq_step(cr_seq_t *s, int op)
 {
-    uint32_t len = s->sel < CRS_TRACKS ? s->p.t[s->sel].len : 16u;
-    if (s->rec != CRS_REC_STEP || s->state != CRS_STOPPED) return;
-    if (op == CRS_STEP_BACK) {
+    uint32_t len = s->sel < SQ_TRACKS ? s->p.t[s->sel].len : 16u;
+    if (s->rec != SQ_REC_STEP || s->state != SQ_STOPPED) return;
+    if (op == SQ_STEP_BACK) {
         s->cur = (uint8_t)(s->cur ? s->cur - 1u : len - 1u);
         s->cur_w = 0;
         return;
     }
-    if (op == CRS_STEP_REST && s->sel < CRS_TRACKS && s->cur < CRS_STEPS) {
-        crs_empty(&s->p.t[s->sel].s[s->cur]);
+    if (op == SQ_STEP_REST && s->sel < SQ_TRACKS && s->cur < SQ_STEPS) {
+        sq_empty(&s->p.t[s->sel].s[s->cur]);
         cr_seq_changed(s);
-    } else if (op == CRS_STEP_KEYSUP && !s->cur_w) {
+    } else if (op == SQ_STEP_KEYSUP && !s->cur_w) {
         return;
     }
     s->cur = (uint8_t)(s->cur + 1u < len ? s->cur + 1u : 0u);
@@ -597,10 +598,10 @@ void cr_seq_step(cr_seq_t *s, int op)
 /* ----------------------------------------------------------- transport --- */
 void cr_seq_stop(cr_seq_t *s, cr_t *c)
 {
-    crs_close_open(s);
-    crs_voices_off(s, c);
-    if (s->rec == CRS_REC_LIVE) s->rec = CRS_REC_OFF;
-    s->state = CRS_STOPPED;
+    sq_close_open(s);
+    sq_voices_off(s, c);
+    if (s->rec == SQ_REC_LIVE) s->rec = SQ_REC_OFF;
+    s->state = SQ_STOPPED;
     s->next_on = 0;
     s->next = 0;
     s->met0 = s->rt;
@@ -613,8 +614,8 @@ void cr_seq_panic(cr_seq_t *s)
     for (i = 0; i < CR_MAX_LOOPV; i++) s->pv[i].used = 0;   /* (cr_panic silenced them) */
     for (i = 0; i < 4u; i++) s->open[i].used = 0;
     s->dr.hits = 0;
-    s->state = CRS_STOPPED;
-    s->rec = CRS_REC_OFF;
+    s->state = SQ_STOPPED;
+    s->rec = SQ_REC_OFF;
     s->next_on = 0;
     s->next = 0;
     s->bpos = 0;
@@ -622,68 +623,68 @@ void cr_seq_panic(cr_seq_t *s)
 
 int cr_seq_play(cr_seq_t *s, cr_t *c)
 {
-    if (s->state != CRS_STOPPED) {
-        if (s->state == CRS_COUNTIN) s->rec = CRS_REC_OFF;
+    if (s->state != SQ_STOPPED) {
+        if (s->state == SQ_COUNTIN) s->rec = SQ_REC_OFF;
         cr_seq_stop(s, c);
-        return CRS_DID_STOP;
+        return SQ_DID_STOP;
     }
-    if (s->rec == CRS_REC_STEP) {                    /* step entry armed: a live take on the same track */
+    if (s->rec == SQ_REC_STEP) {                    /* step entry armed: a live take on the same track */
         s->cur_w = 0;
         if (s->count_in) {
-            s->state = CRS_COUNTIN;
+            s->state = SQ_COUNTIN;
             s->cin0 = s->rt;
             s->click = 2;
             s->bpos = 1;
-            return CRS_DID_COUNTIN;
+            return SQ_DID_COUNTIN;
         }
-        crs_start(s, c);
-        s->rec = CRS_REC_LIVE;
-        return CRS_DID_REC;
+        sq_start(s, c);
+        s->rec = SQ_REC_LIVE;
+        return SQ_DID_REC;
     }
-    crs_start(s, c);
-    return CRS_DID_PLAY;
+    sq_start(s, c);
+    return SQ_DID_PLAY;
 }
 
 int cr_seq_rec(cr_seq_t *s, cr_t *c)
 {
     (void)c;
-    if (s->state == CRS_PLAYING) {
-        if (s->rec == CRS_REC_LIVE) {
-            crs_close_open(s);
-            s->rec = CRS_REC_OFF;
-            return CRS_DID_REC_DONE;
+    if (s->state == SQ_PLAYING) {
+        if (s->rec == SQ_REC_LIVE) {
+            sq_close_open(s);
+            s->rec = SQ_REC_OFF;
+            return SQ_DID_REC_DONE;
         }
         cr_seq_keep(s, s->sel);
-        s->rec = CRS_REC_LIVE;
-        return CRS_DID_REC;
+        s->rec = SQ_REC_LIVE;
+        return SQ_DID_REC;
     }
-    if (s->state == CRS_COUNTIN) {                   /* (the count-in called off) */
-        s->state = CRS_STOPPED;
-        s->rec = CRS_REC_OFF;
+    if (s->state == SQ_COUNTIN) {                   /* (the count-in called off) */
+        s->state = SQ_STOPPED;
+        s->rec = SQ_REC_OFF;
         s->bpos = 0;
-        return CRS_DID_STEP_DONE;
+        return SQ_DID_STEP_DONE;
     }
-    if (s->rec == CRS_REC_STEP) {
-        s->rec = CRS_REC_OFF;
-        return CRS_DID_STEP_DONE;
+    if (s->rec == SQ_REC_STEP) {
+        s->rec = SQ_REC_OFF;
+        return SQ_DID_STEP_DONE;
     }
     cr_seq_keep(s, s->sel);
-    s->rec = CRS_REC_STEP;
+    s->rec = SQ_REC_STEP;
     s->cur = s->cur_w = 0;
-    return CRS_DID_STEP;
+    return SQ_DID_STEP;
 }
 
 /* ------------------------------------------------------------ patterns --- */
-void cr_seq_set(cr_seq_t *s, cr_t *c, const crs_pat_t *p)
+void cr_seq_set(cr_seq_t *s, cr_t *c, const sq_pat_t *p)
 {
     cr_seq_stop(s, c);
     s->next = p;
-    crs_take_next(s);
+    sq_take_next(s);
 }
 
-void cr_seq_queue(cr_seq_t *s, cr_t *c, const crs_pat_t *p)
+void cr_seq_queue(cr_seq_t *s, cr_t *c, const sq_pat_t *p)
 {
-    if (s->state != CRS_PLAYING) {
+    if (s->state != SQ_PLAYING) {
         cr_seq_set(s, c, p);
         return;
     }
@@ -693,44 +694,44 @@ void cr_seq_queue(cr_seq_t *s, cr_t *c, const crs_pat_t *p)
 
 uint32_t cr_seq_pos(const cr_seq_t *s, uint32_t t)
 {
-    return s->state == CRS_PLAYING && t < CRS_TRACKS ? s->ts[t].k : 0u;
+    return s->state == SQ_PLAYING && t < SQ_TRACKS ? s->ts[t].k : 0u;
 }
 
 void cr_seq_where(const cr_seq_t *s, uint32_t *bar, uint32_t *beat)
 {
-    *bar = s->state == CRS_PLAYING ? s->bars + 1u : 0u;
+    *bar = s->state == SQ_PLAYING ? s->bars + 1u : 0u;
     *beat = s->bpos;
 }
 
 /* -------------------------------------------------------------- record --- */
 /* "CRS1", version, tracks, swing, transpose; per track: len, speed, flags, 0, the steps used (u64, bit k: step k),
  * then each used step: root, qx (T1-T3), vel | 0x80 when st0 st1 follow, len (T1-T4), [st0, st1] */
-uint32_t cr_seq_pack(const crs_pat_t *p, uint8_t *o)
+uint32_t cr_seq_pack(const sq_pat_t *p, uint8_t *o)
 {
     uint32_t n = 8, t, k, i;
     o[0] = 'C'; o[1] = 'R'; o[2] = 'S'; o[3] = '1';
     o[4] = 1;
-    o[5] = CRS_TRACKS;
+    o[5] = SQ_TRACKS;
     o[6] = p->swing;
     o[7] = (uint8_t)p->transpose;
-    for (t = 0; t < CRS_TRACKS; t++) {
-        const crs_track_t *tr = &p->t[t];
+    for (t = 0; t < SQ_TRACKS; t++) {
+        const sq_track_t *tr = &p->t[t];
         uint64_t used = 0;
-        for (k = 0; k < CRS_STEPS; k++)
+        for (k = 0; k < SQ_STEPS; k++)
             if (tr->s[k].vel) used |= (uint64_t)1 << k;
         o[n++] = tr->len;
         o[n++] = tr->speed;
         o[n++] = tr->flags;
         o[n++] = 0;
         for (i = 0; i < 8u; i++) o[n++] = (uint8_t)(used >> (8u * i));
-        for (k = 0; k < CRS_STEPS; k++) {
-            const crs_step_t *e = &tr->s[k];
+        for (k = 0; k < SQ_STEPS; k++) {
+            const sq_step_t *e = &tr->s[k];
             uint8_t f = (uint8_t)(e->st0 || e->st1 ? 0x80u : 0u);
             if (!e->vel) continue;
             o[n++] = e->root;
-            if (t < CRS_T_BASS) o[n++] = e->qx;
+            if (t < SQ_T_BASS) o[n++] = e->qx;
             o[n++] = (uint8_t)(e->vel | f);
-            if (t != CRS_T_DRUM) o[n++] = e->len;
+            if (t != SQ_T_DRUM) o[n++] = e->len;
             if (f) {
                 o[n++] = e->st0;
                 o[n++] = e->st1;
@@ -740,19 +741,19 @@ uint32_t cr_seq_pack(const crs_pat_t *p, uint8_t *o)
     return n;
 }
 
-int cr_seq_unpack(crs_pat_t *p, const uint8_t *in, uint32_t n)
+int cr_seq_unpack(sq_pat_t *p, const uint8_t *in, uint32_t n)
 {
     uint32_t i = 8, t, k, b;
-    if (n < 8u || in[0] != 'C' || in[1] != 'R' || in[2] != 'S' || in[3] != '1' || in[4] != 1u || in[5] != CRS_TRACKS ||
-        in[6] < CRS_SWING_MIN || in[6] > CRS_SWING_MAX || (int8_t)in[7] < -12 || (int8_t)in[7] > 12)
+    if (n < 8u || in[0] != 'C' || in[1] != 'R' || in[2] != 'S' || in[3] != '1' || in[4] != 1u || in[5] != SQ_TRACKS ||
+        in[6] < SQ_SWING_MIN || in[6] > SQ_SWING_MAX || (int8_t)in[7] < -12 || (int8_t)in[7] > 12)
         return 0;
     cr_seq_pat_init(p);
     p->swing = in[6];
     p->transpose = (int8_t)in[7];
-    for (t = 0; t < CRS_TRACKS; t++) {
-        crs_track_t *tr = &p->t[t];
+    for (t = 0; t < SQ_TRACKS; t++) {
+        sq_track_t *tr = &p->t[t];
         uint64_t used = 0;
-        if (i + 12u > n || !in[i] || in[i] > CRS_STEPS || in[i + 1u] >= CRS_NSPEED || (in[i + 2u] & ~CRS_TF_MUTE) ||
+        if (i + 12u > n || !in[i] || in[i] > SQ_STEPS || in[i + 1u] >= SQ_NSPEED || (in[i + 2u] & ~SQ_TF_MUTE) ||
             in[i + 3u])
             return 0;
         tr->len = in[i];
@@ -760,23 +761,23 @@ int cr_seq_unpack(crs_pat_t *p, const uint8_t *in, uint32_t n)
         tr->flags = in[i + 2u];
         for (b = 0; b < 8u; b++) used |= (uint64_t)in[i + 4u + b] << (8u * b);
         i += 12u;
-        for (k = 0; k < CRS_STEPS; k++) {
-            crs_step_t *e = &tr->s[k];
-            uint32_t need = t < CRS_T_BASS ? 4u : t == CRS_T_BASS ? 3u : 2u, v;
+        for (k = 0; k < SQ_STEPS; k++) {
+            sq_step_t *e = &tr->s[k];
+            uint32_t need = t < SQ_T_BASS ? 4u : t == SQ_T_BASS ? 3u : 2u, v;
             if (!((used >> k) & 1u)) continue;
             if (i + need > n) return 0;
             e->root = in[i++];
-            if (t < CRS_T_BASS) e->qx = in[i++];
+            if (t < SQ_T_BASS) e->qx = in[i++];
             v = in[i++];
             e->vel = (uint8_t)(v & 127u);
-            if (t != CRS_T_DRUM) e->len = in[i++];
+            if (t != SQ_T_DRUM) e->len = in[i++];
             if (v & 0x80u) {
                 if (i + 2u > n) return 0;
                 e->st0 = in[i++];
                 e->st1 = in[i++];
             }
             if (!e->vel || (e->st0 >> 2) >= CRL_NCOND || (e->st1 & 31u) >= CRL_NVOIC) return 0;
-            if (t == CRS_T_DRUM ? !e->root || e->root > 31u
+            if (t == SQ_T_DRUM ? !e->root || e->root > 31u
                                 : !e->len || (CRL_EV_PROG(e->qx) ? e->root >= 240u : e->root > 127u))
                 return 0;
         }

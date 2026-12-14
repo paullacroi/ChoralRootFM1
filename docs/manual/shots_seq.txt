@@ -1,0 +1,70 @@
+# The sequencer's screenshots of docs/MANUAL.md (section 10), from the sequencer's emulator (the firmware's own drawing):
+#   EMU_SEQ=1 sh tools/emu/build.sh
+#   SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy build/host/emu_seq --headless --no-midi --script docs/manual/shots_seq.txt
+# Run from the repository root; it writes docs/manual/seq-*.png and pattern-menu.png (240 x 240, the LCD's size).
+wait 2000
+
+# seq-grid.png: SEQ tapped (the GRID, T1); steps 1, 5, 9 and 13 tapped (C major); step 6 held, MIN + A4: A minor
+btn SEQ
+wait 200
+btn F3
+wait 60
+btn C4
+wait 60
+btn G4
+wait 60
+btn C5
+wait 60
+btn D4 down
+wait 60
+btn G#3 down
+wait 40
+btn A4 down
+wait 120
+btn A4 up
+btn G#3 up
+wait 60
+btn D4 up
+wait 400
+shot docs/manual/seq-grid.png
+
+# seq-step.png: step 9 (G4) held, KNOB 3 turned down: its velocity, the knob row
+btn G4 down
+wait 100
+knob KNOB3 -6
+wait 300
+shot docs/manual/seq-step.png
+btn G4 up
+wait 300
+
+# seq-beat.png: SEQ held (the drums' layer), SELECT to the Beat page, OCT+: T5 filled from the map
+btn SEQ 600
+wait 300
+knob SELECT +1
+wait 300
+btn OCT+
+wait 1500
+shot docs/manual/seq-beat.png
+btn OCT-
+wait 300
+
+# seq-drums.png: T5 (D#4) in the GRID: the filled lanes
+btn D#4
+wait 1500
+shot docs/manual/seq-drums.png
+btn F#3
+wait 200
+
+# pattern-menu.png: PLAY held: the PATTERN menu
+btn PLAY 600
+wait 400
+shot docs/manual/pattern-menu.png
+btn OCT-
+wait 300
+
+# seq-play.png: PLAY: the pattern plays, the playhead on the GRID
+btn PLAY
+wait 1300
+shot docs/manual/seq-play.png
+btn PLAY
+wait 300

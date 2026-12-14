@@ -1,0 +1,33 @@
+# The sequencer's beat keys (CR_SEQ, docs/SEQUENCER.md "SEQ held: the drums"), on build/host/emu_seq.
+# A. Straight after power-on (nothing of the beat touched): SEQ held, the drums' layer. ALGORITHM left on its first
+#    page: the preset stays Drums (the drum pages stay). SELECT +1: the Beat page; OCT+: T5 filled from Grids' map
+#    (32 steps: the kit and the map are in RAM from power-on). OCT-: the layer closes.
+# B. REC held: the fill taken back (T5 empty again).
+# C. GLO held + SEQ: the click on ("metronome on", not "drums on": the drums play only T5); again: off.
+wait 400
+btn SEQ 600
+wait 300
+knob ALGORITHM -1
+wait 200
+knob SELECT +1
+wait 200
+btn OCT+
+wait 300
+dump                          # 1: T5 filled
+btn OCT-
+wait 300
+btn REC 700
+wait 300
+dump                          # 2: T5 empty again
+btn GLO down
+wait 60
+btn SEQ
+wait 60
+btn GLO up
+wait 200
+btn GLO down
+wait 60
+btn SEQ
+wait 60
+btn GLO up
+wait 200

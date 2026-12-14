@@ -3266,11 +3266,11 @@ static void cu_beat_turn(int32_t s);
 static void cu_metro_toggle(void)
 {
     cu_metro_set(!cs.metro);
-    if (cs.beat_preset == 1u && cu_drums_ok)
+    if (!CR_SEQ && cs.beat_preset == 1u && cu_drums_ok)   /* (the sequencer: the click alone, T5 plays the drums) */
         cu_message(cs.metro ? "drums on" : "drums off", CR_COL_MAGENTA);
     else
         cu_message(cs.metro ? "metronome on" : "metronome off", CR_COL_WHITE);
-    cu_trace("metro: %s%s\n", cs.metro ? "on" : "off", cs.beat_preset == 1u ? " (drums)" : "");
+    cu_trace("metro: %s%s\n", cs.metro ? "on" : "off", !CR_SEQ && cs.beat_preset == 1u ? " (drums)" : "");
 }
 
 /* the SEQ layer's knobs (cu.mpage: the page; Metronome has the preset page alone). Page 0: Level (the click's or the
@@ -3347,7 +3347,8 @@ static void cu_drum_knob(uint32_t knob, int32_t s)
 static void cu_beat_preset_turn(int32_t s)
 {
     uint32_t v = s > 0 ? 1u : 0u;
-    if (v == cs.beat_preset)
+    if (CR_SEQ || v == cs.beat_preset)            /* (the sequencer: always Drums, the kit T5 plays; SEQ held keeps
+                                                   * its drum pages) */
         return;
     cs.beat_preset = (uint8_t)v;
     if (!v)

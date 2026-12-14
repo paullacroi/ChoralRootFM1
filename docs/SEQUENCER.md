@@ -1,6 +1,8 @@
-# ChoralRoot FM-1 — the step sequencer (design, 2026-12-14)
+# ChoralRoot FM-1 — the step sequencer (design 2026-12-14, built in 0.46-seq.1)
 
-This is the design of the step sequencer that replaces the looper on the FM-1. It does not exist in the code yet.
+This is the design of the step sequencer that replaces the looper on the FM-1. It is built: the 0.46-seq builds of the
+fork (branch `feature/seq`). The player's description is the manual's section 10 (docs/MANUAL.md "The sequencer");
+where the build differs from this design, ["As built"](#as-built-046-seq1) says how.
 - **What it replaces:** the looper's record modes, the PLAY menu, step entry, the loop editor and the ten loop slots
   (docs/LOOPER.md, docs/LOOPER-MODES.md).
 - **Where:** FM-1 builds only, under `CR_SEQ`. The SMK-37 builds keep the looper unchanged, byte for byte.
@@ -335,9 +337,36 @@ at the selected track of cr_seq: its model, a tap on an empty step to place the 
   - `firmware/src/cr_seq.[ch]`: portable C99, integer only, no allocation, host tests in `tests/cr_seq_test.c`;
   - the GRID, the PATTERN menu and their screens in `cr_ui.c` and `cr_draw.c`, behind `CR_SEQ`.
 - **Not in the FM-1 build:** `cr_loop.c` and the looper's UI.
-- **Size.** The evaluation's estimate is about 30-40 KB of code freed and 20-27 KB added, so 8-15 KB of the app slot's
-  margin back. Each step of the work is measured by an Actions build.
+- **Size.** The evaluation's estimate was about 30-40 KB of code freed and 20-27 KB added, so 8-15 KB of the app slot's
+  margin back. Measured (Actions builds of 0.46-seq.0): XIP 566 636 of 573 440 B (6.8 KB free; 0.46-ju06.5 had 412 B),
+  RAM 92 160 of 98 304 B, POOL 333 276 of 344 064 B, RAMTEXT 23 652 of 24 576 B; the resource regions unchanged.
 - **Floor.** 2 KB of XIP left at the end of v1. Below that, the free 16 KB becomes a resource region.
+
+## As built (0.46-seq.1)
+
+What the build does differently from the design above, or does not do yet:
+- **Not built yet:** the PATTERN menu's **Copy** (GLO + a white key) and **Clear** (GLO + REC held 1 s). A pattern is
+  emptied by clearing its five tracks (GLO + each track key). Choosing the queued pattern again does not start it at
+  once: a second choice while one waits is refused (`busy: one moment`).
+- **Names on screen:** `T1 Chords`, `T2 Chords`, `T3 Chords`, `T4 Bass`, `T5 Drums`. The top line reads `P1 · T5` (the
+  pattern, and the track when not T1) and, at the right, `Play 2.3`, `Rec 2.3`, `Rec · Step`, `Rec` (the count-in) or
+  `next: P4`.
+- **The GRID view:** the five tracks are the strip at the top (red: selected; grey: holds steps), then the track's name,
+  then all its steps in rows of 16 (a bar over the page the keys show), drawn as the loop editor drew its steps
+  (`cr_draw.c`'s step grid: the velocity as the colour, the chance strip, the condition, the ratchet ticks). T5 shows
+  the lane LANE picked; steps with other lanes are dim. The knob row shows only while a step is held: no five-lane
+  overview at the bottom.
+- **Step entry** starts its cursor on step 1, not on the page shown.
+- **SEQ held** keeps the beat's layer as it was, its preset fixed on Drums (ALGORITHM does not change it on the
+  sequencer): the preset page (Level, Meter, Kit, the click), **Beat** (Map X, Map Y, Density, Chaos), Kick, Snare,
+  Hats and the three Mix pages. The fill is the Beat page's OCT+ (not a Grids page of its own); Chaos plays no part in
+  it. PRESETS, a tap of SEQ in the layer and GLO + SEQ switch the click (`metronome on`).
+- **The PATTERN menu** also takes PRESETS (the pattern) and ALGORITHM (the track).
+- **Fixed before 0.46-seq.1 was built** (found while writing the manual): at power-on the kit, the drums' knobs and
+  Grids' map were not loaded (`cu_loop_conf` never called `cu_beat_post`), so T5 was silent and the fill empty until a
+  beat setting was touched; GLO + SEQ said `drums on` for the click; ALGORITHM on the layer's first page could switch
+  the preset to Metronome and hide the drum pages. `tools/emu/test_seq.sh` checks all three (the WAV of T5 played
+  right after power-on, the fill, the trace).
 
 ## Later (not in v1)
 

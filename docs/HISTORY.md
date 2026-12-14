@@ -8949,3 +8949,40 @@ which web/test_layout.mjs compares the layout viewer with, and choralroot-smk37.
 too), and `test_web_emu_smk.mjs` without its screenshot is `test_smk.mjs`, the one suite that runs the whole SMK-37
 firmware. run_all.sh: 24 suites (was 25), wasm_build and wasm_smk for web_emu_build and web_emu_smk, CR_VERSION passed
 to none. The native emulator is as it was. Older entries and notes keep the old paths.
+
+## 2026-12-14 (the fork)
+
+**The fork: the step sequencer in the looper's place (0.46-seq.1).** The owner (2026-12-14): the sequencer "est très
+dure à prendre en main"; they asked what MONO2K (InigoHernandez/mono2k), Sloop (isod89/sloop-fm1) or Melodee
+(keremimo/melodee) would cost in room and effort in place of ChoralRoot's, keeping every engine and ChoralRoot's
+harmony. The evaluation: none can be taken as it is (each is a whole firmware, its sequencer welded to its own
+tracks, voices and store, and none keeps a chord as a chord); the app slot had 412 B left (XIP 573 028 of 573 440),
+and the looper's recording, playback, editor and UI were 30-40 KB of it; MONO2K's model (the white keys as the steps,
+tap to place, hold to set) was the easiest to pick up and its core the most portable. The owner: "JE voudrais
+remplacer le looper, le sequencer et l'interface, oui", with 4 to 6 tracks and the drums on one, the grid plus
+quantized live recording, the old loops abandoned, the FM-1 only and parameter locks later. The plan and
+docs/SEQUENCER.md (mock-ups design/choralroot-fm1-seq-screens.png) approved.
+
+Built on the fork's branch `feature/seq`, under `CR_SEQ` (= !BOARD_SMK37; the SMK-37 keeps the looper):
+- `firmware/src/cr_seq.[ch]`: five tracks of 64 steps (T1-T3 chords, T4 bass, T5 drums as five lanes), each track's
+  length, speed and mute, a step's chord kept as a loop event kept it with the loop editor's step settings, swing,
+  transpose, step entry, live recording to the nearest step, one undo, the pattern queued for the bar; the clock
+  copied from cr_loop.c so the SMK's looper stays as it is. `tests/cr_seq_test.c`.
+- The ISR (`cr_out.c` csq, `SQ_OP_*`), the UI (`firmware/src/cr_ui_seq.c`: the GRID, a step held, the PATTERN menu,
+  the fill of T5 from Grids' map), 16 patterns in the loop sectors (eight objects of two, A / B copies), backup
+  objects **64-71** (not 40-49 as the plan said: a looper's archive and a sequencer's then skip each other's objects,
+  "not used by this firmware", instead of failing at the commit), the clients (`web/fm1backup.js`, the device
+  manager's PATTERNS tab, `tools/fm1_install.py`), `tests/cr_seq_backup_test.c`, the emulator (`EMU_SEQ=1`,
+  `tools/emu/test_seq.sh`).
+- Docs: MANUAL.md section 10 is "The sequencer" (screenshots from the sequencer's emulator, docs/manual/shots_seq.txt),
+  and the looper's section moved to docs/MANUAL-LOOPER.md for the SMK-37; FLASH.md (0xD8000-0xDBFFF free on the
+  FM-1), LICENSING.md (MONO2K's model, no source copied).
+- Found while writing the manual and fixed before 0.46-seq.1: at power-on the sequencer never loaded the kit, the
+  drums' knobs and Grids' map (the looper's `cu_loop_conf` did, through `cu_beat_post`), so T5 was silent and the fill
+  empty until a beat setting was touched; GLO + SEQ said `drums on` for the click; ALGORITHM could switch the drums'
+  layer to Metronome and hide its pages. test_seq.sh checks the three (a WAV of T5 right after power-on: peak 0
+  before, about 10 000 after).
+- Not built yet: the PATTERN menu's copy and clear (docs/SEQUENCER.md "As built"), parameter locks, song mode. Not
+  checked yet: the SMK-37 packages byte for byte.
+- Size (0.46-seq.0, Actions): XIP 566 636 of 573 440 (6.8 KB free), RAM 92 160 of 98 304, POOL 333 276 of 344 064,
+  RAMTEXT 23 652 of 24 576, the resource regions unchanged.

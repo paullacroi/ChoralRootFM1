@@ -304,6 +304,8 @@ static void cu_loop_conf(void)                     /* the session's settings -> 
     cr_post(CRE_LOOP, SQ_OP_CONF, SQC_LEVEL, cs.loop_level);
     cr_post(CRE_LOOP, SQ_OP_CONF, SQC_SIG, cs.metro_sig);
     cr_post(CRE_LOOP, SQ_OP_CONF, SQC_VOL, cs.metro_vol);
+    cu_beat_post(1);                               /* the kit, the drums' knobs and Grids' map into RAM (T5 is silent
+                                                    * and the fill empty without them), the click's state */
     cr_post(CRE_LOOP, SQ_OP_SEL, 0, cu_sq_t());
 }
 static void cu_rec(void) { cr_post(CRE_LOOP, SQ_OP_REC, 0, 0); }   /* REC tapped: step entry / live, on / off */

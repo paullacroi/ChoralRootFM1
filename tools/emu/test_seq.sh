@@ -60,6 +60,39 @@ for c in a c e f g; do
     [ -s "$OUT/seq_grid_$c.ppm" ] || bad "screenshot seq_grid_$c.ppm missing"
 done
 
+# ---- the beat keys: GLO + SEQ is the click alone, SEQ held keeps the drum pages, the Beat page's OCT+ fills T5
+run seq_beat
+L=$OUT/seq_beat.log
+[ "$(grep -c '^metro: on$' "$L")" = 1 ] && [ "$(grep -c '^metro: off$' "$L")" = 1 ] && ! grep -q '(drums)' "$L" &&
+    ok "GLO + SEQ: the click on, then off (not the drums: T5 plays them)" || bad "GLO + SEQ: $(grep '^metro:' "$L" | head -3)"
+! grep -q '^metro: algorithm preset' "$L" && grep -q '^seq: T5 filled from the map' "$L" &&
+    ok "SEQ held: ALGORITHM keeps the Drums preset; the Beat page's OCT+ fills T5" || bad "the drums' layer: $(grep -E '^(metro|seq):' "$L" | head -5)"
+a=$(T seq_beat 1 5)
+echo "$a" | grep -q '[^.]' && [ ${#a} = 32 ] && ! T seq_beat 2 5 | grep -q '[^.]' &&
+    ok "the fill, straight after power-on: T5 holds the map's beat ($a); REC held takes it back" ||
+    bad "the fill and its undo (the kit and map not in RAM at power-on?): $a / $(T seq_beat 2 5)"
+
+# ---- T5 sounds from power-on: the kit in RAM before any beat setting is touched (the WAV's peak after the hits)
+"$EMU" --headless --script "$S/seq_kick.txt" --wav "$OUT/seq_kick.wav" >"$OUT/seq_kick.log" 2>&1 || bad "seq_kick: exit status"
+pk=$(python3 -I -c '
+import sys, wave, array
+w = wave.open(sys.argv[1]); n = w.getnframes(); a = array.array("h", w.readframes(n))
+r = w.getframerate() * w.getnchannels(); a = a[int(r * 0.8):]
+print(max((abs(x) for x in a), default=0))' "$OUT/seq_kick.wav" 2>/dev/null || echo 0)
+[ "${pk:-0}" -gt 1000 ] && ok "T5 from power-on: C4 / D4 play the kick and snare (peak $pk)" || bad "T5 silent at power-on (peak ${pk:-?})"
+
+# ---- T1's chords from the sequencer: silent before PLAY (a tap in the GRID does not sound), heard after it
+"$EMU" --headless --script "$S/seq_play.txt" --wav "$OUT/seq_play.wav" >"$OUT/seq_play.log" 2>&1 || bad "seq_play: exit status"
+pp=$(python3 -I -c '
+import sys, wave, array
+w = wave.open(sys.argv[1]); a = array.array("h", w.readframes(w.getnframes())); r = w.getframerate() * w.getnchannels()
+pk = lambda s, e: max((abs(x) for x in a[int(r * s):int(r * e)]), default=0)
+print(pk(0.2, 0.9), pk(1.0, 2.0))' "$OUT/seq_play.wav" 2>/dev/null || echo "? ?")
+set -- $pp
+[ "${1:-1}" -lt 300 ] 2>/dev/null && [ "${2:-0}" -gt 1000 ] 2>/dev/null &&
+    ok "T1 from the sequencer: silent while steps are tapped (peak $1), C major heard after PLAY (peak $2)" ||
+    bad "T1 from the sequencer: peaks before / after PLAY: $pp"
+
 # ---- the patterns across a relaunch (the file-backed flash, as tools/emu/test_persist.sh): run 1 sets patterns 1 and 2
 # and opens 3 (each saved as it is left), quits without the global SAVE; run 2 on the same file reads them back
 FLASH=$OUT/seq_flash.bin

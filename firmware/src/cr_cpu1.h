@@ -187,6 +187,8 @@ static uint32_t cr_c1_stack_used(void)              /* the C1MK fill: the deepes
 #else                                /* the host (the emulator, the tests): the job runs when handed */
 #ifdef __APPLE__
 #include <libproc.h>
+#include <stdlib.h>                  /* (getenv: cr_prof_now's EMU_NO_INSTR) */
+#include <string.h>
 #include <unistd.h>
 #endif
 #define CR_PROF_PER_US 259u          /* host instructions per device us (tools/emu/emu.c DEV_INSTR_PER_US) */
@@ -299,8 +301,11 @@ static uint8_t cr_c1_rfm1_posted;    /* a job the host's core 1 has (cr_c1_run a
 static inline uint32_t cr_prof_now(void)
 {
 #ifdef __APPLE__
+    static int off = -1;             /* EMU_NO_INSTR=1: no counter, as on a virtual machine (tools/emu/emu.c instr_now) */
     struct rusage_info_v4 ri;
-    if (!proc_pid_rusage(getpid(), RUSAGE_INFO_V4, (rusage_info_t *)&ri))
+    if (off < 0)
+        off = getenv("EMU_NO_INSTR") != NULL && strcmp(getenv("EMU_NO_INSTR"), "0");
+    if (!off && !proc_pid_rusage(getpid(), RUSAGE_INFO_V4, (rusage_info_t *)&ri))
         return (uint32_t)ri.ri_instructions;
 #endif
     return 0;

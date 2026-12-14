@@ -1,5 +1,5 @@
 {
-  "about": "The versions the web installer offers, newest first: the one source for the installer's version chooser, the landing page's 'New in X' and the packages web/make_site.py publishes under firmware/. Written by hand from docs/releases/X.Y.md for players (no internals). sha256 is the package's (choralroot-X.Y.fwsc), from the release's SHA256SUMS: make_site.py refuses a package that does not match it, and the page checks it again in the browser before any write. Adding a release: docs/HANDOFF.md, 'Release steps'. tests/releases_test.py checks this file.",
+  "about": "The versions the web installer offers, newest first: the one source for the installer's version chooser, the landing page's 'New in X' and the packages web/make_site.py publishes under firmware/. Written by hand from docs/releases/X.Y.md for players (no internals). sha256 is the package's (choralroot-X.Y.fwsc), from the release's SHA256SUMS: make_site.py refuses a package that does not match it, and the page checks it again in the browser before any write. Adding a release: docs/HANDOFF.md, 'Release steps'. tests/releases_test.py checks this file. An entry's repo (optional) is the repository its release, tag and notes are in when that is not this list's: a fork's build (pages.yml and tools/fetch_packages.py download each package from its entry's repository).",
   "repo": "https://github.com/Quixotic7/ChoralRootFM1",
   "minimum": {
     "version": "0.16",
@@ -7,6 +7,29 @@
     "boot_safe": "0.16 to 0.19 carry the same boot stub. An install from one of them to another that is cut off comes back in update mode: switch the FM-1 on, three flashes, press Install again. Only the first install of one of them over another firmware (the stock one, Felucca, Melodee, ChoralRoot 0.15 or older) is unprotected during its first second."
   },
   "releases": [
+    {
+      "version": "0.46-ju06.5",
+      "date": "2026-12-14",
+      "tag": "v0.46-ju06.5",
+      "repo": "https://github.com/paullacroi/ChoralRootFM1",
+      "sha256": "63656a331670690b7c4f430aa4a041a3450213d25d7cc561a8a76a0aa3a285c5",
+      "sha256_1core": "2cf6515e29e8cc48f54eb05855edfa1b452dbb06986de195aff5efdd34fb2530",
+      "title": "JU-06: a Juno-106 on the FM-1, with its HPF and its chorus",
+      "bullets": [
+        "A build of the paullacroi fork of ChoralRoot 0.46, for the FM-1: it adds JU-06, the VA's voice played as a Juno-106, with a Juno-106 panel in the sound editor.",
+        "JU-06 has 117 of the Juno-106's factory sounds as presets, in their order and with their names (all but the drums, percussion and effects).",
+        "Each part has the Juno-106's high-pass filter: bass boost, flat, 236 Hz or 754 Hz (FILT, HPF).",
+        "The Juno-106's chorus is in the sound, in stereo: I, II and I+II (LFO, CHORUS).",
+        "With JUNO on, decays and releases last up to 30 s and the filter sings on its own from RES 121, as on a Juno-106.",
+        "The VA has the same three settings on its FILTER+ and VOICE pages; a VA sound that does not use them plays exactly as before.",
+        "The device manager places Juno-106 sounds as JU-06 sounds: the factory banks A and B, Future Classic, Lixor and your own .syx files.",
+        "Your settings, sounds, loops, progressions and favorites come through the update."
+      ],
+      "notes": [
+        "Everything else plays as 0.46. The Single core package is the same firmware on one core.",
+        "JU-06 sounds placed with an earlier build keep their conversion: place the pack again from the device manager for the HPF and the chorus."
+      ]
+    },
     {
       "version": "0.46",
       "date": "2026-11-23",
@@ -23,7 +46,15 @@
       "notes": [
         "The changes are ChoralRoot's in RemoteFM1 on the Ableton Move; the FM-1 firmware is 0.45's with a new version.",
         "The Single core package is the same firmware on one core."
-      ]
+      ],
+      "going_back": {
+        "short": "0.46 has no JU-06: its presets go, and the JU-06 sounds you saved are lost unless you move them to the VA first. Your settings, loops, progressions and other sounds stay.",
+        "points": [
+          "Before going back, keep your JU-06 sounds in the device manager, delete them, and place them again after the install: they go in as VA sounds.",
+          "0.46 cannot read a VA sound saved with HPF, CHORUS or JUNO set: set them back to FLAT, OFF and OFF and save the sound again first.",
+          "Options > Version reads ChoralRoot 0.46 again."
+        ]
+      }
     },
     {
       "version": "0.45",

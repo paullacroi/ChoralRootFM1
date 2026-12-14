@@ -3,6 +3,8 @@
 #   workflow_dispatch (version, ref)  -> download choralroot-VERSION.fwsc from the release vVERSION and every
 #                                        other version of web/releases.json from its own release (the installer
 #                                        offers them all; each is checked against the sha256 in releases.json),
+#                                        in the repository the list names (its repo, or the entry's own repo: a
+#                                        fork's site takes the versions it did not release from where they are),
 #                                        and the single-core package (choralroot-X.Y-1core.fwsc) of every version
 #                                        whose entry lists sha256_1core (docs/DUALCORE.md "Two packages"),
 #                                        and the SMK-37 builds of web/releases-smk37.json (each version's
@@ -119,16 +121,17 @@ jobs:
             echo "::error title=web/releases.json does not start with $VERSION::The site is published for the newest version of web/releases.json. Add $VERSION there (bullets, date, tag, the package's sha256: docs/HANDOFF.md, Release steps) on the ref this site is built from, then run pages.yml again."
             exit 1
           fi
-          # one line per version: version, tag, sha256, and the single-core package's sha256 or "-" (sha256_1core:
-          # optional, docs/DUALCORE.md "Two packages"; 0.16 .. 0.21 have none)
-          python3 -c 'import json; [print(r["version"], r["tag"], r["sha256"], r.get("sha256_1core") or "-") for r in json.load(open("web/releases.json"))["releases"]]' > build/packages/list.txt
+          # one line per version: version, tag, sha256, the single-core package's sha256 or "-" (sha256_1core:
+          # optional, docs/DUALCORE.md "Two packages"; 0.16 .. 0.21 have none), and the repository of its release
+          # (owner/name: the entry's repo, else the list's; read only, each package checked against its sha256)
+          python3 -c 'import json; d = json.load(open("web/releases.json")); [print(r["version"], r["tag"], r["sha256"], r.get("sha256_1core") or "-", (r.get("repo") or d["repo"]).removeprefix("https://github.com/")) for r in d["releases"]]' > build/packages/list.txt
           missing=""
-          while read -r v tag sha sha1; do
+          while read -r v tag sha sha1 src; do
             pkg="choralroot-$v.fwsc"
             if [ "$v" = "$VERSION" ]; then
               cp "build/$pkg" "build/packages/$pkg"
-            elif ! gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "$pkg" --dir build/packages --clobber; then
-              echo "::error title=No package for version $v::web/releases.json lists version $v, but the release $tag does not exist or has no asset $pkg. Attach $pkg to the release $tag, or take $v out of web/releases.json, then run pages.yml again."
+            elif ! gh release download "$tag" --repo "$src" --pattern "$pkg" --dir build/packages --clobber; then
+              echo "::error title=No package for version $v::web/releases.json lists version $v, but the release $tag of $src does not exist or has no asset $pkg. Attach $pkg to the release $tag, or take $v out of web/releases.json, then run pages.yml again."
               missing="$missing $v"
               continue
             fi
@@ -138,7 +141,7 @@ jobs:
             fi
             if [ "$sha1" != "-" ]; then
               pkg1="choralroot-$v-1core.fwsc"
-              if ! gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "$pkg1" --dir build/packages --clobber; then
+              if ! gh release download "$tag" --repo "$src" --pattern "$pkg1" --dir build/packages --clobber; then
                 echo "::error title=No single-core package for version $v::web/releases.json lists sha256_1core for $v, but the release $tag has no asset $pkg1. Attach it (build/release-$v/$pkg1), or take sha256_1core out of $v's entry, then run pages.yml again."
                 missing="$missing $v(1core)"
               elif ! echo "$sha1  build/packages/$pkg1" | sha256sum -c -; then
@@ -165,9 +168,9 @@ jobs:
             echo "::notice::no web/releases-smk37.json on this ref: the site has no SMK-37 installer"
             exit 0
           fi
-          python3 -c 'import json; [print(r["version"], r["tag"]) for r in json.load(open("web/releases-smk37.json"))["releases"]]' > build/smk-packages/list.txt
-          while read -r v tag; do
-            if ! gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern "choralroot-$v*.fwsc" --dir build/smk-packages --clobber; then
+          python3 -c 'import json; d = json.load(open("web/releases-smk37.json")); [print(r["version"], r["tag"], d["repo"].removeprefix("https://github.com/")) for r in d["releases"]]' > build/smk-packages/list.txt
+          while read -r v tag src; do
+            if ! gh release download "$tag" --repo "$src" --pattern "choralroot-$v*.fwsc" --dir build/smk-packages --clobber; then
               echo "::error title=No packages for SMK version $v::web/releases-smk37.json lists $v, but the release $tag does not exist or has no choralroot-$v*.fwsc. Attach the six packages of build/release-smk37/ to it, or take $v out of web/releases-smk37.json, then run pages.yml again."
               exit 1
             fi
@@ -195,7 +198,7 @@ jobs:
               exit 1
             fi
           done
-          while read -r v tag sha sha1; do
+          while read -r v tag sha sha1 src; do
             if [ ! -s "build/site/firmware/choralroot-$v.fwsc" ]; then
               echo "::error::build/site/firmware/choralroot-$v.fwsc (version $v of web/releases.json) is missing"
               exit 1

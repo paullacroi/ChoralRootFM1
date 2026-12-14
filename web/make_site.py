@@ -297,7 +297,8 @@ def news_html(data, offered, version):
     if cur.get("bullets"):
         head = f'<h3 id="new">New in {esc(version)} <span class="sub">{esc(date_text(cur["date"]))}</span></h3>'
         body = '<ul class="news">' + "".join(f"<li>{esc(b)}</li>" for b in cur["bullets"]) + "</ul>"
-        more = f'<a href="{esc(repo)}/blob/main/docs/releases/{esc(version)}.md">The full notes of {esc(version)}</a>. '
+        more = (f'<a href="{esc(cur.get("repo") or repo)}/blob/main/docs/releases/{esc(version)}.md">'   # (a fork's build:
+                f'The full notes of {esc(version)}</a>. ')                                            # its own repo)
     else:
         head = f'<h3 id="new">Version {esc(version)} <span class="sub">a local build</span></h3>'
         body, more = "", ""
@@ -315,10 +316,10 @@ def firmware_index(data, offered, product, one=None):
     a version's single-core package (one: version -> bytes) beside it"""
     esc, repo, rows, one = html_escape, data["repo"], [], one or {}
     for r, raw in offered:
-        v, name = r["version"], pkg_name(r["version"])
-        src = (f'<a href="{esc(repo)}/tree/{esc(r["tag"])}">source at {esc(r["tag"])}</a> '
-               f'(<a href="{esc(repo)}/archive/refs/tags/{esc(r["tag"])}.zip">zip</a>) · '
-               f'<a href="{esc(repo)}/blob/main/docs/releases/{esc(v)}.md">notes</a>'
+        v, name, rr = r["version"], pkg_name(r["version"]), r.get("repo") or repo   # (rr: a fork's build, its repo)
+        src = (f'<a href="{esc(rr)}/tree/{esc(r["tag"])}">source at {esc(r["tag"])}</a> '
+               f'(<a href="{esc(rr)}/archive/refs/tags/{esc(r["tag"])}.zip">zip</a>) · '
+               f'<a href="{esc(rr)}/blob/main/docs/releases/{esc(v)}.md">notes</a>'
                if r.get("tag") else "a local build of the working tree")
         rows.append(f'<li><a href="{esc(name)}" download>{esc(name)}</a> · {len(raw)} bytes · {esc(product)} · {src}'
                     f'<br><code>sha256 {esc(r["sha256"])}</code>'

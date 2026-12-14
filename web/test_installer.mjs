@@ -1438,8 +1438,9 @@ ok(html.includes('data-t="darkRescue"') && /hold OCT- alone and switch it on/.te
        `beta: an FM-1 on ${BETA} is told so, and ${newest} is still offered`);
     const ord = scriptOf(html).match(/const verNum = [\s\S]*?\n\};\nconst verCmp = [\s\S]*?\n\};/);
     const cmp = ord && new Function(`${ord[0]}; return verCmp;`)();
-    const sorted = ["0.22", "0.21", "0.22-beta2", "0.22-beta1", "0.21.1"].sort((a, b) => cmp(a, b));
-    ok(cmp && sorted.join() === "0.21,0.21.1,0.22-beta1,0.22-beta2,0.22", `beta: version order ${sorted.join(" < ")}`);
+    const sorted = ["0.22", "0.21", "0.22-ju06.5", "0.22-beta2", "0.22-beta1", "0.22.1", "0.21.1", "0.22-ju06.4"].sort((a, b) => cmp(a, b));
+    ok(cmp && sorted.join() === "0.21,0.21.1,0.22-beta1,0.22-beta2,0.22,0.22-ju06.4,0.22-ju06.5,0.22.1",
+       `beta: version order ${sorted.join(" < ")} (a fork's build after its version)`);
   }
 }
 /* ------------ several FM-1s (docs/INSTALL-COMPAT.md "Several FM-1s"): the unit's ID shown, the writes refused --- */
@@ -1478,7 +1479,7 @@ function dateOf(iso) {
   const [y, m, d] = iso.split("-").map(Number);
   return `${d} ${["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][m - 1]} ${y}`;
 }
-function verOk(v) { const [a, b] = v.split(".").map(Number); return a > 0 || b >= 16; }
+function verOk(v) { const [a, b] = /^(\d+)\.(\d+)/.exec(v).slice(1).map(Number); return a > 0 || b >= 16; }   // (0.46-ju06.5: a fork's build)
 
 console.log(failed ? `INSTALLER TESTS FAILED (${failed})` : "installer tests passed");
 process.exit(failed ? 1 : 0);

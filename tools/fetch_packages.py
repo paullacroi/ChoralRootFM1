@@ -58,7 +58,7 @@ def main(out):
         if dst.is_file() and hashlib.sha256(dst.read_bytes()).hexdigest() == want:
             print(f"{name}: there, sha256 ok")
             continue
-        url = f"{data['repo']}/releases/download/{r['tag']}/{name}"
+        url = f"{r.get('repo') or data['repo']}/releases/download/{r['tag']}/{name}"   # (a fork's build: its own repo)
         raw, how = download(url)
         if raw is None:
             print(f"{name}: FAILED to download {url}: {how}")

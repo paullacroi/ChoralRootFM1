@@ -1,0 +1,340 @@
+# ChoralRoot FM-1 — the step sequencer (design, 2026-12-14)
+
+This is the design of the step sequencer that replaces the looper on the FM-1. It does not exist in the code yet.
+- **What it replaces:** the looper's record modes, the PLAY menu, step entry, the loop editor and the ten loop slots
+  (docs/LOOPER.md, docs/LOOPER-MODES.md).
+- **Where:** FM-1 builds only, under `FELUCCA_SEQ`. The SMK-37 builds keep the looper unchanged, byte for byte.
+- **Mock-ups:** `design/choralroot-fm1-seq-screens.png`, drawn by `design/make_seq_mockups.py`.
+
+## Why
+
+The owner (2026-12-14): the sequencer "est très dure à prendre en main"; he asked for something closer to MONO2K,
+SLOOP or Melodee while keeping every engine and ChoralRoot's harmony.
+
+The evaluation of the three, recorded in HISTORY.md:
+- None can be taken as it is. Each is a whole firmware, and its sequencer is welded to its own tracks, voices and
+  store.
+- None keeps a chord as a chord.
+- MONO2K's model is the easiest to pick up:
+  - the white keys are the steps;
+  - tap a step to place it;
+  - hold a step and turn a knob to set it.
+- MONO2K's core is the most portable: about 7 KB, with three calls into its voices.
+
+So this sequencer follows MONO2K's model, written for ChoralRoot. It takes from MONO2K (InigoHernandez/mono2k,
+GPL-3.0-only, credited in LICENSING.md):
+- the per-track length and speed (polymeter);
+- the pattern queued for the end of the bar.
+
+Its steps hold what a loop event held: a **chord** (root, type, extension mask, or a progression's reference). The
+voicing, the bass behaviour, Options > 6th with 7th and the chord sound apply when the step plays.
+
+## The tracks
+
+Five tracks, on the two parts and the drums. A third sound part would cost an engine's CPU and pool, which the FM-1
+does not have.
+
+| track | name on screen | sound | a step holds |
+| --- | --- | --- | --- |
+| T1 | CHORD 1 | the chord part | a chord, a single note, or a progression's chord |
+| T2 | CHORD 2 | the chord part | the same |
+| T3 | CHORD 3 | the chord part | the same |
+| T4 | BASS | the bass part | a note (it plays as a bass-side note: `CR_GX_BASS`) |
+| T5 | DRUMS | the drum synth (cr_drum.c) | any of five lanes: KICK, SNARE, CLAP, HAT (closed), OPEN (hat) |
+
+- **Voices.** T1 to T4 share the eight loop voices (`CR_MAX_LOOPV`), as loops did. Each chord takes a voice. When all
+  eight are busy, the voice that would end first is taken.
+- **Drums.** T5's hits go to `crd_hit`, as the Grids beat's did.
+- **Track count.** `CRS_TRACKS` is a constant: six is about 0.4 KB more RAM per pattern in RAM.
+
+Every track has its own:
+- **Length**, 1 to 64 steps (default 16).
+- **Speed**, the step's length in tempo ticks (96 per quarter note):
+
+  | speed | ×1/8 | ×1/4 | ×1/2 | ×3/4 | ×1 | ×3/2 | ×2 |
+  | --- | --- | --- | --- | --- | --- | --- | --- |
+  | a step is | 1/2 | 1/4 | 1/8 | 1/8T | 1/16 | 1/16T | 1/32 |
+  | ticks | 192 | 96 | 48 | 32 | 24 | 16 | 12 |
+
+- **Mute.**
+
+Each track loops on its own length, so tracks of different lengths drift against each other (polymeter). They all
+restart together when the pattern starts or changes.
+
+Every step (any track) has:
+- **Length**, in quarter steps: 1/4, 1/2, 3/4, then 1 to 63¾ steps. T5 ignores it: a drum is a hit.
+- **Velocity**, 1 to 127. On T5, 100 or more is an accent: the drum's B setting, the hard hit.
+- **Chance**: 100, 90, 75, 60, 50, 40, 25 or 10 %. One roll per step per pass of its track.
+- **Condition**: Always, 1:2, 2:2, 1:3, 2:3, 3:3, 1:4, 2:4, 3:4, 4:4, 1st, not 1st. The A:B conditions count the
+  passes of the step's own track.
+- **Ratchet**: off, ×2, ×3 or ×4, the hits spread over the step.
+- **Voicing**: Follow (the live voicing) or a fixed rotation from -12 to +12. Chord tracks only.
+
+These are the loop editor's step properties, with the same values and encodings (cr_loop.h `CRL_C_*`,
+`CRL_CHANCE_PCT`).
+
+A pattern also has:
+- **Swing**, 50 to 75 %: every second step of a ×1 track is late by up to half a step. A track of another speed swings
+  its own second steps by the same share.
+- **Transpose**, -12 to +12: it moves T1 to T4 when they play. Drums do not move. A progression's chord moves within
+  -7 to +7, as in the loop editor.
+
+## Patterns
+
+- **16 patterns.** One is open: it is in RAM, and that is what plays and what you edit.
+- **Choosing another one:**
+  - stopped: it loads at once;
+  - playing: it starts at the end of the bar (the queued pattern blinks);
+  - the same key again before then: it starts now.
+- **Saving.** Patterns are saved as loops were (docs/LOOPER.md "Slots and the record"):
+  - by the global save (SAVE held);
+  - and when you leave a pattern that has unsaved changes;
+  - never while playing: a pattern left while playing is packed into a pending buffer and written at the next stop.
+- **Revert.** GLO + SAVE brings the saved pattern back.
+- **Size.** A pattern holds at most 2 KB packed, its steps and later its p-locks included. A step that would pass that
+  is refused with "pattern full", as a loop's 513th event was ("loop full").
+  - This is far more than a song needs: a pattern with every step of all five tracks set, each step with its own
+    chance, condition, ratchet or voicing, needs about 2.1 KB.
+  - The cap lets two patterns share one 4 KB flash copy.
+
+## Playing: KEYS and GRID
+
+The **selected track** (T1 when the FM-1 starts) decides what the keys play:
+
+| selected | the keys |
+| --- | --- |
+| T1, T2, T3 | play chords, exactly as ChoralRoot always did: the chord block, LOCK, LATCH, Key Mode, progressions |
+| T4 | every root key plays a bass note on the bass part (a bass-side note, whatever Single says) |
+| T5 | C4 D4 E4 F4 G4 play KICK SNARE CLAP HAT OPEN (and C5 D5 E5 F5 G5 the same); the other keys nothing |
+
+The top line names the track whenever it is not T1, so you can always see why the keys play drums.
+
+**SEQ tapped toggles the GRID.** SEQ's LED is lit while the GRID is open. The GRID is a mode of the keys, not a layer:
+- the knobs keep their jobs;
+- the view stays;
+- HOME closes it, as everything.
+
+In the GRID, the FM-1's keys are:
+
+```
+black     T1    T2    T3          T4    T5          P1    P2    P3          P4    MUTE        LANE
+          F#3   G#3   A#3         C#4   D#4         F#4   G#4   A#4         C#5   D#5         F#5
+white   1     2     3     4     5     6     7     8     9     10    11    12    13    14    15    16
+        F3    G3    A3    B3    C4    D4    E4    F4    G4    A4    B4    C5    D5    E5    F5    G5
+```
+
+- **A white key is a step** of the page shown: steps 1-16 of page 1, 17-32 of page 2, and so on.
+  - **Tap an empty step:** it takes the last thing played on the track, with its velocity: a chord on T1-T3, a note on
+    T4, the last lane played on T5. Before anything was played: C major on T1-T3, C2 on T4, KICK on T5.
+  - **Tap a step that holds something:** it empties.
+  - On T5 a tap toggles the **lane shown** (F#5 below) in that step; the step's other lanes stay.
+- **Hold a step, and the keyboard is a keyboard again.** Every key but the ones held plays as on the selected track,
+  and what you play goes **into the held step**: a chord on T1-T3, a note on T4, lanes on T5 (each key toggles its
+  lane). This works with any number of steps held, and a chord then goes into all of them. To put Dm7 on step 5:
+  hold C4 (step 5), hold MIN and m7 on the chord block, press D (D4 or D5).
+- **Hold a step and turn a knob:** it sets that step (all held steps), and the screen shows the knob row:
+
+  | | KNOB 1 (blue) | KNOB 2 (orange) | KNOB 3 (white) | KNOB 4 (green) |
+  | --- | --- | --- | --- | --- |
+  | page 1 | **Note**: the root ±1 semitone (T5: nothing) | **Length** | **Velocity** | **Chance** |
+  | page 2 (SELECT) | **Ratchet** | **Condition** | **Voicing** (T1-T3) | — |
+
+  ALGORITHM also sets the voicing, with GLO held snapping between Follow and 0, as in the loop editor.
+- **The black keys, with no step held:**
+  - T1-T5 pick the track;
+  - P1-P4 show a page. Holding a page key for 0.5 s makes the track end with that page: 16, 32, 48 or 64 steps. The
+    PATTERN menu sets any length;
+  - MUTE mutes or unmutes the track at once;
+  - LANE (T5 only) picks the lane a tap toggles: KICK → SNARE → CLAP → HAT → OPEN → KICK.
+- **Clear a track:** GLO held + its track key. REC held undoes it.
+- **OCT- / OCT+** keep their job (the octave of what the keys play). Both together are still PANIC.
+
+The page follows the playhead while playing, unless a page key was tapped since PLAY. Tapping the page the playhead is
+on follows it again.
+
+## Transport and recording
+
+| control | stopped | playing |
+| --- | --- | --- |
+| PLAY tap | play from step 1. If REC is armed: the count-in (if On), then play and record | stop. Recording ends |
+| REC tap | arm **step entry** on the selected track (REC lit). Tapped again: disarm | **record live** on the selected track (REC blinks). Tapped again: stop recording, play on |
+| REC held | undo the last recording, clear or step-entry run on that track (one level) | the same |
+| PLAY held | the PATTERN menu | the same |
+
+- **Step entry** (stopped, REC lit), as the looper's Step mode:
+  - a cursor at step 1 of the page shown;
+  - each chord (note, drum) played is written at the cursor, which then moves on;
+  - OCT+ writes a rest, OCT- goes back a step;
+  - the cursor wraps at the track's length.
+
+  In the GRID, tapping a step moves the cursor there instead of toggling it.
+- **Live recording** (playing, REC blinking): what you play is written on the selected track, at the **nearest step**.
+  - Its length is rounded to quarter steps, its velocity kept.
+  - It replaces what the step held: on T5 the lane is added to the step's.
+  - A chord held over the end of the track's cycle is cut there.
+  - Each pass adds to the track (overdub) until REC is tapped again. REC held then takes the whole run back.
+- **Count-in:** one bar of clicks before a recording that starts from stopped (PATTERN menu page 2, On by default).
+- **Metronome:** GLO + SEQ toggles it, as before; PATTERN menu page 2 too. The click runs on the sequencer's grid.
+- **MIDI Clock** In and Out work as they did for the loop:
+  - Out: Start, Stop and 24 pulses a beat;
+  - In: Start, Continue and Stop drive PLAY, and the pulses lock the tempo ticks.
+
+## The PATTERN menu (PLAY held)
+
+A layer like the others: hold to open, OCT-, HOME or PLAY held again to close.
+
+- **The keys:**
+  - the white keys pick the pattern (1-16, in the order of the GRID's steps);
+  - the black keys pick the track (T1-T5), as in the GRID.
+- **The middle:** the 16 patterns as a strip of cells.
+  - Filled: it holds steps. Red: open. Blinking: queued. A small square: unsaved changes, as the loop slots had.
+  - Below the strip: the five tracks as lanes of their steps, the selected one bright.
+- **SELECT** turns the page:
+
+  | | KNOB 1 | KNOB 2 | KNOB 3 | KNOB 4 |
+  | --- | --- | --- | --- | --- |
+  | page 1: the track | **Length** (1-64 steps) | **Speed** (×1/8 .. ×2) | **Swing** (the pattern's) | **Transpose** (the pattern's) |
+  | page 2: the transport | **Metronome** (On / Off) | **Count-in** (On / Off) | **Level** (the sequencer's velocity, %) | — |
+
+- **Copy:** GLO held + a white key copies the open pattern into that pattern. OCT+ confirms when that pattern holds
+  steps. The copy is saved at once.
+- **Clear:** GLO held + REC held 1 s clears the open pattern. REC held undoes it until the pattern is left.
+
+## SEQ held: the drums
+
+- **SEQ held opens the drums' layer.** It has the kit and the pages that the beat's hold menu had: Kit, Kick, Snare,
+  Hats, Kick Mix, Snare Mix, Hats Mix (docs/MANUAL.md "The drums").
+- **The Grids page.**
+  - KNOB 1-3: Grids' map X, Y and Density.
+  - OCT+: **fill T5**. T5's steps are replaced by Grids' 32 steps at those settings, KICK, SNARE/CLAP and HAT/OPEN as
+    the beat played them, and T5's length becomes 32. REC held undoes it.
+- **No beat runs by itself any more.** The drums play what T5 holds, and the metronome stays the metronome.
+
+## The screens (design/choralroot-fm1-seq-screens.png)
+
+**The top line**, on every view:
+- the track when not T1 ("T5 DRUMS");
+- at the right, the transport: "▶ 2.3" (bar.beat), "Rec 2.3", "Rec · Step", "next: P4";
+- the loop's corner dial is kept as the sequencer's: the progress of the selected track's cycle.
+
+**The GRID view**, under the top line:
+- **The page:** 16 cells in a row, one per white key, in the knob colours.
+  - A filled cell is lit; its height is the velocity.
+  - A tick under a cell marks a chance, a condition or a ratchet.
+  - The playhead is a red frame, and the held steps are white frames.
+- **The overview:** the four pages as four thin rows of 16 under it, as the loop's step grid was (`cr_draw.c
+  cr_lm_steps`), with the page shown bright.
+- **The name line:**
+  - with a step held, its content in large type: "Dm7", "C2", "KICK HAT";
+  - else the chord the track last played.
+- **The bottom:**
+  - with a step held, the knob row (Note, Length, Velocity, Chance, or page 2's);
+  - else the five tracks as five lanes of dots: their steps, their playheads, a muted one dark.
+- **T5** draws its page as five rows of 16, one per lane, the lane shown bright.
+
+**The PATTERN menu:** the pattern strip, the five lanes and the knob row.
+
+**Step entry:** the GRID view with the cursor blinking. The foot reads "OCT-: back · OCT+: rest · REC: done".
+
+## Timing and the engine (cr_seq.c)
+
+- **Ticks.** 96 per quarter note (`CRS_PPQN`, the loop's `CRL_PPQN`), from the ms clock at the engine's BPM, or locked
+  to MIDI Clock In. The clock is the looper's (`cr_loop.c cr_loop_tick`, `cr_loop_ext_pulse`, `cr_loop_clock_pulse`,
+  `cr_loop_clock_idle`), copied into cr_seq.c rather than moved, so the SMK's cr_loop.c stays untouched.
+- **Where it runs.** `cr_seq_tick` runs in the audio ISR, after `cr_tick`, where `cr_loop_tick` ran. Per tick, for
+  each unmuted track whose step boundary (with swing) falls on this tick, it evaluates the step:
+  1. the condition, against the track's pass count;
+  2. the chance roll (xorshift32, a new value each pass);
+  3. if both pass, a hit:
+     - T1-T4: `cr_loop_event_v(c, lv, root, q, ext, vel, 1, voic)` on a free loop voice, released after its length;
+       a ratchet re-strikes the voice at even slices of the step;
+     - T5: the step's lanes are ORed into `crs.dhit`, which `choralroot.c mix_block` hands to `crd_hit` as it did
+       `crl.dstep`.
+- **Patterns.** A queued pattern is taken at the first tick of the next bar (the bar of the time signature, Options >
+  Time Signature, as the click's). All tracks restart there, at step 1, pass 0.
+- **Progression references.** Packed into a step's root and type bytes exactly as a loop event's (`crl_ev_chord`,
+  `CRL_Q_PROG0`), and looked up when played.
+- **CPU.** At most five step evaluations per tick, plus the hits. The loop scanned up to 512 events. The sequencer
+  costs less ISR time than the loop did, and `tests/target_budget.txt` checks it.
+
+## Data
+
+```c
+typedef struct { uint8_t root, qx, vel, len, st0, st1; } crs_step_t;   /* 6 bytes; vel 0 = empty */
+```
+
+| field | T1-T3 | T4 | T5 |
+| --- | --- | --- | --- |
+| `root` | the chord's root (or a progression's key and transpose) | the note | the lanes: bit 0 KICK .. bit 4 OPEN |
+| `qx` | quality << 4 \| extension mask | 0 | 0 |
+| `vel` | 1-127, 0 = empty | 1-127 | 1-127 (100+: accent) |
+| `len` | quarter steps, 1-255 | the same | unused |
+| `st0` | ratchet \| condition << 2 (the loop editor's `st[0]`) | the same | the same |
+| `st1` | voicing \| chance << 5 (the loop editor's `st[1]`) | chance << 5 | chance << 5 |
+
+A track is its 64 steps plus `len` (1-64), `speed` (0-6) and `flags` (bit 0 mute). A pattern is its 5 tracks plus
+`swing` and `transpose`.
+- **RAM:** 1,936 bytes a pattern. RAM holds the open pattern, the one queued (or a copy for a pattern switch) and one
+  track's undo copy: about 4.3 KB, where the looper used 8 KB.
+- **POOL:** the pending save while playing, 4 KB, where the looper used 3.6 KB.
+
+**The record** (little-endian):
+
+```
+0  u32 "CRS1"   4 u8 version 1   5 u8 tracks (5)   6 u8 swing   7 i8 transpose
+8  per track: u8 len, u8 speed, u8 flags, u8 n, then n steps:
+     u8 index (0..63) | 0x80 when st0/st1 follow, u8 root, u8 qx (T1-T3 only), u8 vel, u8 len (T1-T4 only),
+     [u8 st0, u8 st1]
+```
+
+A pattern packs to 2,048 bytes at most: the editor refuses the step that would pass it.
+
+**Flash.**
+- Eight objects, each two patterns (pattern 2k+1 and 2k+2), with storage.c's A/B copies and commit record (the loop
+  slots' protocol, `cr_ui.c crl_fl_save`).
+- Object k copy c sits at `0xC8000 + (2k + c) * 4 KiB`, so 0xC8000-0xD7FFF in all.
+- **0xD8000-0xDBFFF (16 KB) is free**, kept for a fourth resource region should the app slot need room.
+- **Old loops.** A loop slot's old record ("CRL1") reads as empty and is overwritten by the first pattern saved there.
+  Nothing is erased at start-up, and the old loops are not converted (the owner's choice).
+
+**Backups and clients.**
+- The backup objects 40-47 are the eight pattern objects; 48 and 49 are gone.
+- `web/fm1backup.js`, `web/fm1manager.js` and `tools/fm1_install.py` list patterns.
+- A loop file or a backup's loop objects are refused with "a loop from the looper: this firmware has the step
+  sequencer".
+
+## What goes, what stays
+
+**Goes (FM-1):**
+- the five record modes, Free takes and layers;
+- the PLAY menu and the loop editor;
+- the Rate (the tracks' speeds replace it);
+- the ten loop slots;
+- the Grids beat running by itself (it becomes T5's fill);
+- the PLAY menu's slot shortcuts.
+
+**Stays:**
+- every engine and sound, the chord block, LOCK, LATCH, Key Mode, progressions, perform modes and effects;
+- the metronome, the count-in and MIDI Clock;
+- the drum synth and its kits.
+
+**The Ableton Move interface** (`cr_move.c`, host builds with tk1 only) drove the loop editor. Its steps are re-pointed
+at the selected track of cr_seq: its model, a tap on an empty step to place the last chord, is this one.
+
+## Code and size
+
+- **New:**
+  - `firmware/src/cr_seq.[ch]`: portable C99, integer only, no allocation, host tests in `tests/cr_seq_test.c`;
+  - the GRID, the PATTERN menu and their screens in `cr_ui.c` and `cr_draw.c`, behind `FELUCCA_SEQ`.
+- **Not in the FM-1 build:** `cr_loop.c` and the looper's UI.
+- **Size.** The evaluation's estimate is about 30-40 KB of code freed and 20-27 KB added, so 8-15 KB of the app slot's
+  margin back. Each step of the work is measured by an Actions build.
+- **Floor.** 2 KB of XIP left at the end of v1. Below that, the free 16 KB becomes a resource region.
+
+## Later (not in v1)
+
+- **p-locks.** Hold a step and turn a sound's parameter, an effect send or the voicing: that value holds for that step
+  only. They are a list of (track, step, parameter, value) applied when the step plays and restored after, through the
+  editor's setters. They count in the pattern's 2 KB.
+- **Song mode** (a chain of patterns).
+- **Copying a track** into another pattern or track.

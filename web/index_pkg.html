@@ -201,7 +201,6 @@
         <p class="unit" id="unit" role="status" hidden></p>
       </div>
       <label class="check"><input id="skip-backup" type="checkbox"><span data-t="skipBackup"></span></label>
-      <label class="check"><input id="ju06-pack" type="checkbox" checked><span data-t="ju06Pack"></span></label>
       <label class="check" id="force-box" hidden><input id="force-risk" type="checkbox"><span data-t="forceRisk"></span></label>
       <pre id="log"></pre>
     </div>
@@ -310,14 +309,6 @@ const TEXT = {
     over: "Installing over the stock firmware, Felucca 1.0 or later, Melodee or ChoralRoot replaces it; the FM-1 reports FM-1_920 afterwards. Over Sloop, Bubba Machine, the Felucca 0.x betas and other firmwares the installer stops: switch with M-Flasher and the M-Bootloader instead (github.com/jvitkauskas/m-flasher), which install any firmware's package, ChoralRoot's included. An interrupted install is resumed by pressing Install again.",
     backupFirst: "Install first saves a backup of what is stored on the FM-1 (user sounds, loops, settings, FM6 patches) to a file on this computer. Felucca and ChoralRoot can be backed up; the stock firmware cannot.",
     skipBackup: "Skip the backup (I already saved one, or the FM-1 runs the stock firmware)",
-    ju06Pack: "Then sort out the JU-06 sounds. From 0.46-ju06.4 the Juno-106's factory sounds are JU-06's factory presets: the copies placed in the user slots before are removed unless edited, freeing their slots. On an earlier version its 128 factory sounds (banks A and B, A11 first) are placed in the free user slots; those already there are updated and put in order, and the Future Classic sounds placed before make room unless edited",
-    ju06Placing: "Placing the JU-06 sounds ",
-    ju06Done: "Installed. JU-06 sounds: {placed} placed ({updated} updated, {replaced} in place of Future Classic sounds), {same} already there",
-    ju06Left: "; {n} left out, no free user slot: free some and use the device manager's Place all",
-    ju06Removing: "Removing the JU-06 copies ",
-    ju06Removed: "Installed. JU-06 has the Juno-106's factory sounds as factory presets: {removed} untouched copies removed from the user slots ({free} free)",
-    ju06NoEngine: "Installed. This firmware has no JU-06 engine: the JU-06 sounds were not placed",
-    ju06Failed: "Installed, but the JU-06 sounds were not placed: ",
     bkTitle: "Back up and restore",
     bkText: "A backup is one .json file holding everything stored on the FM-1: the settings, the 32 user sounds with their VA, FM6 and CZ-1 patches, the 10 loops, the FM6 patch bank and the CZ-1 banks. Restore writes it back; each part is checked before anything is written, and the FM-1 restarts at the end. Stop any loop first. Each flash write holds the sound for about 45 ms.",
     bkAcross: "Across firmwares: a Felucca backup restores its settings, user sounds and FM6 patches on ChoralRoot; a ChoralRoot backup restores the same on Felucca. What the other firmware cannot use (Felucca's songs and samples, ChoralRoot's VA patches and loops) stays in the file.",
@@ -491,7 +482,7 @@ const midiAccess = async () => {
 };
 const lockInstaller = (on) => {
   writing = on; $("go").disabled = on || (DEMO ? !canMidi : !image); $("stock-go").disabled = on || !stock; $("stock-file").disabled = on;
-  $("stock-recovery").disabled = on; $("skip-backup").disabled = on; $("ju06-pack").disabled = on; $("force-risk").disabled = on; $("backup-go").disabled = on || !canMidi;
+  $("stock-recovery").disabled = on; $("skip-backup").disabled = on; $("force-risk").disabled = on; $("backup-go").disabled = on || !canMidi;
   $("restore-go").disabled = on || !canMidi || !restoreArc; $("restore-file").disabled = on;
   $("snd-read").disabled = on || !canMidi; $("snd-file").disabled = on; $("check-go").disabled = on || !canMidi;
   renderSounds(); renderChips();
@@ -543,52 +534,6 @@ async function restoreArchive(up, archive) {
     const names = (ids) => ids.map(objectName).join(", ");
     sayK("restored", names(r.restored) + (r.skipped.length ? t("restoreSkipped") + names(r.skipped) + ")" : ""));
     log(`restored ${r.restored.join(" ")}; skipped ${r.skipped.join(" ") || "none"}`);
-  } finally { link.close(); }
-}
-// the JU-06 sounds after an install (docs/VA.md "JU-06"; "Then sort out the JU-06 sounds", ticked unless untouched).
-// On a firmware that has the Juno-106's factory sounds as JU-06's factory presets (fm1sounds.js ju06PresetsOf: 0.46-ju06.4
-// on) nothing is placed: the copies the installer placed before and the user never touched (ju-06-install.json remove:
-// their slot digests) are deleted, fm1sounds.js removeUntouched. Before it: packs/ju-06-install.json (beside this page;
-// tools/juno/make_ju06_install.mjs) names the packs, the
-// Juno-106's factory banks A and B, placed in one go by fm1sounds.js installPack on a ChoralRoot that has JU-06
-// (hasJu06): a sound of theirs already there (JU-06, its name) updated in its slot, the others into the free slots in
-// order, then into the slots of the Future Classic sounds the installer placed before and the user never touched (its
-// replaces: their slot digests), what does not fit left out; the user's other sounds untouched (the backup taken
-// before the install holds them all)
-const JU06_INSTALL = "packs/ju-06-install.json";
-async function fetchJson(url) {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`${url}: ${res.status}`);
-  return res.json();
-}
-async function placeJu06(up) {
-  const link = await openBackup(up);
-  try {
-    const req = (r, o) => link.request(r, o), info = await deviceInfo(req);
-    if (!info || info.family !== "choralroot" || !(await hasJu06(req))) {
-      sayK("ju06NoEngine"); log(`ju06 packs: ${info ? info.version : "no INFO answer"}: no JU-06, not placed`); return;
-    }
-    const plan = await fetchJson(JU06_INSTALL), sounds = [];
-    if (plan.remove && ju06PresetsOf(info.version)) {
-      const objs = (await readSounds(req, (d, n) => sayK("sndReading", pct(d, n)))).objs;
-      const r = removeUntouched(objs, plan.remove.digests);
-      if (r.changed.length)
-        await writeSounds(req, r.changed, { onProgress: (d, n) => sayK("ju06Removing", pct(d, n)), onBusy: () => sayK("sndBusy") });
-      const free = parseSoundObjects(r.objs).slots.filter((x) => !x.used).length;
-      say(tf("ju06Removed", { removed: r.removed.length, free }));
-      log(`ju06 ${info.version}: the factory presets in the firmware; ${r.removed.length} untouched copies removed ` +
-          `(${r.removed.map((x) => `U${String(x.slot).padStart(3, "0")} ${x.name}`).join(", ") || "none"}), ${free} slots free`);
-      return;
-    }
-    for (const f of plan.packs) sounds.push(...(await fetchJson(`packs/${f}`)).sounds);
-    const objs = (await readSounds(req, (d, n) => sayK("sndReading", pct(d, n)))).objs;
-    const r = installPack(objs, sounds, { quadV6: quadV6Of(info.version), ju06: true, vaV6: vaV6Of(info.version), replaces: plan.replaces.digests });
-    if (r.changed.length)
-      await writeSounds(req, r.changed, { onProgress: (d, n) => sayK("ju06Placing", pct(d, n)), onBusy: () => sayK("sndBusy") });
-    const updated = r.placed.filter((x) => x.update).length, replaced = r.placed.filter((x) => x.replaced).length;
-    say(tf("ju06Done", { placed: r.placed.length, updated, replaced, same: r.same }) + (r.left.length ? tf("ju06Left", { n: r.left.length }) : ""));
-    log(`ju06 packs ${plan.packs.join(" ")}: ${r.placed.length} placed (${updated} updated, ${replaced} in place of Future ` +
-        `Classic sounds), ${r.same} already there, ${r.left.length} left out` + (r.notes.length ? `; ${r.notes.join("; ")}` : ""));
   } finally { link.close(); }
 }
 // the running firmware (handshake identity + INFO version) -> fm1ota.js classifyFirmware, or null (no FM-1 or another
@@ -1073,8 +1018,6 @@ $("go").addEventListener("click", async () => {
       okDone = true;
       // over another firmware: offer its data back (an update of ChoralRoot keeps its own flash)
       if (saved && backupFamily(saved.firmware) !== "choralroot" && confirm(t("restoreOffer"))) await restoreArchive(up, saved);
-      if ($("ju06-pack").checked)               // (a failure here leaves the install done: the sounds can be placed later)
-        await placeJu06(up).catch((e) => { sayK("ju06Failed", e.message); log(`ju06 pack: ${e.stack || e}`); });
     }
   } catch (e) { failSay(e); halted = began && !okDone && e.code !== "mismatch"; }
   lockInstaller(false);

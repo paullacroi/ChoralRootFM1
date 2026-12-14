@@ -433,8 +433,8 @@ The file is `choralroot-loops-<order>-YYYYMMDD.mid`.
   `Librarian.html#A` / `#B`; the commands in its header; it lists the pack in `index.json`, and `tools/make_packs.py`
   keeps the packs it does not make). Their sounds carry their Juno patch and notes, so the rows say what each
   approximates; `web/test_juno.mjs` checks every pack is what today's converter makes and that the 256 names are all
-  different (a pack placed again updates its sounds by name). `web/packs/ju-06-install.json` is not a pack: what the
-  installers place, the Future Classic sounds they may replace and the factory copies they remove from 0.46-ju06.4
+  different (a pack placed again updates its sounds by name). `web/packs/ju-06-install.json` is not a pack: what
+  `tools/fm1_install.py` places after an install (the web installer too, until 2026-12-14), the Future Classic sounds they may replace and the factory copies they remove from 0.46-ju06.4
   (made by `tools/juno/make_ju06_install.mjs`). Licences: Future Classic and
   Lixor are FM-106's as it ships them (GPL-3.0), the factory patches Roland's; where each bank comes from is to be
   confirmed before the official site offers them (LICENSING.md).

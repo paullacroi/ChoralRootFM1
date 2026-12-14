@@ -446,7 +446,8 @@ whose flash has no room left; it needs P5's 16 before it).
   and name; measured: a build with them overflowed RES2 by 6 392 B): no region had it, so they stayed the pack's,
   until the third region ("JU-06's factory presets", below). **Until 0.46-ju06.4 the installers placed the factory
   sounds** (2026-12-08; until then the 64 Future Classic sounds; from 0.46-ju06.4 they remove the copies instead):
-  "Then place the Juno-106's 128 factory sounds" (ticked; now "Then sort out the JU-06 sounds") runs after an install (`web/index_pkg.html placeJu06`, `fm1sounds.js
+  "Then place the Juno-106's 128 factory sounds" (ticked; later "Then sort out the JU-06 sounds"; gone from the web
+  installer since 2026-12-14, below) ran after an install (`web/index_pkg.html placeJu06` until then, `fm1sounds.js
   installPack`): on a ChoralRoot with JU-06 (hasJu06), the packs `packs/ju-06-install.json` names (factory bank A,
   then B). The slots they take: those of the JU-06 sounds of their names already there (installed again: nothing
   written; an older layout of the pack: updated), then the free ones; the 128 fill the whole pool, so when those run
@@ -508,8 +509,12 @@ A83 Drum Booms, A84 Dust Storm, A86 Hand Claps, B32 Helicopter, B63 Thunder): 11
 - **When the region is missing** (an install cut short and not resumed, M-Flasher, the Transporter: docs/BOOT-SAFETY.md)
   the splash says PRESETS MISSING; JU-06 keeps its 118 places, each named NO PRESET, and plays the init patch
   (`va_track_loaded`: `CR_REGION_GONE`, as the VA's); the user sounds are untouched. The next install of ChoralRoot writes the region.
-- **The installers** ("Then sort out the JU-06 sounds", ticked: `web/index_pkg.html placeJu06`, `fm1_install.py
-  run_ju06_pack`): on 0.46-ju06.4 and later (`fm1sounds.js ju06PresetsOf`, `fm1_install.py ju06_presets_of`: a
+- **The web installer leaves the JU-06 sounds alone** since 2026-12-14: no "Then sort out the JU-06 sounds" checkbox,
+  nothing read, placed or removed after an install (`web/test_installer.mjs`). The JU-06 builds it offers have the
+  factory presets, so there is nothing to place; an FM-1 updated from 0.46-ju06.3 or earlier keeps the copies an
+  earlier install put in its user slots until they are deleted in the device manager or by `tools/fm1_install.py`.
+- **`tools/fm1_install.py`** still does it after a ChoralRoot package (`run_ju06_pack`; `--no-ju06-pack` skips it;
+  what the web installer did until 2026-12-14): on 0.46-ju06.4 and later (`fm1sounds.js ju06PresetsOf`, `fm1_install.py ju06_presets_of`: a
   "0.46-ju06.N" version with N below 4 is one without) they place nothing and remove the untouched copies of the 117
   an earlier install placed in the user slots (`ju-06-install.json`'s `remove`: their slot digests, as `replaces`;
   `removeUntouched` / `remove_untouched`), freeing their slots; a copy edited, renamed or saved over stays, and so do

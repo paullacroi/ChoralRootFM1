@@ -343,81 +343,25 @@ if (existsSync(built920)) ok(productOf(readFileSync(built920)) === META.product,
   ok(p.$.status.textContent.startsWith(en.restored) && p.$.status.textContent.includes("current music") && p.$.status.textContent.includes("project 1"),
     `over Felucca: the status lists what was restored and what stays in the file`);
 }
-// the JU-06 sounds after an install (docs/VA.md "JU-06"): "Then place the Juno-106's 128 factory sounds" ticked,
-// ChoralRoot with JU-06: packs/ju-06-install.json's packs (factory A, B) into the free slots and the slots of the
-// untouched Future Classic sounds placed before, in slot order (A11 first); the user's sound and an edited Future
-// Classic sound kept; installed
-// again: nothing written twice; a firmware without JU-06: nothing placed, the install done all the same
+// the JU-06 sounds after an install: none since 2026-12-14 (JU-06 has the Juno-106's factory sounds as factory presets
+// since 0.46-ju06.4, and the installer offers no earlier JU-06 build): no checkbox, no pack fetched, the user slots
+// (here a factory copy an earlier installer placed) as they were, the install done
 {
-  const served = Object.fromEntries(["ju-06-install.json", "ju-06-factory-a.json", "ju-06-factory-b.json"]
-    .map((f) => [`packs/${f}`, JSON.parse(readFileSync(join(HERE, "packs", f), "utf8"))]));
-  const fa = served["packs/ju-06-factory-a.json"].sounds, fb = served["packs/ju-06-factory-b.json"].sounds;
-  // the sounds as the installers placed them until 0.46-ju06.4 (the packs are converted anew since; the copies on the
-  // FM-1s, which ju-06-install.json's digests stand for, are these)
-  const placed = JSON.parse(readFileSync(join(HERE, "../tests/fixtures/ju06-placed.json"), "utf8"));
-  const fc = placed.future_classic.map((x) => (x.name === "LFO Lf Up FX" ? { ...x, name: "LFO Lft Up F" } : x));   // (as 0.46-ju06.3 placed it)
-  const mine = readSoundFile(fa[5]);
-  const run = async (side, tick = true) => {
-    const dev = new FakeFM1(image, { identity: "FM-1_920", bk: (id) => (id === "FM-1_920" ? side : null) });
-    const fetched = [];
-    const p = runPage({ navigator: midiOf(dev), fetch: async (url) => (fetched.push(url), served[url]
-      ? { ok: true, status: 200, json: async () => served[url] } : pkgFetch(raw)(url)) });
-    await settle();
-    p.$["skip-backup"].checked = true;
-    p.$["ju06-pack"].checked = tick;
-    await p.$.go.fire("click");
-    return { p, dev, fetched };
-  };
+  const fa = JSON.parse(readFileSync(join(HERE, "packs", "ju-06-factory-a.json"), "utf8")).sounds;
+  const { importSound } = await import("./fm1sounds.js");
   const pool0 = new Map(POOL_IDS.map((id) => [id, new Uint8Array(0)]));
-  const cr = backupSide("ChoralRoot 0.46-ju06.3", [...CR_BACKUP_IDS, ...POOL_IDS], [...pool0]);
-  cr.ju06 = true;
-  {   // U001: the user's own sound (a VA sound named as a factory one: not the pack's, it stays); U002..U065: the 64
-      // Future Classic sounds an earlier install placed, U011's patch edited since (it stays)
-    const { importSound } = await import("./fm1sounds.js");
-    let m = importSound(pool0, 1, { ...mine, record: (() => { const x = mine.record.slice(); x[2] = 13; return x; })(), engine: 13 }).objs;
-    fc.forEach((x, k) => {
-      const s = readSoundFile(x), patch = s.patch.slice();
-      if (k === 9) patch[30] ^= 1;
-      m = importSound(m, k + 2, { ...s, patch }).objs;
-    });
-    for (const id of POOL_IDS) cr.objs.set(id, m.get(id));
-  }
-  const start = new Map(cr.objs);
-  const a = await run(cr);
-  const slots = parseSoundObjects(cr.objs).slots, names = slots.map((x) => x.name);
-  ok(a.dev.bad === 0 && slots[0].engine === 13 && slots[0].name === mine.name && names[1] === readSoundFile(fa[0]).name &&
-     names[65] === readSoundFile(fa[63]).name && names[66] === readSoundFile(fb[0]).name && names[10] === readSoundFile(fc[9]).name && slots.every((x) => x.used) &&
-     ["packs/ju-06-install.json", "packs/ju-06-factory-a.json", "packs/ju-06-factory-b.json"].every((u) => a.fetched.includes(u)) &&
-     a.p.$.status.textContent === "Installed. JU-06 sounds: 126 placed (0 updated, 63 in place of Future Classic sounds), 0 already there; " +
-       "2 left out, no free user slot: free some and use the device manager's Place all" && !a.p.$.done.hidden,
-     `JU-06 packs: after the install, A + B in the 63 untouched Future Classic slots and the 63 free ones, in slot order (A11 in U002); U001 (the user's) and U011 (edited) kept (${a.p.$.status.textContent})`);
-  const n0 = cr.log.length, b = await run(cr);
-  ok(cr.log.length === n0 && b.p.$.status.textContent.startsWith("Installed. JU-06 sounds: 0 placed (0 updated, 0 in place of Future Classic sounds), 126 already there; 2 left out"),
-     "JU-06 packs: installed again, the 126 found as they are, nothing written");
-  const old = backupSide("ChoralRoot 0.46", [...CR_BACKUP_IDS, ...POOL_IDS], [...pool0]);
-  const c = await run(old);
-  ok(!old.log.length && c.p.$.status.textContent === "Installed. This firmware has no JU-06 engine: the JU-06 sounds were not placed" &&
-     !c.fetched.some((u) => u.startsWith("packs/")) && !c.p.$.done.hidden, "JU-06 packs: on a firmware without JU-06, not placed (no fetch, nothing written), the install done");
-  const d = await run(cr, false);
-  ok(!d.fetched.some((u) => u.startsWith("packs/")) && d.p.$.status.textContent === en.done, "JU-06 packs: unticked, nothing asked of them");
-  // 0.46-ju06.4 (JU-06's factory presets in the firmware, RES3): nothing placed; the untouched A/B copies an earlier
-  // installer placed (as above, the packs of then: the fixture's) removed (ju-06-install.json remove), but for the 11
-  // the firmware leaves out; U001 (the user's) and U011 (an edited Future Classic sound) kept; again: nothing written
-  const LEFT = ["A32", "A64", "A65", "A66", "A67", "A81", "A83", "A84", "A86", "B32", "B63"];
-  const { installPack } = await import("./fm1sounds.js");
-  const then = installPack(start, [...placed.factory_a, ...placed.factory_b],
-    { ju06: true, vaV6: false, replaces: served["packs/ju-06-install.json"].replaces.digests }).objs;
-  const nw = backupSide("ChoralRoot 0.46-ju06.4", [...CR_BACKUP_IDS, ...POOL_IDS], [...then]);
-  nw.ju06 = true;
-  const e = await run(nw), kept = parseSoundObjects(nw.objs).slots.filter((x) => x.used);
-  const keptAB = [...placed.factory_a, ...placed.factory_b].slice(0, 126).filter((x) => LEFT.includes(String(x.juno && x.juno.name || x.name).slice(0, 3))).map((x) => readSoundFile(x).name);
-  ok(e.dev.bad === 0 && e.p.$.status.textContent === "Installed. JU-06 has the Juno-106's factory sounds as factory presets: 115 untouched copies removed from the user slots (115 free)" &&
-     kept.length === 13 && kept[0].slot === 1 && kept[0].name === mine.name && kept.some((x) => x.slot === 11 && x.name === readSoundFile(fc[9]).name) &&
-     kept.filter((x) => x.slot !== 1 && x.slot !== 11).map((x) => x.name).join() === keptAB.join() && !e.p.$.done.hidden,
-     `JU-06 packs on 0.46-ju06.4: nothing placed, the 115 untouched A/B copies removed; the user's, the edited one and the 11 left out kept (${e.p.$.status.textContent})`);
-  const n1 = nw.log.length, f = await run(nw);
-  ok(nw.log.length === n1 && f.p.$.status.textContent.startsWith("Installed. JU-06 has the Juno-106's factory sounds as factory presets: 0 untouched copies removed"),
-     "JU-06 packs on 0.46-ju06.4: installed again, nothing to remove, nothing written");
+  const side = backupSide("ChoralRoot 0.46-ju06.4", [...CR_BACKUP_IDS, ...POOL_IDS], [...importSound(pool0, 1, readSoundFile(fa[0])).objs]);
+  side.ju06 = true;
+  const before = new Map(side.objs);
+  const dev = new FakeFM1(image, { identity: "FM-1_920", bk: (id) => (id === "FM-1_920" ? side : null) });
+  const fetched = [];
+  const p = runPage({ navigator: midiOf(dev), fetch: async (url) => (fetched.push(url), pkgFetch(raw)(url)) });
+  await settle();
+  p.$["skip-backup"].checked = true;
+  await p.$.go.fire("click");
+  ok(dev.bad === 0 && !p.$["ju06-pack"] && !fetched.some((u) => u.startsWith("packs/")) && !side.log.length &&
+     POOL_IDS.every((id) => side.objs.get(id) === before.get(id)) && p.$.status.textContent === en.done && !p.$.done.hidden,
+     `JU-06: no checkbox; after an install nothing placed or removed (no pack fetched, the user slots as they were) (${p.$.status.textContent})`);
 }
 // Skip backup: no backup request at all
 {
@@ -1006,11 +950,10 @@ ok(html.includes('data-t="darkRescue"') && /hold OCT- alone and switch it on/.te
   ok(/\[hidden\]\s*\{\s*display:\s*none\s*!important/.test(html), "page: [hidden] wins over a class that sets display (the override box)");
   const src = scriptOf(html);
   ok(count(src, "requestMIDIAccess({") === 1 && count(src, "await midiAccess()") === 6 && /if \(DEMO\) throw new Error/.test(src) &&
-     count(src, "fetch(") === 2 && src.includes("await fetch(rel.pkg)") && src.includes("await fetch(url)") &&
-     src.includes('const JU06_INSTALL = "packs/ju-06-install.json"') && src.includes("await fetchJson(`packs/${f}`)") &&
+     count(src, "fetch(") === 1 && src.includes("await fetch(rel.pkg)") &&
      !/XMLHttpRequest|sendBeacon|WebSocket|EventSource|importScripts|import\(/.test(src),
-     "page: one way to the browser's MIDI (refused in demo mode), two fetches (the chosen version's package; after an install, the JU-06 packs beside the page)");
-  ok(html.includes('<input id="ju06-pack" type="checkbox" checked>'), "page: \"Then place the Juno-106's 128 factory sounds\" ticked unless untouched");
+     "page: one way to the browser's MIDI (refused in demo mode), one fetch (the chosen version's package)");
+  ok(!html.includes('id="ju06-pack"') && !src.includes("packs/"), "page: no JU-06 step after an install (its factory sounds are presets since 0.46-ju06.4)");
   const tvKeys = [...src.matchAll(/\btv\(([^)]*?)[,)]/g)].flatMap((m) => [...m[1].matchAll(/"([A-Za-z0-9]+)"/g)].map((x) => x[1]));
   ok(tvKeys.length >= 12 && tvKeys.every((k) => typeof en[k] === "string"), `texts: every key tv() fills has a text (${tvKeys.length}${tvKeys.filter((k) => typeof en[k] !== "string")})`);
   const used = new Set([...dataT, ...sayKeys, ...tfKeys, ...tvKeys, ...codes, "restoreSkipped", "noBackup", "install"]);

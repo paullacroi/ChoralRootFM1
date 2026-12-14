@@ -26,7 +26,7 @@ the FM-1 restarts and the installed identity is checked.
   fm1_install.py --restore FILE       (write a backup back; ChoralRoot restarts afterwards)
   fm1_install.py PACKAGE.fwsc --backup FILE [--restore FILE]   (back up, install, restore onto the new firmware)
                                       (after a ChoralRoot install with JU-06, the JU-06 sounds sorted out as the web
-                                       installer does, web/packs/ju-06-install.json: from 0.46-ju06.4 the Juno-106's
+                                       installer did until 2026-12-14, web/packs/ju-06-install.json: from 0.46-ju06.4 the Juno-106's
                                        factory sounds are JU-06's factory presets and their untouched copies placed in
                                        the user slots before are removed; on an earlier version its 128 factory sounds
                                        are placed in the free user slots in their order (A11 first), those already
@@ -2721,7 +2721,7 @@ def ju06_install_plan(path=None, manifest=JU06_INSTALL):
 
 
 def run_ju06_pack(up, out, path=None):
-    """after an install (the web installer's "Then sort out the JU-06 sounds", docs/VA.md "JU-06"): on a ChoralRoot
+    """after an install (the web installer's "Then sort out the JU-06 sounds" until 2026-12-14, docs/VA.md "JU-06"): on a ChoralRoot
     that has JU-06 (has_ju06), the packs of web/packs/ju-06-install.json (the Juno-106's factory banks A and B; or
     --ju06-pack FILE) placed by install_pack, the Future Classic sounds placed before and never touched making room
     (its replaces). On a firmware that has those sounds as JU-06's factory presets (ju06_presets_of: 0.46-ju06.4 on),

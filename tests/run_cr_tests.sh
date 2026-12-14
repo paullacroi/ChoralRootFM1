@@ -51,6 +51,10 @@ par_build cc -std=c99 -Wall -Wextra -Werror -pedantic -O2 -o build/host/cr_engin
 t ./build/host/cr_engine_test
 par_build cc -std=c99 -Wall -Wextra -Werror -pedantic -O2 -o build/host/cr_loop_test tests/cr_loop_test.c firmware/src/cr_loop.c firmware/src/cr_engine.c
 t ./build/host/cr_loop_test
+# the step sequencer (firmware/src/cr_seq.c, docs/SEQUENCER.md; the FM-1's, FELUCCA_SEQ): playback, polymeter, swing,
+# conditions, ratchets, the drums, taps, step entry, live recording, the queue, undo, the record, MIDI Clock In
+par_build cc -std=c99 -Wall -Wextra -Werror -pedantic -O2 -o build/host/cr_seq_test tests/cr_seq_test.c firmware/src/cr_seq.c firmware/src/cr_engine.c
+t ./build/host/cr_seq_test
 par_build cc -std=c11 -Wall -Wextra -Werror -pedantic -O2 -o build/host/cr_settings_test tests/cr_settings_test.c firmware/src/cr_settings.c firmware/src/cr_engine.c
 t ./build/host/cr_settings_test
 # the favourites' store (firmware/src/cr_favs.c on storage.c and a simulated NOR): set, clear, a power cycle, a torn

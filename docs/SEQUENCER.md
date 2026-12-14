@@ -45,7 +45,7 @@ does not have.
 - **Voices.** T1 to T4 share the eight loop voices (`CR_MAX_LOOPV`), as loops did. Each chord takes a voice. When all
   eight are busy, the voice that would end first is taken.
 - **Drums.** T5's hits go to `crd_hit`, as the Grids beat's did.
-- **Track count.** `CRS_TRACKS` is a constant: six is about 0.4 KB more RAM per pattern in RAM.
+- **Track count.** `CRS_TRACKS` is a constant: a sixth track is about 0.4 KB more RAM.
 
 Every track has its own:
 - **Length**, 1 to 64 steps (default 16).
@@ -91,11 +91,9 @@ A pattern also has:
   - and when you leave a pattern that has unsaved changes;
   - never while playing: a pattern left while playing is packed into a pending buffer and written at the next stop.
 - **Revert.** GLO + SAVE brings the saved pattern back.
-- **Size.** A pattern holds at most 2 KB packed, its steps and later its p-locks included. A step that would pass that
-  is refused with "pattern full", as a loop's 513th event was ("loop full").
-  - This is far more than a song needs: a pattern with every step of all five tracks set, each step with its own
-    chance, condition, ratchet or voicing, needs about 2.1 KB.
-  - The cap lets two patterns share one 4 KB flash copy.
+- **Size.** Even a pattern with every step of all five tracks set, each with its own chance, condition, ratchet or
+  voicing, packs to 1,796 bytes, so two patterns always fit in one 4 KB flash copy. Nothing is ever refused for
+  room (a loop's 513th event was: "loop full").
 
 ## Playing: KEYS and GRID
 
@@ -274,20 +272,21 @@ typedef struct { uint8_t root, qx, vel, len, st0, st1; } crs_step_t;   /* 6 byte
 
 A track is its 64 steps plus `len` (1-64), `speed` (0-6) and `flags` (bit 0 mute). A pattern is its 5 tracks plus
 `swing` and `transpose`.
-- **RAM:** 1,936 bytes a pattern. RAM holds the open pattern, the one queued (or a copy for a pattern switch) and one
-  track's undo copy: about 4.3 KB, where the looper used 8 KB.
-- **POOL:** the pending save while playing, 4 KB, where the looper used 3.6 KB.
+- **RAM:** 1,944 bytes a pattern. RAM holds the open pattern and one track's undo copy (388 bytes); a queued pattern
+  is read where it was loaded (the UI's buffer). In all about 2.9 KB with the voices and the clock, where the looper
+  used 8 KB.
+- **POOL:** the pending save while playing, as the looper had (3.6 KB).
 
-**The record** (little-endian):
+**The record** (little-endian, `cr_seq_pack` / `cr_seq_unpack`):
 
 ```
-0  u32 "CRS1"   4 u8 version 1   5 u8 tracks (5)   6 u8 swing   7 i8 transpose
-8  per track: u8 len, u8 speed, u8 flags, u8 n, then n steps:
-     u8 index (0..63) | 0x80 when st0/st1 follow, u8 root, u8 qx (T1-T3 only), u8 vel, u8 len (T1-T4 only),
-     [u8 st0, u8 st1]
+0  "CRS1"   4 u8 version 1   5 u8 tracks (5)   6 u8 swing (50-75)   7 i8 transpose (-12..12)
+8  per track: u8 len (1-64), u8 speed (0-6), u8 flags, u8 0, u64 the steps used (bit k: step k), then each used step:
+     u8 root, u8 qx (T1-T3 only), u8 vel | 0x80 when st0 st1 follow, u8 len (T1-T4 only), [u8 st0, u8 st1]
 ```
 
-A pattern packs to 2,048 bytes at most: the editor refuses the step that would pass it.
+An empty pattern is 68 bytes, a full one 1,796 (`CRS_PACK_MAX`). Unpack checks every field (the magic, the version,
+each length, speed, flag, velocity, root, condition and voicing) and refuses a bad record.
 
 **Flash.**
 - Eight objects, each two patterns (pattern 2k+1 and 2k+2), with storage.c's A/B copies and commit record (the loop
@@ -335,6 +334,6 @@ at the selected track of cr_seq: its model, a tap on an empty step to place the 
 
 - **p-locks.** Hold a step and turn a sound's parameter, an effect send or the voicing: that value holds for that step
   only. They are a list of (track, step, parameter, value) applied when the step plays and restored after, through the
-  editor's setters. They count in the pattern's 2 KB.
+  editor's setters. They take the room left in the pattern's half of the flash copy.
 - **Song mode** (a chain of patterns).
 - **Copying a track** into another pattern or track.

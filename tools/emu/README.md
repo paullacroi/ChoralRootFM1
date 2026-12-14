@@ -124,7 +124,9 @@ is named; not in the wasm modules); `EMU_OUTPUT=classic`
 holds Options > Output at Classic whatever the settings say, `EMU_CHORUS=mono` returns the chorus as 0.18 did (one tap
 to both sides: the unit has only the stereo return), `EMU_MASTER=ADC` puts the MASTER pot at ADC (0..1023) at
 power-on (docs/AUDIO-QUALITY.md "Round 3"); `EMU_UI_LOG=N` every UI frame above N
-million host instructions; `EMU_TRACE_LEDS=1` prints the LED bytes and the buttons off / dim / lit after every UI
+million host instructions (every frame, its count 0, where the host counts none: a virtual machine such as GitHub's
+macOS runners, whose kernel gives 0 instructions, or `EMU_NO_INSTR=1` to do the same on a Mac; the summary then says
+`cpu: no host instruction counter` and prints no instruction figure); `EMU_TRACE_LEDS=1` prints the LED bytes and the buttons off / dim / lit after every UI
 frame they (or the held controls) change, and in the window each panel redraw and its time; `EMU_PANEL_CHECK=1`
 compares every partial panel redraw with a whole one, pixel for pixel, with its index, time, device estimate and the screen it drew: kind, view, name / item /
 title, animation clock, ring, message, strips blitted), **the number of non-silent blocks and

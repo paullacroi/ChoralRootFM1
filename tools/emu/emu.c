@@ -532,11 +532,17 @@ static struct { uint64_t frames; double sum_us, max_us, first, last; } ust;
  * tests/fm6_test.c and drum_test.c use, from the PHYS measurements on the device), i.e. ~5880 instructions a
  * sample = the whole 2.9 ms block: device us = instructions / 259 */
 static int headless;
+/* no counter: not headless, not macOS, a virtual machine (GitHub's macOS runners: the kernel counts 0, no PMU in the
+ * guest) or EMU_NO_INSTR=1 (the same on a Mac, to test that case). Then no instruction figure is printed, and
+ * EMU_UI_LOG logs every frame (headless), its count 0: the suites read it as the trace of the screens drawn */
+static int instr_off = -1;
 static uint64_t instr_now(void)
 {
 #ifdef __APPLE__
     struct rusage_info_v4 ri;
-    if (headless && !proc_pid_rusage(getpid(), RUSAGE_INFO_V4, (rusage_info_t *)&ri))
+    if (instr_off < 0)
+        instr_off = getenv("EMU_NO_INSTR") != NULL && strcmp(getenv("EMU_NO_INSTR"), "0");
+    if (headless && !instr_off && !proc_pid_rusage(getpid(), RUSAGE_INFO_V4, (rusage_info_t *)&ri))
         return ri.ri_instructions;
 #endif
     return 0;
@@ -663,6 +669,9 @@ static void print_stats(void)
                100.0 * (double)ist.sum / (double)ist.n / DEV_INSTR_PER_US / BLOCK_US,
                100.0 * (double)ist.max / DEV_INSTR_PER_US / BLOCK_US, (unsigned long long)ist.over,
                (unsigned long long)ist.over80);
+    if (headless && !ist.n)
+        printf("cpu: no host instruction counter (EMU_NO_INSTR, or a virtual machine: proc_pid_rusage counts 0): "
+               "no instruction figures; EMU_UI_LOG logs every frame\n");
     if (ist.ui_n)
         printf("cpu: host instructions per UI frame avg %.0f, max %llu -> device estimate avg %.0f us, max %.0f us\n",
                (double)ist.ui_sum / (double)ist.ui_n, (unsigned long long)ist.ui_max,
@@ -737,19 +746,22 @@ static void ui_frame(double now_us)
     d = perf_us() - t0;
     ui_gap_mark();                                /* (the frame's end: the main loop's own scan is next) */
     ugap.i0 = 0;
-    if (i0 && ust.frames > 20u) {
-        uint64_t di = instr_now() - i0;
-        ist.ui_n++;
-        ist.ui_sum += di;
-        if (di > ist.ui_max)
-            ist.ui_max = di;
-        {   /* EMU_UI_LOG=N: every UI frame above N million host instructions, with the screen it drew */
+    if ((i0 || headless) && ust.frames > 20u) {
+        uint64_t di = i0 ? instr_now() - i0 : 0u;
+        if (i0) {
+            ist.ui_n++;
+            ist.ui_sum += di;
+            if (di > ist.ui_max)
+                ist.ui_max = di;
+        }
+        {   /* EMU_UI_LOG=N: every UI frame above N million host instructions, with the screen it drew; every frame,
+             * its count 0, headless without a counter (instr_now) */
             static double log_m = -1;
             if (log_m < 0) {
                 const char *e = getenv("EMU_UI_LOG");
                 log_m = e ? atof(e) : 1e12;
             }
-            if ((double)di > log_m * 1e6) {
+            if ((double)di > log_m * 1e6 || (!i0 && log_m < 1e12)) {
                 char info[640];
                 emu_fw_ui_info(info, sizeof info);
                 printf("ui: frame %llu at %.3f s: %.1f M instructions (%.0f us device): %s\n",

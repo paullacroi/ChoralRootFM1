@@ -50,6 +50,9 @@ run() {   # run NAME [options]: tools/emu/scripts/NAME.txt to its end, the log i
 }
 num() { sed -n "s/.*$1 \([0-9][0-9]*\).*/\1/p" "$2" | head -1; }
 has() { grep -q "$1" "$2"; }
+# noinstr LOG: the emulator counted no host instructions (a virtual machine, as GitHub's macOS runners, or
+# EMU_NO_INSTR=1: emu.c instr_now): its EMU_UI_LOG traces every frame, with no figure to measure
+noinstr() { grep -q '^cpu: no host instruction counter' "$1"; }
 last_busy() { grep 'parts busy' "$1" | tail -1 | sed -n 's/.*parts busy \([0-9]*\).*/\1/p'; }
 silent_end() {   # the last dump of a log: parts 0 / 1 have no voice left (2 s after the release)
     b=$(last_busy "$OUT/$1.log")
@@ -1048,7 +1051,8 @@ has '^expect sound .*: ok' "$L" && ok "the root keys audition in the editor" || 
 has '^expect led FX on .*: ok' "$L" && has '^expect led SEL dim .*: ok' "$L" && has '^expect led REC on .*: ok' "$L" &&
     ok "LEDs: the group's button lit, the others dim" || bad "editor LEDs"
 u=$(grep -E '^ui: frame .* M instructions .*\): (edit8|stack) ' "$L" | sed -n 's/^ui: frame .*: \([0-9.]*\) M instructions.*/\1/p' | sort -n | tail -1)
-[ "${u:-0}" = 0 ] || [ "${u%.*}" -lt 10 ] && ok "UI frames on the sound pages: max ${u:-<5} M host instructions (< 10)" || bad "a UI frame of $u M instructions"
+if noinstr "$L"; then ok "UI frames on the sound pages: not measured (no instruction counter on this host)"
+else [ "${u:-0}" = 0 ] || [ "${u%.*}" -lt 10 ] && ok "UI frames on the sound pages: max ${u:-<5} M host instructions (< 10)" || bad "a UI frame of $u M instructions"; fi
 silent_end cr_editor
 
 echo "the editor: no slide, responsiveness (a detent drawn in the next frame), the quick modulation mapping"
@@ -1160,7 +1164,8 @@ done
     ok "Options: the battery at the top line's right end: $OUT/cr_glow_options.ppm" || bad "Options: no battery on the Options page"; }
 has '^edit: group OSC screen 1 lane 1 part 0' "$L" && ok "VINYL KEYS: OSC 4's NOISE VINYL glyph: $OUT/cr_modes_noise.ppm" || bad "VINYL KEYS OSC"
 u=$(grep -E '^ui: frame .* M instructions .*\): (edit8|stack) ' "$L" | sed -n 's/^ui: frame .*: \([0-9.]*\) M instructions.*/\1/p' | sort -n | tail -1)
-[ "${u:-0}" = 0 ] || [ "${u%.*}" -lt 10 ] && ok "UI frames with the morph / noise glyphs and the FTYPE band: max ${u:-<5} M host instructions (< 10)" || bad "a UI frame of $u M instructions"
+if noinstr "$L"; then ok "UI frames with the morph / noise glyphs and the FTYPE band: not measured (no instruction counter on this host)"
+else [ "${u:-0}" = 0 ] || [ "${u%.*}" -lt 10 ] && ok "UI frames with the morph / noise glyphs and the FTYPE band: max ${u:-<5} M host instructions (< 10)" || bad "a UI frame of $u M instructions"; fi
 silent_end cr_editor_modes
 run cr_editor_steps --wav "$OUT/cr_editor_steps.wav"
 run cr_editor_ref --wav "$OUT/cr_editor_ref.wav"
@@ -2427,8 +2432,8 @@ m4=$(ms 4); m5=$(ms 5); m6=$(ms 6)
     ok "a wrap: INIT -> 25, the last, lights the 25 in ${m5##* } frames, 25 -> INIT darkens them in ${m6##* } (15 ms a frame: inside 420 ms, cr_draw.c CR_FILL_MAX; the read-out lives 900)" \
     || bad "the wrap: 05 -> INIT $m4 / INIT -> 25 $m5 / 25 -> INIT $m6"
 m7=$(ms 7); m8=$(ms 8); m9=$(ms 9); m10=$(ms 10); m11=$(ms 11)
-set -- $m8; a8=$3; set -- $m9; a9=$3; set -- $m10
-[ "${a8:-0}" -ge 1 ] && [ "${a9:-0}" -ge "${a8:-9}" ] && [ "$4" = 2 ] && [ "$2" -le 5 ] && [ "$1" = 2 ] && [ "${m11% *}" = "2 3 2 3 25" ] &&
+set -- $m8; a8=${3:-}; set -- $m9; a9=${3:-}; set -- $m10 '' '' '' ''
+[ "${a8:-0}" -ge 1 ] && [ "${a9:-0}" -ge "${a8:-9}" ] && [ "$4" = 2 ] && [ "${2:-9}" -le 5 ] && [ "$1" = 2 ] && [ "${m11% *}" = "2 3 2 3 25" ] &&
     ok "turned on while the stripes move (a detent every 40 ms: 03 04 05, back to 02): each step goes on from where they stand ($a8, $a9), never from none; after another meter (the fx amount) 02 -> 03 from 2" \
     || bad "steps under way: $m7 / $m8 / $m9 / $m10 / after another meter $m11"
 m12=$(ms 12); m13=$(ms 13); m14=$(ms 14); m15=$(ms 15); m16=$(ms 16)

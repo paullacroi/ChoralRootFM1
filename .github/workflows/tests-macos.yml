@@ -2,6 +2,10 @@
 # What tests.yml cannot run on Linux, on macOS as the suites are written (clang, Homebrew's SDL2 and FriBiDi):
 #   - the emulator (CoreMIDI): emu_build, test_cr, test_persist;
 #   - regress.c with its CPU budget (the kernel's instruction count, against tests/cpu_baseline.txt).
+# GitHub's macOS runners are virtual machines: their kernel counts no instructions (proc_pid_rusage gives 0). The
+# emulator then traces every UI frame without a figure (tools/emu/emu.c instr_now, EMU_NO_INSTR=1 does the same on a
+# Mac) and its suites skip the two frame-size checks; regress.c says so and does not check the CPU budget, which only
+# a real Mac measures.
 # On every pull request to main, every push to main, and by hand, beside tests.yml. Not required by main's rule:
 # GitHub's macOS runners are often short (2026-12-11: three runs out of four waited 15 minutes and were cancelled),
 # so a run with no runner must not hold a merge. Read its result on the pull request.

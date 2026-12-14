@@ -51,7 +51,7 @@ par_build cc -std=c99 -Wall -Wextra -Werror -pedantic -O2 -o build/host/cr_engin
 t ./build/host/cr_engine_test
 par_build cc -std=c99 -Wall -Wextra -Werror -pedantic -O2 -o build/host/cr_loop_test tests/cr_loop_test.c firmware/src/cr_loop.c firmware/src/cr_engine.c
 t ./build/host/cr_loop_test
-# the step sequencer (firmware/src/cr_seq.c, docs/SEQUENCER.md; the FM-1's, FELUCCA_SEQ): playback, polymeter, swing,
+# the step sequencer (firmware/src/cr_seq.c, docs/SEQUENCER.md; the FM-1's, CR_SEQ): playback, polymeter, swing,
 # conditions, ratchets, the drums, taps, step entry, live recording, the queue, undo, the record, MIDI Clock In
 par_build cc -std=c99 -Wall -Wextra -Werror -pedantic -O2 -o build/host/cr_seq_test tests/cr_seq_test.c firmware/src/cr_seq.c firmware/src/cr_engine.c
 t ./build/host/cr_seq_test
@@ -125,6 +125,9 @@ t align
 # backup / restore SysEx (cr_backup.c) on the emulator's firmware build (tools/emu/emu_firmware.h; macOS: os_unfair_lock)
 par_build cc -std=gnu11 -O1 -w -Ibuild/gen -Ifirmware/src -Itests -DCZ_FACTORY_RAW -o build/host/cr_backup_test tests/cr_backup_test.c -lm
 t ./build/host/cr_backup_test
+# the pattern objects 64..71 (the step sequencer's firmware, CR_SEQ 1: LIST, GET, PUT, refused, busy)
+par_build cc -std=gnu11 -O1 -w -Ibuild/gen -Ifirmware/src -Itests -DCZ_FACTORY_RAW -o build/host/cr_seq_backup_test tests/cr_seq_backup_test.c -lm
+t ./build/host/cr_seq_backup_test
 par_build cc -std=gnu11 -O1 -w -Ibuild/gen -Ifirmware/src -Itests -o build/host/cr_pool_test tests/cr_pool_test.c -lm
 t ./build/host/cr_pool_test
 # the FM-1's second resource region refused (cr_res.h CR_RES2, HISTORY 3y296): the factory presets' lists, FM6's voices

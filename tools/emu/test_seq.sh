@@ -3,6 +3,7 @@
 # Headless acceptance of the step sequencer (CR_SEQ, docs/SEQUENCER.md) on its emulator, build/host/emu_seq:
 #   sh tools/emu/test_seq.sh       builds it (EMU_SEQ=1 tools/emu/build.sh) when a source is newer, runs
 #                                  tools/emu/scripts/seq_*.txt and reads their dumps' "seq:" / "seqTn:" lines
+#                                  and the patterns across a relaunch (seq_persist_set / _check on one flash file)
 # Screenshots: build/emu/test/seq_*.ppm (and the logs).
 set -u
 export LC_ALL=C                     # (the logs carry the firmware's raw glyph bytes: see test_cr.sh)
@@ -58,6 +59,22 @@ a=$(Q seq_grid 9)
 for c in a c e f g; do
     [ -s "$OUT/seq_grid_$c.ppm" ] || bad "screenshot seq_grid_$c.ppm missing"
 done
+
+# ---- the patterns across a relaunch (the file-backed flash, as tools/emu/test_persist.sh): run 1 sets patterns 1 and 2
+# and opens 3 (each saved as it is left), quits without the global SAVE; run 2 on the same file reads them back
+FLASH=$OUT/seq_flash.bin
+rm -f "$FLASH"
+"$EMU" --headless --flash "$FLASH" --script "$S/seq_persist_set.txt" >"$OUT/seq_persist_1.log" 2>&1 || bad "seq_persist_set: exit status"
+"$EMU" --headless --flash "$FLASH" --script "$S/seq_persist_check.txt" >"$OUT/seq_persist_2.log" 2>&1 || bad "seq_persist_check: exit status"
+a=$(Q seq_persist_1 3)
+[ "$(f "$a" pattern)" = 3 ] && [ "$(f "$a" used)" = 0003 ] && grep -q "^seq: save pattern 1 " "$OUT/seq_persist_1.log" &&
+    grep -q "^seq: save pattern 2 " "$OUT/seq_persist_1.log" && ok "run 1: patterns 1 and 2 saved as they were left (used 0003)"     || bad "run 1: $a"
+a=$(Q seq_persist_2 1)
+[ "$(f "$a" used)" = 0003 ] && [ "$(f "$a" pattern)" = 1 ] && [ "$(T seq_persist_2 1 1)" = "x...x..........." ] &&
+    [ "$(T seq_persist_2 1 5)" = "1..............." ] && ok "run 2: at power-on patterns 1 and 2 used, pattern 1 open as saved"     || bad "run 2 at power-on: $a / $(T seq_persist_2 1 1) / $(T seq_persist_2 1 5)"
+a=$(Q seq_persist_2 3)
+[ "$(f "$a" pattern)" = 2 ] && [ "$(T seq_persist_2 3 5)" = "..1............." ] && [ "$(T seq_persist_2 3 1)" = "................" ] &&
+    ok "run 2: pattern 2 read from flash (T5 KICK on step 3)" || bad "run 2 pattern 2: $a / $(T seq_persist_2 3 5)"
 
 echo
 if [ $fail -eq 0 ]; then echo "test_seq: all checks passed"; else echo "test_seq: FAILED"; fi

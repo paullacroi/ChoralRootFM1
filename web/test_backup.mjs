@@ -5,8 +5,9 @@
 // validation before the first write, restore order (live music last) and abort on a failed chunk;
 // ChoralRoot's objects (9 the VA patches, 40..49 the loops), a ChoralRoot round trip, busy retries, RESTART,
 // and the archives across firmwares (Felucca -> ChoralRoot, ChoralRoot -> Felucca: the settings record cut back);
-// the progressions (24, issue 64): captured, restored where the firmware lists 24, reported skipped where it does not.
-import { BACKUP_IDS, CR_BACKUP_IDS, BACKUP_CMD, unitIdOf, bkU32, bkR32, bkPack, bkUnpack, bkCrc, bkManifest, readBackup, captureBackup,
+// the progressions (24, issue 64): captured, restored where the firmware lists 24, reported skipped where it does not;
+// the step sequencer's patterns (64..71): their records read, and archives across the looper and the sequencer.
+import { BACKUP_IDS, CR_BACKUP_IDS, CR_SEQ_BACKUP_IDS, CR_PAT_IDS, patternHeader, patternParts, patternObject, patternRecord, PAT_SPEEDS, BACKUP_CMD, unitIdOf, bkU32, bkR32, bkPack, bkUnpack, bkCrc, bkManifest, readBackup, captureBackup,
   restoreBackup, deviceInfo, restartDevice, backupFileName, backupFamily, objectName } from "./fm1backup.js";
 import { progSimFactory, progDecode } from "./fm1prog.js";
 
@@ -185,6 +186,59 @@ const crObjs = [[1, per(S5, PER5, 7)], [6, rnd(3080, 8)], [8, rnd(3612, 9)], [9,
      !onFel.objs.has(9) && !onFel.objs.has(10),
      "choralroot -> felucca: banks and FM6 bank sent (the device's own check takes or refuses its layout), VA / FM6 patches and loops skipped");
   ok(backupFamily("ChoralRoot 0.1") === "choralroot" && backupFamily("MELODEE 1") === "other", "families");
+}
+
+/* ------------------------------------------------------- the step sequencer's patterns --- */
+// two records as the firmware packs them (firmware/src/cr_seq.c cr_seq_pack, written by a C program on the engine):
+// an empty pattern; and T1 four chords, T2 12 steps at x3/2 muted with a progression's chord and properties, T4 four
+// notes, T5 32 hits over 64 steps, swing 66, transpose -5
+const PAT_EMPTY_HEX = "43525331010532001004000000000000000000001004000000000000000000001004000000000000000000001004000000000000000000001004000000000000" +
+  "00000000";
+const PAT_FULL_HEX = "43525331010542fb1004000011110000000000003c0064043c0064043c0064043c0064040c050100000800000000000040d2d0080d4310040000000000000000" +
+  "0000100400004444000000000000245a02245a02245a02245a024004000055555555555555550164086408640864016408640864086401640864086408640164" +
+  "0864086408640164086408640864016408640864086401640864086408640164086408640864";
+{
+  const hex = (h) => Uint8Array.from(h.match(/../g).map((x) => parseInt(x, 16)));
+  const e = patternHeader(hex(PAT_EMPTY_HEX)), f = patternHeader(hex(PAT_FULL_HEX));
+  ok(e && e.valid && e.steps === 0 && e.swing === 50 && e.tracks.every((t) => t.len === 16 && t.speed === 4 && !t.muted),
+     "patterns: an empty record reads (16 steps a track at x1, swing 50, no step)");
+  ok(f && f.valid && f.steps === 41 && f.swing === 66 && f.transpose === -5 && f.tracks.map((t) => t.steps).join() === "4,1,0,4,32" &&
+     f.tracks[1].len === 12 && PAT_SPEEDS[f.tracks[1].speed] === "x3/2" && f.tracks[1].muted && f.tracks[4].len === 64,
+     "patterns: the full record reads as the firmware packed it (steps per track, lengths, speed, mute, swing, transpose)");
+  const full = hex(PAT_FULL_HEX);
+  ok(!patternHeader(full.slice(0, -1)).valid && !patternHeader(Uint8Array.from([...full, 0])).valid &&
+     !patternHeader(Uint8Array.from(full, (b, i) => (i === 3 ? 0x32 : b))).valid && patternHeader(new Uint8Array(0)) === null,
+     "patterns: a byte short, a byte too many, another magic: not valid; no bytes: empty");
+  const o = patternObject(full, null), parts = patternParts(o);
+  ok(o.length === 4 + full.length && parts.b === null && parts.a.every((b, i) => b === full[i]) && patternObject(null, null).length === 0 &&
+     patternParts(new Uint8Array(0)).a === null && patternParts(Uint8Array.from([1, 0, 0, 0])) === null,
+     "patterns: an object of one pattern and its parts; two empty: no bytes; lengths that do not add up: null");
+  const spec = { swing: 66, transpose: -5, tracks: [
+    { steps: [0, 4, 8, 12].map((k) => ({ k, root: 60, vel: 100, len: 4 })) },
+    { len: 12, speed: 5, muted: true, steps: [{ k: 11, root: 64, qx: 0xD2, vel: 80, len: 8, st0: 1 | 3 << 2, st1: 3 | 2 << 5 }] },
+    {},
+    { steps: [2, 6, 10, 14].map((k) => ({ k, root: 36, vel: 90, len: 2 })) },
+    { len: 64, steps: Array.from({ length: 32 }, (_, i) => ({ k: 2 * i, root: (2 * i) % 8 ? 8 : 1, vel: 100 })) }] };
+  const enc = patternRecord(spec);
+  ok(enc.length === full.length && enc.every((b, i) => b === full[i]) && patternRecord().every((b, i) => b === hex(PAT_EMPTY_HEX)[i]),
+     "patterns: patternRecord packs byte for byte as the firmware (the full and the empty record)");
+  ok(objectName(64) === "patterns 1-2" && objectName(71) === "patterns 15-16" && CR_SEQ_BACKUP_IDS.includes(64) &&
+     !CR_SEQ_BACKUP_IDS.includes(40) && CR_SEQ_BACKUP_IDS.length === CR_BACKUP_IDS.length - 2, "patterns: names, the sequencer's ids (64..71, no 40..49)");
+  // a looper archive onto the sequencer's firmware: its loops skipped and never sent, the rest restored; the
+  // sequencer's archive onto it: the patterns go back byte for byte; onto a looper: the patterns skipped, never sent
+  const seqOpt = { ids: CR_SEQ_BACKUP_IDS, version: "ChoralRoot 0.46-seq.1", sizes: { 1: undefined } };
+  const looper = device(crObjs, crOpt), loopFile = await captureBackup(looper.request, "ChoralRoot 0.46");
+  const seqDev = device([], seqOpt), r1 = await restoreBackup(seqDev.request, loopFile);
+  ok([40, 44, 49].every((id) => r1.skipped.includes(id)) && !seqDev.log.some((x) => x >= 40 && x <= 49) && r1.restored.includes(23) &&
+     r1.restored.at(-1) === 1, "patterns: a looper archive on the sequencer: loops 40..49 skipped, never sent; the rest restored");
+  const pats = [[64, patternObject(full, hex(PAT_EMPTY_HEX))], [66, patternObject(null, full)]];
+  const seqSrc = device([...crObjs.filter(([id]) => id < 40), ...pats], seqOpt), seqFile = await captureBackup(seqSrc.request, seqOpt.version);
+  ok(seqFile.objects.filter((o) => o.id >= 64).length === 8 && seqFile.objects.find((o) => o.id === 66).size === 4 + full.length &&
+     !seqFile.objects.some((o) => o.id >= 40 && o.id <= 49), "patterns: the sequencer's capture holds 64..71, no loop slot");
+  const seqDst = device([], seqOpt), r2 = await restoreBackup(seqDst.request, seqFile);
+  ok(pats.every(([id, v]) => seqDst.objs.get(id).every((b, i) => b === v[i])) && !r2.skipped.length, "patterns: sequencer -> sequencer: byte for byte");
+  const loopDst = device([], crOpt), r3 = await restoreBackup(loopDst.request, seqFile);
+  ok(CR_PAT_IDS.every((id) => r3.skipped.includes(id)) && !loopDst.log.some((x) => x >= 64), "patterns: sequencer -> looper: 64..71 skipped, never sent");
 }
 
 console.log(fails ? `BACKUP WEB TESTS FAILED (${fails})` : "backup web tests passed");

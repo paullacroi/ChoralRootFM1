@@ -17,6 +17,8 @@
 // - the progressions (object 24, issue 64): read from a firmware that lists them, a Ripchord preset placed into a slot,
 //   a chord edited, sent (one PUT of 24), read back, Undo; the factory set (a PUT of 0 bytes); an invalid object refused
 //   (rc 2), busy refused; a firmware without 24: not read, never written, the page's view hidden
+// - the step sequencer's patterns (64..71, a 0.46-seq FM-1): read, kept, placed, swapped, deleted, Undo, a loop file and
+//   a malformed object refused, the library; a looper's FM-1 keeps its loops
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -33,6 +35,8 @@ import {
   managerPorts, MANAGER_PORT_RE, pickUnit, favUserSlots, favsClearSlots, replacedRows, replacedOf, managerRestorePresets, managerDeleteAll, managerDeleteRows,
   restorePresetsText, deleteAllText, managerEngines, favMarks, favOf, favKeyOf, keepable, P5_NO_PACK, simP5Patch, managerNotesSummary,
   progressionsListed, managerProgWrite,
+  patternsListed, slotKind, kindRows, kindSwap, kindDelete, managerPatterns, patternSummary, keepPattern, patternFileName, readPatternFile, placePattern,
+  PATTERN_FORMAT, SIM_SEQ_IDS, simPatterns,
   loopChordNotes, loopProgNotes, loopEvents, parseLoopOrder, loopsToMidi, loopMidiFileName, loopOrderSummary,
 } from "./fm1manager.js";
 
@@ -127,7 +131,7 @@ ok(fullErr && /All 32 user slots/.test(fullErr.message), "place new with 32 slot
 sim.playing = true;
 const depth = s.history.length;
 let busy = null; try { await s.apply(managerRename(s.objs, P(s.objs)[12][2], "BUSY")); } catch (e) { busy = e; }
-ok(busy && busy.rc === 3 && /Stop the loop on the FM-1 first/.test(writeErrorText(busy)) && s.history.length === depth, "busy (rc 3): refused, \"Stop the loop on the FM-1 first\", no undo step");
+ok(busy && busy.rc === 3 && /Stop the loop or the sequencer on the FM-1 first/.test(writeErrorText(busy)) && s.history.length === depth, "busy (rc 3): refused, \"Stop the loop or the sequencer on the FM-1 first\", no undo step");
 sim.playing = false;
 
 // undo every step back to the start
@@ -198,7 +202,7 @@ const syx = exportSyx(objs0, 2);
 const sItems = libraryItemsFromFile("t.syx", syx.bytes);
 ok(sItems.length === 1 && sItems[0].engine === 14 && sItems[0].patch, "library: a CZ-1 .syx -> a CZ-1 item with its tone");
 let bad = null; try { libraryItemsFromFile("x.json", "{}"); } catch (e) { bad = e; }
-ok(bad && /not a sound, loop, pack, backup or \.syx/.test(bad.message), "library: an unknown file is refused");
+ok(bad && /not a sound, loop, pattern, pack, backup or \.syx/.test(bad.message), "library: an unknown file is refused");
 const store = new LibraryStore(null);
 const key = await store.add(items[0]); await store.add(sItems[0]);
 const got = await store.all();
@@ -431,7 +435,7 @@ ok(site.includes('"manager.html"') && site.includes("fm1manager.js") && site.inc
     ok(patchAt(back.objs, w.slot)[1] === 5 && w.notes.length === 1, "gate: the 0.22 simulator (?sim=pool): written and read back as version 5");
     ok(["managerPlace(session.objs, r.file, t, keepOpts())", "managerReplaceFactory(session.objs, ui.tab, files, from, keepOpts())"].every((x) => html.includes(x)) &&
        html.split("managerPlaceAll(session.objs, items.map((it) => it.file), keepOpts())").length === 3 && html.includes("const keepOpts = () => ({ firmware,") &&
-       html.includes('SIM_FW || (pool ? "0.22" : "0.15")') && html.includes(".dn2pst,.dn2snd"),
+       html.includes('SIM_FW || (seq ? "0.46-seq.1" : pool ? "0.22" : "0.15")') && html.includes(".dn2pst,.dn2snd"),
        "page: every Place passes the FM-1's firmware (the gate); ?fw= sets the simulator's; the picker takes .dn2pst / .dn2snd");
   }
   // Replace factory (DN-3): an FM-1 with its 128 slots free, FM TONE's 16 factory presets replaced in pool order
@@ -922,5 +926,55 @@ ok(["view-tabs", "view-prog", "prog-view", "pg-slots", "pg-meter", "pg-bytes", "
   ok(refused && refused.rc === 2, "JU-06: a JU-06 record forced onto a firmware without it: refused (rc 2), as cr_backup.c crb_bank_ok does");
 }
 
+/* ------------------------------------------------------- the step sequencer's patterns --- */
+// a 0.46-seq FM-1 (it lists 64..71, no loop slot): the 16 patterns read, kept as files, placed, swapped, deleted,
+// written and read back, Undo; a loop file refused; a malformed object refused by the unit (rc 2); a looper's FM-1:
+// patternsListed false, its loops as before
+{
+  const SEQV = "ChoralRoot 0.46-seq.1", sim = makeSimFM1(simPatterns(simObjects(6, true)), { version: SEQV, ids: SIM_SEQ_IDS }), s = new ManagerSession(sim.request);
+  await s.read();
+  const rows = managerPatterns(s.objs);
+  ok(patternsListed(s) && slotKind(s) === "pattern" && !s.listed.some((id) => id >= 40 && id <= 49) && rows.length === 16 &&
+     rows.filter((r) => r.used).map((r) => r.slot).join() === "1,2,6", "patterns: a sequencer FM-1: 16 patterns read, 1, 2 and 6 hold steps, no loop slot");
+  ok(patternSummary(rows[0].header) === "8 steps · T1 4 · T4 4" && /T5 16/.test(patternSummary(rows[1].header)) && /swing 58%/.test(patternSummary(rows[1].header)) &&
+     patternSummary(rows[5].header) === "2 steps · T2 2/12 x3/2 · transpose +2" && patternSummary(rows[2].header) === "empty",
+     "patterns: the summaries (steps per track, length, speed, swing, transpose; empty)");
+  const f1 = keepPattern(s.objs, 1, { firmware: SEQV, created: "2026-12-14T10:00:00Z" });
+  ok(f1.format === PATTERN_FORMAT && f1.slot === 1 && f1.steps === 8 && patternFileName(1, new Date("2026-12-14T10:00:00Z")) === "choralroot-pattern-1-20261214.json" &&
+     readPatternFile(JSON.stringify(f1)).header.steps === 8, "patterns: Keep pattern 1 as a file; its name; the file reads back");
+  let e1 = null; try { keepPattern(s.objs, 3); } catch (e) { e1 = e; }
+  let e2 = null; try { readPatternFile(keepLoop(simObjects(), 1)); } catch (e) { e2 = e; }
+  ok(e1 && /empty/.test(e1.message) && e2 && /loop file/i.test(e2.message), "patterns: an empty pattern is not kept; a loop file is refused with a message");
+  const l0 = sim.log.length;
+  await s.apply(placePattern(s.objs, 3, f1));
+  ok(sim.log.slice(l0).join() === "65" && managerPatterns(s.objs)[2].used && managerPatterns(s.objs)[3].header === null,
+     "patterns: pattern 1 placed into 3: one object written (65, patterns 3-4), read back, 4 still empty");
+  await s.apply(kindSwap("pattern", s.objs, 2, 3));
+  const sw = managerPatterns(s.objs);
+  ok(sw[1].header.steps === 8 && sw[2].header.tracks[4].steps === 16 && sim.log.slice(-2).join() === "64,65",
+     "patterns: swap 2 and 3 across two objects (64, 65 written): each holds the other's");
+  await s.apply(kindDelete("pattern", s.objs, [1, 6]));
+  ok(!managerPatterns(s.objs)[0].used && !managerPatterns(s.objs)[5].used && managerPatterns(s.objs)[1].used && !s.objs.get(66).length,
+     "patterns: delete 1 and 6: 1 gone, 2 kept in the same object, object 66 empty");
+  await s.undo(); await s.undo(); await s.undo();
+  ok(managerPatterns(s.objs).filter((r) => r.used).map((r) => r.slot).join() === "1,2,6", "patterns: three Undo: the patterns as read");
+  let bad = null;
+  try { await s.apply({ changed: [{ id: 67, bytes: Uint8Array.from([5, 0, 0, 0, 1, 2, 3, 4, 5]) }], objs: s.objs }); } catch (e) { bad = e; }
+  ok(bad && bad.rc === 2 && !(sim.objs.get(67) || new Uint8Array(0)).length, "patterns: a malformed object refused by the unit (rc 2), nothing stored");
+  const items = libraryItemsFromFile("seq.json", JSON.stringify(await captureBackup(sim.request, SEQV)));
+  ok(items.filter((x) => x.type === "pattern").map((x) => x.name).join() === "pattern 1,pattern 2,pattern 6" && !items.some((x) => x.type === "loop") &&
+     libraryItemsFromFile("p.json", JSON.stringify(f1))[0].type === "pattern", "patterns: the library takes a pattern file and a sequencer backup's patterns");
+  const loopFm1 = makeSimFM1(simObjects(6, true), { version: "ChoralRoot 0.46", ids: SIM_POOL_IDS }), sl = new ManagerSession(loopFm1.request);
+  await sl.read();
+  ok(!patternsListed(sl) && slotKind(sl) === "loop" && kindRows("loop", sl.objs).length === 10 && !sl.listed.includes(64), "patterns: a looper FM-1: its 10 loop slots, no pattern");
+}
+
+{ // the page: the slots tab follows the FM-1 (LOOPS or PATTERNS), ?sim=seq, no MIDI for patterns
+  const html = readFileSync(join(HERE, "manager.html"), "utf8");
+  ok(html.includes('${sk() === "pattern" ? "PATTERNS" : "LOOPS"}') && html.includes("kindRows(sk(), session.objs)") && html.includes("kindPlace(sk(), session.objs, slot, items[0].file)") &&
+     html.includes("kindSwap(sk(), session.objs, from.loop, target.slot)") && html.includes("kindDelete(sk(), session.objs, d.map((l) => l.slot))") &&
+     html.includes('$("save-midi").hidden = !loops || sk() === "pattern"') && html.includes("simPatterns(simObjects(30, true))") && !/managerLoops|keepLoop|placeLoop|swapLoops|deleteLoop/.test(html),
+     "page: the slots tab is the FM-1's (LOOPS or PATTERNS: rows, Place, Keep, Swap, Delete by its kind), ?sim=seq, no MIDI for patterns");
+}
 if (failed) { console.log(`${failed} manager test(s) FAILED`); process.exit(1); }
 console.log("manager tests passed");

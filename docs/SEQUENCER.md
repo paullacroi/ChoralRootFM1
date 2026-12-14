@@ -298,10 +298,18 @@ each length, speed, flag, velocity, root, condition and voicing) and refuses a b
   Nothing is erased at start-up, and the old loops are not converted (the owner's choice).
 
 **Backups and clients.**
-- The backup objects 40-47 are the eight pattern objects; 48 and 49 are gone.
-- `web/fm1backup.js`, `web/fm1manager.js` and `tools/fm1_install.py` list patterns.
-- A loop file or a backup's loop objects are refused with "a loop from the looper: this firmware has the step
-  sequencer".
+- The eight pattern objects are backup objects **64-71** (object k: patterns 2k+1 and 2k+2). They are not 40-47:
+  a new id keeps a looper's archive and a sequencer's archive apart, so neither can write its record into the other's
+  objects. This firmware does not list 40-49.
+- An object is `la` u16, `lb` u16, then pattern 2k+1's record (`la` bytes, 0: never saved) and pattern 2k+2's (`lb`).
+  `BACKUP_PUT` takes 0 bytes (both patterns gone) or 4 to 4 + 2 × 1,796 bytes; the commit checks that the lengths add
+  up and that each record unpacks to its last byte, or answers rc 2 with nothing written. Busy (rc 3) while the
+  sequencer plays or a pattern load is on its way.
+- Restoring a looper's archive here: its loops (40-49) stay in the file and are reported "not used by this
+  firmware"; the rest is restored. A sequencer's archive on a looper: the patterns stay in the file the same way.
+- `web/fm1backup.js` (names, `patternHeader`, `patternRecord`), `web/fm1manager.js` (the PATTERNS tab: Keep, Place,
+  Swap, Delete, the `choralroot-pattern` file; `?sim=seq`) and `tools/fm1_install.py` list the patterns. A loop file
+  placed on the sequencer is refused: "A loop file: loops do not play on the step sequencer".
 
 ## What goes, what stays
 

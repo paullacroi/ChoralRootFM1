@@ -1330,7 +1330,7 @@ BK_PEAK = 78                                      # read-only: the audio ISR's w
 BK_USB = 79                                       # read-only: ChoralRoot In's rate and its 48 kHz counters (crb_usb), --debug
 BK_BLE = 81                                       # read-only: Bluetooth, the radio's state (cr_ble.c cr_ble_debug), --debug
 BK_BLE_TEST = 82                                  # a BLE_DIAG build: the bisection's mask, at the next power-on, --ble-test
-STUB_RC = {1: "bad request", 3: "busy: close EDIT / SAVE on the FM-1, stop recording the loop",
+STUB_RC = {1: "bad request", 3: "busy: close EDIT / SAVE on the FM-1, stop recording the loop or the sequencer",
            127: "no boot stub of version 2 or later on this firmware"}
 SELECT_RC = {1: "bad part or engine", 2: "bad pool position", 3: "busy: close EDIT / SAVE on the FM-1"}
 DEBUG_NAMES = ["ms", "halves", "max_us", "late", "nested", "timer_irqs", "ui_frames", "last_us",
@@ -1371,8 +1371,11 @@ CR_IDS = [1, 6, 7, 8, 9, 10, 11, 12, 13] + list(range(14, 22)) + [22, 23, 24] + 
 # favourites (0.22 on; a firmware before it does not list 23, and a restore skips what the FM-1 does not list), 24 the
 # progressions (issue 64, firmware/src/cr_prog.h: listed with what the unit plays, stored or its factory set; a firmware
 # without them does not list 24, so a restore reports it skipped), 40..49 loops; no samples)
-KNOWN_IDS = set(FELUCCA_IDS) | set(CR_IDS)
-BK_RC = {1: "invalid object, size or request", 2: "the data failed validation", 3: "busy: stop the loop on the FM-1",
+CR_PAT_IDS = list(range(64, 72))   # fm1backup.js CR_PAT_IDS: the step sequencer's firmware (0.46-seq, docs/SEQUENCER.md)
+# lists its 16 patterns (two an object) in the loops' place: a looper's archive restored there skips its loops, a
+# sequencer's archive restored on a looper skips its patterns
+KNOWN_IDS = set(FELUCCA_IDS) | set(CR_IDS) | set(CR_PAT_IDS)
+BK_RC = {1: "invalid object, size or request", 2: "the data failed validation", 3: "busy: stop the loop or the sequencer on the FM-1",
          4: "flash write failed", 5: "stale session: start again"}
 PER4, PER5, CR_BLOCK = 0x50455234, 0x50455235, 192
 DELAY.update({"bk_busy": 1.0, "bk_busy_tries": 120})
@@ -1464,6 +1467,8 @@ def object_name(i):
         return f"sample slot {i - 31}"
     if 40 <= i <= 49:
         return f"loop slot {i - 39}"
+    if 64 <= i <= 71:
+        return f"patterns {2 * (i - 64) + 1}-{2 * (i - 64) + 2}"
     if 50 <= i <= 62:                              # 0.22: the sound pool's banks (10 slots each, the last 121..128)
         a = (i - 50) * 10 + 1
         return f"user sounds {a:03d}-{min(a + 9, 128):03d}"
@@ -1573,7 +1578,7 @@ def bk_get_object(bl, i, size, chunk=lambda n: None):
 
 
 def bk_retry(fn, busy=lambda: None):
-    """fn(), sent again while the FM-1 answers rc 3 (busy: the loop plays), a second apart"""
+    """fn(), sent again while the FM-1 answers rc 3 (busy: the loop or the sequencer plays), a second apart"""
     for k in range(int(DELAY["bk_busy_tries"]) + 1):
         try:
             return fn()
@@ -1777,7 +1782,7 @@ def run_restore(up, path, out, ask, yes):
         prog = Progress(out)
         try:
             restored, skipped = restore(bl, text, lambda d, t: prog.put(f"restoring {d * 100 // max(1, t):3d}%"),
-                                        lambda: prog.put("busy: stop the loop on the FM-1"))
+                                        lambda: prog.put("busy: stop the loop or the sequencer on the FM-1"))
         finally:
             prog.end()
         if fam == "choralroot":                   # (the restart is asked for, its answer waited for 2 s; not the
@@ -2755,7 +2760,7 @@ def run_ju06_pack(up, out, path=None):
             changes, placed, same, left = install_pack(objs, sounds, replaces=replaces, va_v6=va_v6_of(version))
             if changes:
                 write_sounds(bl, changes, lambda d, t: prog.put(f"placing the JU-06 sounds {d * 100 // max(1, t):3d}%"),
-                             lambda: prog.put("busy: stop the loop on the FM-1"))
+                             lambda: prog.put("busy: stop the loop or the sequencer on the FM-1"))
         finally:
             prog.end()
     except InstallError as e:
@@ -2780,7 +2785,7 @@ def _ju06_remove(bl, out, version, remove):
         changes, removed = remove_untouched(objs, remove)
         if changes:
             write_sounds(bl, changes, lambda d, t: prog.put(f"removing the JU-06 copies {d * 100 // max(1, t):3d}%"),
-                         lambda: prog.put("busy: stop the loop on the FM-1"))
+                         lambda: prog.put("busy: stop the loop or the sequencer on the FM-1"))
     except InstallError as e:
         print(f"JU-06 copies not removed: {e} (the device manager deletes them later; they play as before)", file=out)
         return 0
@@ -2904,7 +2909,7 @@ def run_sounds(up, a, out, ask):
         prog = Progress(out)
         try:
             write_sounds(bl, changed, lambda d, t: prog.put(f"writing U{slot:02d} {d * 100 // max(1, t):3d}%"),
-                         lambda: prog.put("busy: stop the loop on the FM-1"))
+                         lambda: prog.put("busy: stop the loop or the sequencer on the FM-1"))
         finally:
             prog.end()
         print(f"written: {', '.join(object_name(i) for i, _b in changed)}", file=out)
@@ -3859,7 +3864,7 @@ def run_restore_favorites(up, path, out, ask, yes):
         if not yes and not ask("Restore the favourites? [y/N] "):
             print("cancelled", file=out)
             return 1
-        bk_put_object(bl, FAV_ID, data, busy=lambda: print("busy: stop the loop on the FM-1", file=out))
+        bk_put_object(bl, FAV_ID, data, busy=lambda: print("busy: stop the loop or the sequencer on the FM-1", file=out))
         man = {o["id"]: o for o in bk_manifest(bl.request(BK_LIST, [], 3.0))}
         back = bk_get_object(bl, FAV_ID, man[FAV_ID]["size"])
     finally:

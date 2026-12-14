@@ -613,7 +613,7 @@ each commit, no RESTART.
 | cmd | request | reply |
 | --- | --- | --- |
 | 1 INFO | — | version string (`ChoralRoot 0.1`), then 0 engines, P_COUNT 0, G_COUNT 0, NSTEP 0, P_E0 0, NTRK 0, CHAIN_ROWS 0, then `42 01 03` (backup read + restore) and `43 01 02` (ChoralRoot backup v2: ids 9 and 40..49, `RESTART`, no sample slots; v1, ChoralRoot 0.1, also listed 32 and 33 and answered SMP_BEGIN .. SMP_ERASE; 0.22: `43 01 03`, the pool's ids 50..62; with the progressions: `43 01 04`, id 24. No client reads this number: they go by `LIST`), then (2026-10-14, 3y66) `49 08` and the unit's ID, 8 hex digits in ASCII (the CRC-32 of the flash's unique ID; no tag when the unit has none, e.g. in SAFE MODE: docs/INSTALL-COMPAT.md "Several FM-1s"). Hosts read the version to its NUL and walk the tags after the 7 bytes |
-| 65 BACKUP_LIST | — | `1, rc, 35` (34 before the progressions, id 24), then per object `id, size u32, crc u32`: 1, 8, 14..21, 50..62, 23, 24, 40..49 in that order |
+| 65 BACKUP_LIST | — | `1, rc, 35` (34 before the progressions, id 24), then per object `id, size u32, crc u32`: 1, 8, 14..21, 50..62, 23, 24, 40..49 in that order; the step sequencer's firmware (0.46-seq, docs/SEQUENCER.md): `1, rc, 33`, with 64..71 in the place of 40..49 |
 | 66 BACKUP_GET | as above | as above (a loop may play: reads never stop anything) |
 | 67 BACKUP_PUT | as above | as above |
 | 72 RESTART | — | rc (0); then the device restarts: about 150 ms after the request, and (from 0.17) not before the host has taken the reply from the endpoint and 5 ms more; 500 ms after the request at the latest, taken or not (firmware `cr_backup.c crb_leave`; to 0.16 about one restart in four left the bus before the host had read the reply) |
@@ -624,7 +624,7 @@ each commit, no RESTART.
 | 79 USB | — | read-only, 0.19 (73 DEBUG is full): `1, count`, then `count` x u32: ChoralRoot In's rate in force (44100 / 48000) and the last whole open's (0: none yet), the host's `SET_CUR` sampling-frequency requests and those that changed the rate, the 48 kHz packets armed by size (48, 47, 49 frames), the resampler's blocks, its recent average and its longest time for one block of 32 frames in us, the largest packet in bytes; then (2026-10-12) Options > USB Rate's state (1: 48 kHz is offered; 0: 44.1 kHz only), the `SET_CUR`s for 48 kHz that came while it was not offered, and the times the FM-1 left the bus for a USB option; in the order `tools/fm1_install.py` names them (`DEBUG_USB`; values are only appended; reading clears nothing; firmware `cr_backup.c crb_usb`; docs/USB-AUDIO.md "48 kHz"). Not there in a build without the recording (the emulator). Other clients ignore it |
 | 77 STUB | `op` | `rc`: 0 accepted, 1 a bad op, 3 busy (EDIT or SAVE open, a loop being recorded), 127 no boot stub of version 2 or later ran before this boot. A request to the boot stub (docs/BOOT-SAFETY.md "As built"), left in its RAM word, and a restart about 150 ms later, not before the host has taken the reply (as 72 RESTART). `op 1` TEST: the stub boots the firmware as usual and checks the staged update loader on the way; 73 DEBUG's `stub_detail` then carries the loader's code and the request bit. `op 2` RESCUE: as if OCT- were held at power-on: the FM-1 comes back in update mode (`ota-FM-1`) if the staged loader passes the check, else as the chip's USB boot disk; update mode is left by an install or by switching off and on. Without its op: no reply. `tools/fm1_install.py --stub test\|rescue`; firmware `cr_backup.c crb_stub`. Other clients must not send it |
 
-Objects (Felucca's ids where Felucca has the same object; 9..21 and 40..49 are ChoralRoot's):
+Objects (Felucca's ids where Felucca has the same object; 9..21, 40..49 and 64..71 are ChoralRoot's):
 
 | id | object | size |
 | --- | --- | --- |
@@ -637,25 +637,27 @@ Objects (Felucca's ids where Felucca has the same object; 9..21 and 40..49 are C
 | 14..21 | the CZ-1 banks A..H (`cz_bank.c`, Melodee's layout: name, used mask, 16 native tones) | 2332, or 0 if never saved |
 | 23 | the favourites (`cr_favs.c`, 0.22: the marks on sounds, docs/PRESETS.md "Favourites"): a version byte (1), the number of sections, then per section a tag (the engine's index, 0x80 the user slots), a length and that many bytes of bits (bit i of byte i / 8: preset index i, user slot i, for P5 the Sequential program number i). A firmware before 0.22 does not list 23 and answers its `PUT` begin rc 1; the clients write only what the FM-1 lists | 2 .. 96, or 0 if no mark was ever made |
 | 24 | the progressions (`cr_prog.c`, `cr_prog.h`, docs/PROGRESSIONS.md; GitHub issue 64): the object `CRP1` (a 16-byte header, a directory of 16 entries, the chords). Listed and read from the unit's RAM copy: the stored object, or the factory set when none is stored or the stored one is not valid, so a client always sees what the unit plays. A firmware before it does not list 24 (and answers its `PUT` begin rc 1) | 272 .. 3840 (the factory set: 560); never 0 |
-| 40..49 | loop slots 1..10 (docs/LOOPER.md, the record `CRL1`) | 16 + 2 × layers + 7 × events (at most 3664), or 0 |
+| 40..49 | loop slots 1..10 (docs/LOOPER.md, the record `CRL1`); not listed by the step sequencer's firmware | 16 + 2 × layers + 7 × events (at most 3664), or 0 |
+| 64..71 | the step sequencer's firmware only (0.46-seq, docs/SEQUENCER.md "Data"): object k holds patterns 2k+1 and 2k+2: `la` u16, `lb` u16, then the two records (`CRS1`, `cr_seq.c cr_seq_pack`; a length 0: that pattern never saved) | 4 + `la` + `lb` (at most 4 + 2 × 1796), or 0 |
 
 Reading: `LIST` first saves a settings change not yet saved (not while a loop plays), then answers every object as it
 is in flash: the current copy of each A/B pair (storage.c's choice: the newest copy whose header and payload CRC hold;
 the CRC listed is the payload's). `GET` reads that copy in 256-byte pieces.
 
-Restoring: `BACKUP_PUT` takes ids 1, 6..24 and 40..49 (others: rc 1; 23 is stored as sent and read again: an object the firmware cannot read counts as no marks; 10..13 the stores' header and every blob / tone checked, 14..21 Melodee's bank check; 24 a begin of 0 or 272..3840 bytes, at the commit `crp_valid` (cr_prog.h: magic, version, 16 entries, used = the size, every record in range, notes ascending, at most 8 notes and 48 keys, the slots' data apart) or rc 2 with nothing written; 0 bytes goes back to the factory set (an empty object is stored, which reads as none); the factory set's exact bytes sent to a unit that stores none write nothing; the RAM copy is reloaded at the commit, no `RESTART`). Sizes at the begin: id 1 any record
+Restoring: `BACKUP_PUT` takes ids 1, 6..24 and 40..49, or 64..71 on the step sequencer's firmware (others: rc 1; 23 is stored as sent and read again: an object the firmware cannot read counts as no marks; 10..13 the stores' header and every blob / tone checked, 14..21 Melodee's bank check; 24 a begin of 0 or 272..3840 bytes, at the commit `crp_valid` (cr_prog.h: magic, version, 16 entries, used = the size, every record in range, notes ascending, at most 8 notes and 48 keys, the slots' data apart) or rc 2 with nothing written; 0 bytes goes back to the factory set (an empty object is stored, which reads as none); the factory set's exact bytes sent to a unit that stores none write nothing; the RAM copy is reloaded at the commit, no `RESTART`). Sizes at the begin: id 1 any record
 `settings_persist.c` imports (PER1 .. PER5, 40 .. 764 bytes; a PER1..PER4 record from Felucca keeps Felucca's fields
 and gets ChoralRoot's defaults; it is stored as PER5); 6 / 7 the bank or 0; 8 the FM6 bank or 0; 9 a VA store of
 version 3 or 2 (3536) or version 1 (3344; converted at boot), or 0; 40..49 a loop record (16..3664) or 0 (deletes the
-slot). The data is staged in RAM; the commit checks the length, the CRC and the content (the panel table and the
+slot); 64..71 a pattern object (4..3596) or 0 (deletes both patterns; at the commit the lengths must add up and each
+record must unpack to its last byte, `cr_ui_seq.c cu_sq_rec_used`, else rc 2). The data is staged in RAM; the commit checks the length, the CRC and the content (the panel table and the
 settings import; a bank's magic, record size and slot count; the FM6 bank's layout and bytes; the VA store's header and
 every patch; the loop record's full unpack) and then writes with storage.c's protocol (the other copy, the header
 last: a torn write leaves the previous copy). The RAM mirrors are reloaded from flash after each commit; after a
 commit of a user bank (6, 7) or a patch store (9, 10, 11, 12, 13, 22), a part (chord or bass) playing a slot that
 object holds (slot k is patch k in every store), or a factory preset a slot now binds, loads that slot again at once
 (`cr_backup.c crb_reload`: a DX7 patch uploaded into the playing slot is heard without touching the unit). Busy
-(rc 3): a begin or a commit while a loop plays, records, or a slot load is on its way; the session
-stays, the page waits a second and sends it again ("Stop the loop on the FM-1"). Stale (rc 5): no begin, another id,
+(rc 3): a begin or a commit while a loop (or the step sequencer) plays, records, or a slot (or pattern) load is on
+its way; the session stays, the page waits a second and sends it again ("Stop the loop or the sequencer on the FM-1"). Stale (rc 5): no begin, another id,
 a USB reset, 15 s without a request, or the UI reused the staging buffer (a loop slot loaded or saved meanwhile).
 A restored settings record is not applied live: the device stops saving settings until it restarts (the UI's older
 state would otherwise overwrite it), so a restore ends with `RESTART`. Each commit erases one 4 KiB sector (a loop
@@ -669,5 +671,6 @@ projects (2..5) and sample slots (32..34) stay in the file and are reported skip
 sample slot 3's flash is ChoralRoot's loops, slots 1 and 2 stay reserved; Felucca's project slot 1 sectors hold
 ChoralRoot's VA store). A ChoralRoot 0.1 archive (with 32 and 33) restores without its sample slots. A ChoralRoot
 archive on Felucca restores 6, 7, 8 and its settings record cut back to Felucca's (the first 572 bytes, magic `PER4`; skipped if Felucca refuses it); the VA
-patches (9) and the loops (40..49) stay in the file. Felucca's own pages read only Felucca's archives (11 or 12
+patches (9) and the loops (40..49) stay in the file. Between a looper (40..49) and the step sequencer's firmware
+(64..71) each keeps the other's loops or patterns in the file, reported skipped. Felucca's own pages read only Felucca's archives (11 or 12
 objects in order); the ChoralRoot page reads both (and any archive of this format with distinct, intact objects).

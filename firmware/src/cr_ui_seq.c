@@ -190,7 +190,7 @@ static int cu_sq_rec_used(const uint8_t *raw, uint32_t len)
         uint32_t n = h ? lb : la;
         if (!n)
             continue;
-        if (cr_seq_unpack(&csq_stage, raw + 4u + (h ? la : 0u), n) <= 0)
+        if (cr_seq_unpack(&csq_stage, raw + 4u + (h ? la : 0u), n) != (int)n)
             return -1;
         used |= (uint32_t)cu_sq_has_steps(&csq_stage) << h;
     }

@@ -11,19 +11,24 @@
 //               firmware before it does not list 23, so a restore there leaves it in the file), 24 the progressions
 //               (issue 64, cr_prog.h; listed with what the unit plays, stored or its factory set; a firmware without
 //               them does not list 24: a restore there reports it skipped), 40..49 loop slots (no samples: the
-//               all-synth firmware has no SAMPLE engine; ChoralRoot 0.1 archives with 32 33 restore without them)
+//               all-synth firmware has no SAMPLE engine; ChoralRoot 0.1 archives with 32 33 restore without them);
+//               the FM-1's step-sequencer firmware (0.46-seq, docs/SEQUENCER.md) lists 64..71 instead of 40..49:
+//               its 16 patterns, two an object, so loops and patterns each restore only where they play
 // so a Felucca archive restores its settings, banks and FM6 bank on ChoralRoot (its samples are reported skipped), and
 // a ChoralRoot archive those (its settings record cut back to Felucca's) on Felucca; the rest stays in the file.
 export const BACKUP_IDS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 32, 33, 34];   // Felucca's archive (8: the FM6 patch bank)
 const BACKUP_IDS_V1 = BACKUP_IDS.filter((id) => id !== 8);              // Felucca before FM6, and its archives
 const idsOf = (n) => (n === BACKUP_IDS.length ? BACKUP_IDS : n === BACKUP_IDS_V1.length ? BACKUP_IDS_V1 : null);
 export const CR_LOOP_IDS = Array.from({ length: 10 }, (_, k) => 40 + k);
+export const CR_PAT_IDS = Array.from({ length: 8 }, (_, k) => 64 + k);   // the step sequencer's patterns 2k+1, 2k+2
 export const CR_CZ_BANK_IDS = Array.from({ length: 8 }, (_, k) => 14 + k);
 export const CR_BACKUP_IDS = [1, 6, 7, 8, 9, 10, 11, 12, 13, ...CR_CZ_BANK_IDS, 22, 23, 24, ...CR_LOOP_IDS];  // ChoralRoot's (9:
                                          // the VA patches, 10 11: the FM6 patches, 12 13: the CZ-1 tones, 14..21: the
                                          // CZ-1 banks, 22: the FM TONE patches, 23: the favorites, 24: the
                                          // progressions, 40..49: loops)
-const KNOWN = new Set([...BACKUP_IDS, ...CR_BACKUP_IDS]);
+export const CR_SEQ_BACKUP_IDS = [...CR_BACKUP_IDS.filter((id) => !CR_LOOP_IDS.includes(id)), ...CR_PAT_IDS];   // the step
+                                         // sequencer's firmware (patterns in the loops' place)
+const KNOWN = new Set([...BACKUP_IDS, ...CR_BACKUP_IDS, ...CR_PAT_IDS]);
 export const BACKUP_CMD = { INFO: 1, LIST: 65, GET: 66, PUT: 67, RESTART: 72 };
 const BACKUP_CHUNK = 256;
 const isSample = (id) => id >= 32 && id <= 34;
@@ -43,6 +48,7 @@ export function objectName(id) {
   if (id === 24) return "progressions";
   if (isSample(id)) return `sample slot ${id - 31}`;
   if (id >= 40 && id <= 49) return `loop slot ${id - 39}`;
+  if (id >= 64 && id <= 71) return `patterns ${2 * (id - 64) + 1}-${2 * (id - 64) + 2}`;
   if (id >= 50 && id <= 62) {               // 0.22, the sound pool: a bank of 10 slots (the last: 121..128)
     const a = (id - 50) * 10 + 1;
     return `user sounds ${String(a).padStart(3, "0")}-${String(Math.min(a + 9, 128)).padStart(3, "0")}`;
@@ -83,7 +89,7 @@ export function bkCrc(bytes) {
   }
   return (~c) >>> 0;
 }
-const BK_RC = { 1: "Invalid archive object", 2: "Archive data failed validation", 3: "Stop playback first (the loop on the FM-1)",
+const BK_RC = { 1: "Invalid archive object", 2: "Archive data failed validation", 3: "Stop playback first (the loop or the sequencer on the FM-1)",
   4: "Flash write failed", 5: "Start a fresh backup" };
 function bkCheck(rc) {
   if (rc) { const e = new Error(BK_RC[rc] || `Archive error ${rc}`); e.rc = rc; throw e; }
@@ -294,4 +300,81 @@ export function loopHeader(bytes) {
     nlayers > 0 && nlayers <= 32 && nev > 0 && len > 0 && bytes.length >= 16 + 2 * nlayers + 7 * nev && counted === nev;
   const bar = (sig === 0 ? 4 : 3) * (ppqn || LOOP_PPQN);
   return { valid, sig, sigName: LOOP_SIGS[sig] || "?", nlayers, len, nev, ppqn, bars: len / bar, size: bytes.length };
+}
+
+// ---- the step sequencer's patterns (objects 64..71, docs/SEQUENCER.md "Data"; firmware cr_ui_seq.c, cr_seq.c
+// cr_seq_pack): an object is la u16, lb u16, then pattern 2k+1's record (la bytes; 0: never saved) and 2k+2's (lb).
+// A record: "CRS1", version 1, the tracks (5), swing (50..75), transpose (-12..12); per track its length (1..64 steps),
+// speed (0..6: x1/8 x1/4 x1/2 x3/4 x1 x3/2 x2), flags (1: muted), 0, the steps used (u64, bit k = step k + 1), then each
+// used step: root, qx (T1-T3), velocity | 0x80 when two property bytes follow, length (T1-T4), [st0, st1].
+export const PAT_MAGIC = "CRS1", PAT_TRACKS = 5, PAT_STEPS = 64, PAT_PACK_MAX = 1796;
+export const PAT_SPEEDS = ["x1/8", "x1/4", "x1/2", "x3/4", "x1", "x3/2", "x2"], PAT_TRACK_NAMES = ["T1", "T2", "T3", "T4", "T5"];
+// an object -> {a, b}: each pattern's record (Uint8Array, null when empty), or null when the object is malformed
+export function patternParts(bytes) {
+  if (!bytes || !bytes.length) return { a: null, b: null };
+  if (bytes.length < 4) return null;
+  const la = bytes[0] | bytes[1] << 8, lb = bytes[2] | bytes[3] << 8;
+  if (la > PAT_PACK_MAX || lb > PAT_PACK_MAX || 4 + la + lb !== bytes.length) return null;
+  return { a: la ? bytes.slice(4, 4 + la) : null, b: lb ? bytes.slice(4 + la, 4 + la + lb) : null };
+}
+// two records (null: empty) -> the object (empty when both are)
+export function patternObject(a, b) {
+  const la = a ? a.length : 0, lb = b ? b.length : 0;
+  if (!la && !lb) return new Uint8Array(0);
+  const o = new Uint8Array(4 + la + lb);
+  o[0] = la & 255; o[1] = la >> 8; o[2] = lb & 255; o[3] = lb >> 8;
+  if (la) o.set(a, 4);
+  if (lb) o.set(b, 4 + la);
+  return o;
+}
+// a record -> null (empty), or {valid, swing, transpose, tracks: [{len, speed, muted, steps}], steps (all tracks), size},
+// valid as the firmware's cr_seq_unpack checks it (every field, and the record's exact length)
+export function patternHeader(rec) {
+  if (!rec || !rec.length) return null;
+  const bad = { valid: false, size: rec.length };
+  if (rec.length < 8 || String.fromCharCode(rec[0], rec[1], rec[2], rec[3]) !== PAT_MAGIC || rec[4] !== 1 || rec[5] !== PAT_TRACKS ||
+      rec[6] < 50 || rec[6] > 75 || ((rec[7] << 24) >> 24) < -12 || ((rec[7] << 24) >> 24) > 12) return bad;
+  const tracks = [];
+  let i = 8, steps = 0;
+  for (let t = 0; t < PAT_TRACKS; t++) {
+    if (i + 12 > rec.length || !rec[i] || rec[i] > PAT_STEPS || rec[i + 1] >= PAT_SPEEDS.length || (rec[i + 2] & ~1) || rec[i + 3]) return bad;
+    const tr = { len: rec[i], speed: rec[i + 1], muted: !!(rec[i + 2] & 1), steps: 0 };
+    const used = rec.slice(i + 4, i + 12);
+    i += 12;
+    for (let k = 0; k < PAT_STEPS; k++) {
+      if (!((used[k >> 3] >> (k & 7)) & 1)) continue;
+      const need = t < 3 ? 4 : t === 3 ? 3 : 2;
+      if (i + need > rec.length) return bad;
+      const root = rec[i++], qx = t < 3 ? rec[i++] : 0, v = rec[i++], len = t !== 4 ? rec[i++] : 0;
+      let st0 = 0, st1 = 0;
+      if (v & 0x80) { if (i + 2 > rec.length) return bad; st0 = rec[i++]; st1 = rec[i++]; }
+      const prog = qx >> 4 >= 13;                    // (cr_loop.h CRL_EV_PROG: a progression's chord)
+      if (!(v & 127) || (st0 >> 2) >= 12 || (st1 & 31) >= 26) return bad;   // (CRL_NCOND, CRL_NVOIC)
+      if (t === 4 ? !root || root > 31 : !len || (prog ? root >= 240 : root > 127)) return bad;
+      tr.steps++;
+    }
+    steps += tr.steps;
+    tracks.push(tr);
+  }
+  if (i !== rec.length) return bad;
+  return { valid: true, swing: rec[6], transpose: (rec[7] << 24) >> 24, tracks, steps, size: rec.length };
+}
+// a pattern -> its record, as the firmware packs it (cr_seq_pack): spec {swing 50, transpose 0, tracks: [{len 16, speed 4,
+// muted, steps: [{k (0..63), root, qx (T1-T3), vel, len (T1-T4), st0, st1}]}] (5 tracks; missing ones: 16 steps, empty)}
+export function patternRecord(spec = {}) {
+  const o = [0x43, 0x52, 0x53, 0x31, 1, PAT_TRACKS, spec.swing ?? 50, (spec.transpose ?? 0) & 255];
+  for (let t = 0; t < PAT_TRACKS; t++) {
+    const tr = (spec.tracks || [])[t] || {}, steps = [...(tr.steps || [])].sort((a, b) => a.k - b.k), used = new Uint8Array(8);
+    for (const s of steps) used[s.k >> 3] |= 1 << (s.k & 7);
+    o.push(tr.len ?? 16, tr.speed ?? 4, tr.muted ? 1 : 0, 0, ...used);
+    for (const s of steps) {
+      const f = s.st0 || s.st1 ? 0x80 : 0;
+      o.push(s.root);
+      if (t < 3) o.push(s.qx || 0);
+      o.push((s.vel ?? 100) | f);
+      if (t !== 4) o.push(s.len ?? 4);
+      if (f) o.push(s.st0 || 0, s.st1 || 0);
+    }
+  }
+  return Uint8Array.from(o);
 }

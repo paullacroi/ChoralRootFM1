@@ -849,7 +849,7 @@ export function installPack(objs, sounds, opts = {}) {
   return { ...sndResult(before, m), placed, same, left, notes: [...notes] };
 }
 // the sounds whose slot is one of digests (slotDigest's: placed by a pack, never touched since) deleted, the others
-// left (the installers after an install of a firmware that has them as factory presets: the Juno-106's factory sounds,
+// left (tools/fm1_install.py after an install of a firmware that has them as factory presets: the Juno-106's factory sounds,
 // JU-06's from 0.46-ju06.4, ju06PresetsOf; ju-06-install.json remove). A favourite mark on such a slot stays, as for
 // the sounds installPack replaces. -> {changed, objs, removed: [{slot, name}]}
 export function removeUntouched(objs, digests) {

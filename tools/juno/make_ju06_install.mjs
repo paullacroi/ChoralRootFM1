@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 ChoralRoot FM-1 contributors (a fork of Felucca)
-// What the installers do after an install on a ChoralRoot with JU-06 (docs/VA.md "JU-06"; web/index_pkg.html
-// placeJu06, tools/fm1_install.py run_ju06_pack): web/packs/ju-06-install.json, {packs: the packs placed, in order,
+// What tools/fm1_install.py run_ju06_pack does after an install on a ChoralRoot with JU-06 (docs/VA.md "JU-06"; the
+// web installer's placeJu06 did the same until 2026-12-14): web/packs/ju-06-install.json, {packs: the packs placed, in order,
 // replaces: the slot digests (fm1sounds.js slotDigest) of the sounds they may take the place of when no slot is free,
 // remove: the slot digests of the sounds removed instead on a firmware that has them as JU-06's factory presets}.
 //

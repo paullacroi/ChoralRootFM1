@@ -1857,11 +1857,11 @@ JU-06's factory presets are the Juno-106's factory sounds (from 0.46-ju06.4): af
 (B88) in the Juno's order, without its 11 drums, percussion and effects (Steel Drums, Snare Drum, Tom Toms, Timpani,
 Shaker, Gong, Drum Booms, Dust Storm, Hand Claps, Helicopter, Thunder), with Roland's names shortened to 12
 characters (MOVING STRGS, E. PIANO I; a name Roland used twice gets a 2: BRASS 2). From 0.46-ju06.5 each carries
-its HPF and chorus in its sound, with JUNO on; on 0.46-ju06.4 each set the part's Chorus send to its chorus. Your own JU-06 sounds follow them in the list. After an install of ChoralRoot
-the web installer ("Then sort out the JU-06 sounds") removes the copies of these sounds that an earlier install put
-in your user slots, unless you edited one, so those slots are free again; `tools/fm1_install.py` does the same
-(`--no-ju06-pack` to skip it). On 0.46-ju06.3 and before, JU-06 has INIT JU-06 alone and the installer places the
-Juno-106's 128 factory sounds (banks A and B) in your user slots instead. A MIDI program change reaches the first 128
+its HPF and chorus in its sound, with JUNO on; on 0.46-ju06.4 each set the part's Chorus send to its chorus. Your own JU-06 sounds follow them in the list. If you updated from
+0.46-ju06.3 or before, the copies of these sounds that an earlier install put in your user slots stay there: delete
+them in the device manager, or let `tools/fm1_install.py` remove the ones you did not edit (it does after each
+install of ChoralRoot; `--no-ju06-pack` to skip it). On 0.46-ju06.3 and before, JU-06 has INIT JU-06 alone and
+`tools/fm1_install.py` places the Juno-106's 128 factory sounds (banks A and B) in your user slots instead. A MIDI program change reaches the first 128
 places of a list, so JU-06's own sounds after your 10th are chosen on the unit or from the device manager; JU-06's
 factory presets cannot be marked as favourites; a JU-06 sound you chose as the power-on sound before the update must
 be chosen again. If the screen says PRESETS MISSING (an install cut short, another tool's flashing), install

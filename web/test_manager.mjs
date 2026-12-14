@@ -936,7 +936,7 @@ ok(["view-tabs", "view-prog", "prog-view", "pg-slots", "pg-meter", "pg-bytes", "
   const rows = managerPatterns(s.objs);
   ok(patternsListed(s) && slotKind(s) === "pattern" && !s.listed.some((id) => id >= 40 && id <= 49) && rows.length === 16 &&
      rows.filter((r) => r.used).map((r) => r.slot).join() === "1,2,6", "patterns: a sequencer FM-1: 16 patterns read, 1, 2 and 6 hold steps, no loop slot");
-  ok(patternSummary(rows[0].header) === "8 steps · T1 4 · T4 4" && /T5 16/.test(patternSummary(rows[1].header)) && /swing 58%/.test(patternSummary(rows[1].header)) &&
+  ok(patternSummary(rows[0].header) === "8 steps · T1 4 · T3 4" && /T4 16/.test(patternSummary(rows[1].header)) && /swing 58%/.test(patternSummary(rows[1].header)) &&
      patternSummary(rows[5].header) === "2 steps · T2 2/12 x24 · transpose +2" && patternSummary(rows[2].header) === "empty",
      "patterns: the summaries (steps per track, length, speed, swing, transpose; empty)");
   const f1 = keepPattern(s.objs, 1, { firmware: SEQV, created: "2026-12-14T10:00:00Z" });
@@ -951,7 +951,7 @@ ok(["view-tabs", "view-prog", "prog-view", "pg-slots", "pg-meter", "pg-bytes", "
      "patterns: pattern 1 placed into 3: one object written (65, patterns 3-4), read back, 4 still empty");
   await s.apply(kindSwap("pattern", s.objs, 2, 3));
   const sw = managerPatterns(s.objs);
-  ok(sw[1].header.steps === 8 && sw[2].header.tracks[4].steps === 16 && sim.log.slice(-2).join() === "64,65",
+  ok(sw[1].header.steps === 8 && sw[2].header.tracks[3].steps === 16 && sim.log.slice(-2).join() === "64,65",
      "patterns: swap 2 and 3 across two objects (64, 65 written): each holds the other's");
   await s.apply(kindDelete("pattern", s.objs, [1, 6]));
   ok(!managerPatterns(s.objs)[0].used && !managerPatterns(s.objs)[5].used && managerPatterns(s.objs)[1].used && !s.objs.get(66).length,

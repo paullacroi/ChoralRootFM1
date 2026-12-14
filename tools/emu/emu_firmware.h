@@ -57,6 +57,20 @@ static void fm1_irq_on(void);
 #if EMU_SMK37
 #define fm1_in hostsim_fm1_in                         /* (hostsim.c's two-field stand-in; the SMK's is smk_input.h's) */
 #endif
+#if CR_SEQ && !defined XD_N                     /* (CR_SEQ: EMU_SEQ=1's -DCR_SEQ=1; defaulted to 0 below) */
+#define XD_N (24576u / CR_FX_DELAY_DS)           /* as choralroot.c's: the delay's lines 0.557 s on the sequencer */
+#endif
+#if CR_SEQ
+/* as choralroot.c's: T1 and T2 each their sound, the chord engine's two lanes and a third synth part, part 2 */
+#ifndef CR_NLANE
+#define CR_NLANE 2
+#endif
+#define ENG_STATE_NPART 3u
+#define VA_NPART 3u
+#define QUAD_NPART 3u
+#define GRAIN_NPART 3u
+#define VB_NPART 3u
+#endif
 #include "../../tests/hostsim.c"
 #if EMU_SMK37
 #undef fm1_in
@@ -100,7 +114,7 @@ static void mix_block(int32_t *out, uint32_t n)        /* the audio ISR's block:
         crd_beat_step(csq.dstep - 1u);
         csq.dstep = 0;
     }
-    if (csq.dhit) {                                    /* T5's hits (as choralroot.c's) */
+    if (csq.dhit) {                                    /* T4's hits (as choralroot.c's) */
         crd_hits(csq.dhit, csq.dacc);
         csq.dhit = csq.dacc = 0;
     } else if (csq.state != SQ_PLAYING && !csq.drums) {

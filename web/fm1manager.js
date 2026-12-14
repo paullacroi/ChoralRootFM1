@@ -1015,9 +1015,9 @@ export const SIM_SEQ_IDS = [...SIM_POOL_IDS.filter((id) => !CR_LOOP_IDS.includes
 export function simPatterns(objs) {
   const m = new Map(objs);
   for (const id of CR_LOOP_IDS) m.delete(id);
-  const p1 = patternRecord({ tracks: [{ steps: [0, 4, 8, 12].map((k) => ({ k, root: 60 + k, vel: 100, len: 4 })) }, {}, {},
+  const p1 = patternRecord({ tracks: [{ steps: [0, 4, 8, 12].map((k) => ({ k, root: 60 + k, vel: 100, len: 4 })) }, {},
     { steps: [2, 6, 10, 14].map((k) => ({ k, root: 36, vel: 90, len: 2 })) }] });
-  const p2 = patternRecord({ swing: 58, tracks: [{}, {}, {}, {}, { steps: Array.from({ length: 16 }, (_, k) => ({ k, root: k % 4 ? 8 : 1 | (k % 8 === 4 ? 2 : 0), vel: 100 })) }] });
+  const p2 = patternRecord({ swing: 58, tracks: [{}, {}, {}, { steps: Array.from({ length: 16 }, (_, k) => ({ k, root: k % 4 ? 8 : 1 | (k % 8 === 4 ? 2 : 0), vel: 100 })) }] });
   const p6 = patternRecord({ transpose: 2, tracks: [{}, { len: 12, speed: 8, steps: [{ k: 0, root: 62, vel: 90, len: 6 }, { k: 6, root: 65, vel: 80, len: 6, st0: 1 }] }] });
   m.set(64, patternObject(p1, p2)); m.set(66, patternObject(null, p6));
   for (const id of CR_PAT_IDS) if (!m.has(id)) m.set(id, mgEmpty());

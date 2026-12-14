@@ -37,7 +37,7 @@ shot docs/manual/seq-step.png
 btn G4 up
 wait 300
 
-# seq-beat.png: SEQ held (the drums' layer), SELECT to the Beat page, OCT+: T5 filled from the map
+# seq-beat.png: SEQ held (the drums' layer), SELECT to the Beat page, OCT+: T4 filled from the map
 btn SEQ 600
 wait 300
 knob SELECT +1
@@ -48,8 +48,8 @@ shot docs/manual/seq-beat.png
 btn OCT-
 wait 300
 
-# seq-drums.png: T5 (D#4) in the GRID: the filled lanes
-btn D#4
+# seq-drums.png: T4 (C#4) in the GRID: the filled lanes
+btn C#4
 wait 1500
 shot docs/manual/seq-drums.png
 btn F#3

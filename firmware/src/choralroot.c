@@ -101,6 +101,24 @@
 #if CR_SEQ && BOARD_SMK37
 #error "CR_SEQ: the step sequencer's GRID is the FM-1's keys (docs/SEQUENCER.md)"
 #endif
+#if CR_SEQ && !defined XD_N
+#define XD_N (24576u / CR_FX_DELAY_DS)   /* the delay's lines: 0.557 s, not 0.743 (cr_fx.c): 16 KB of POOL for the third
+                                          * synth part, T2's sound (the owner chose it, 0.46-seq.4: "Trois sons, delay
+                                          * à 0,55 s") */
+#endif
+#if CR_SEQ
+/* T1 and T2 each their sound (the owner chose it, 0.46-seq.4: "T1 et T2 qui ont chacun leur son, T3 pour la basse"):
+ * the chord engine's two lanes (cr_engine.h), and a third synth part that renders, part 2 (cr_out.c CR_PART_LANE), its
+ * engine state, patches and voice budget beside the chord's and the bass's (the delay's 16 KB above pay for it) */
+#ifndef CR_NLANE
+#define CR_NLANE 2
+#endif
+#define ENG_STATE_NPART 3u
+#define VA_NPART 3u
+#define QUAD_NPART 3u
+#define GRAIN_NPART 3u
+#define VB_NPART 3u
+#endif
 #ifndef FELUCCA_KEYCAPS
 #define FELUCCA_KEYCAPS 0        /* no Felucca keycaps (gfx.c's key hints, ui_keycaps.h): no cr_*.c draws one */
 #endif
@@ -270,7 +288,7 @@ static void mix_block(int32_t *out, uint32_t n)   /* the audio ISR's block: the 
         crd_beat_step(csq.dstep - 1u);
         csq.dstep = 0;
     }
-    if (csq.dhit) {              /* T5's hits due in this block (cr_seq.c: its steps, a drum key) */
+    if (csq.dhit) {              /* T4's hits due in this block (cr_seq.c: its steps, a drum key) */
         crd_hits(csq.dhit, csq.dacc);
         csq.dhit = csq.dacc = 0;
     } else if (csq.state != SQ_PLAYING && !csq.drums) {

@@ -1487,6 +1487,9 @@ static int c1_split_ok(void)
 }
 /* parts 0 and 1: everything shared first on core 0 (the matrices, the LFOs: their draws from the shared generator in
  * one core's order), part 1 to core 1, part 0 here, then both mixed in one core's order */
+#if MIX_NPART > 2
+static uint8_t mix_p2_in;                               /* part 2 rendered inside this block's split (mix_block) */
+#endif
 static void mix_parts_split(uint32_t n)
 {
     track_t *t0 = &trk[0], *t1 = &trk[1];
@@ -1524,6 +1527,13 @@ static void mix_parts_split(uint32_t n)
     CR_PROF_SKIP();                                     /* (the host's stub ran it here: counted as part1) */
     nr0 = track_render_x(t0, part_buf, part_side, &part_side_on, n, &c1_lfo[0]);
     CR_PROF(CRP_PART0);
+#if MIX_NPART > 2
+    mix_part_out(t0, part_buf, part_side, part_side_on, nr0, n);   /* (part 0 out now: part_buf for T2's part) */
+    mix_part(&trk[2], n);                               /* T2's part (the sequencer's build): on core 0 while core 1
+                                                         * renders the bass, not after the wait (their budget is
+                                                         * part 0's, voice.c VB_SAME) */
+    mix_p2_in = 1;
+#endif
     if (ran && cr_c1_wait())                            /* 8 ms or a fault: core 1 held for good (C1_GAVE_UP),
                                                          * core 0 does it */
         ran = 0;
@@ -1535,6 +1545,9 @@ static void mix_parts_split(uint32_t n)
         c1_part1_job(n);
     CR_PROF_SKIP();
     }
+#if MIX_NPART > 2
+    if (!mix_p2_in)
+#endif
     mix_part_out(t0, part_buf, part_side, part_side_on, nr0, n);
     mix_part_out(t1, c1_buf, c1_side, c1_side_on, c1_nr, n);
 }
@@ -1686,8 +1699,14 @@ static void mix_block(int32_t *out, uint32_t n)
     i = 0;
 #if CR_CPU1
     if (cr_dualcore_active() && c1_split_ok()) {
+#if MIX_NPART > 2
+        mix_p2_in = 0;
+        mix_parts_split(n);
+        i = mix_p2_in ? 3u : 2u;
+#else
         mix_parts_split(n);
         i = 2;
+#endif
     }
 #endif
 #if P5_SPLIT

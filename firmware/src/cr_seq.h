@@ -21,9 +21,12 @@
 #include "cr_loop.h"             /* (the encodings a step shares with the loop's events: CRL_C_*, CRL_Q_PROG0, ...) */
 
 #define SQ_PPQN 96u
-#define SQ_TRACKS 5u
-#define SQ_T_BASS 3u
-#define SQ_T_DRUM 4u
+#define SQ_TRACKS 4u            /* T1, T2 chords (each its own sound: parts 0 and 2), T3 bass, T4 drums. 0.46-seq.1 .. .3
+                                 * had five, a third chord track on T1's sound; the owner dropped it for T2's own sound
+                                 * (0.46-seq.4: "On supprime T3 et on aurait donc 4 pistes") */
+#define SQ_T_BASS 2u
+#define SQ_T_DRUM 3u
+#define SQ_T_LANE1 1u             /* T2: the chord engine's lane 1 (CR_NLANE), its own sound: part 2 (cr_out.c) */
 #define SQ_IS_CHORD(t) ((t) < SQ_T_BASS)
 #define SQ_STEPS 64u
 #define SQ_PATTERNS 16u
@@ -32,14 +35,14 @@
                                  * (0.46-seq.1 and .2: x1/8 .. x2 of a sixteenth, record version 1: cr_seq_unpack) */
 #define SQ_SPEED_DEF 7u         /* x16: a sixteenth, a new track's */
 #define SQ_NLANE 5u
-enum { SQ_KICK, SQ_SNARE, SQ_CLAP, SQ_HAT, SQ_OPEN };   /* T5's lanes: bit n of a drum step's root */
+enum { SQ_KICK, SQ_SNARE, SQ_CLAP, SQ_HAT, SQ_OPEN };   /* T4's lanes: bit n of a drum step's root */
 #define SQ_ACCENT 100u          /* a drum step's velocity from here: the hard hit (the drum's B setting) */
 #define SQ_SWING_MIN 50u
 #define SQ_SWING_MAX 75u
 #define SQ_TF_MUTE 1u
 
-/* a step: vel 0 = empty. T1-T3: root and qx as crl_ev_t's (a progression's chord packed: CRL_EV_PROG); T4: root the
- * note (qx 0); T5: root the lanes. len: quarter steps (1 .. 255; T5: unused). st0 / st1: the loop editor's step
+/* a step: vel 0 = empty. T1, T2: root and qx as crl_ev_t's (a progression's chord packed: CRL_EV_PROG); T3: root the
+ * note (qx 0); T4: root the lanes. len: quarter steps (1 .. 255; T5: unused). st0 / st1: the loop editor's step
  * properties (cr_loop.h CRL_C_*, CRL_NVOIC, CRL_CHANCE_PCT) */
 typedef struct { uint8_t root, qx, vel, len, st0, st1; } sq_step_t;
 typedef struct { sq_step_t s[SQ_STEPS]; uint8_t len, speed, flags, rsv; } sq_track_t;
@@ -71,7 +74,12 @@ typedef struct {
     struct { uint16_t tk; uint8_t k, pass12, pass_n, skip; uint32_t rnd; } ts[SQ_TRACKS];
     /* the loop voices (cr_loop_event_v, CR_MAX_LOOPV): used 1 sounding (off: its end), 2 a ratchet waiting for its
      * next hit (off: when); hits still to come, slice apart, each gate long but the last, `last` long */
-    struct { uint32_t off; uint16_t last, slice, gate; uint8_t used, hits, root, qx, vel; int8_t voic; } pv[CR_MAX_LOOPV];
+    struct {
+        uint32_t off; uint16_t last, slice, gate; uint8_t used, hits, root, qx, vel; int8_t voic;
+#if CR_NLANE > 1
+        uint8_t lane;                                /* (its track's lane: SQ_T_LANE1's 1) */
+#endif
+    } pv[CR_MAX_LOOPV];
     struct { uint32_t next; uint16_t slice; uint8_t hits, lanes, acc; } dr;   /* T5's ratchet: the hits to come */
     /* out: the drums due (lanes, and the accented ones), taken and cleared by the audio block (choralroot.c
      * mix_block: cr_drum.c crd_hits); the click (1 beat, 2 the bar's first); the beat it is on + 1; the drum
@@ -138,10 +146,11 @@ void cr_seq_changed(cr_seq_t *s);              /* a step or a setting was edited
 uint32_t cr_seq_pos(const cr_seq_t *s, uint32_t t);
 void cr_seq_where(const cr_seq_t *s, uint32_t *bar, uint32_t *beat);
 
-/* the record (docs/SEQUENCER.md "Data"): little-endian, SQ_PACK_MAX bytes at most; unpack checks every field and
- * refuses a bad record (0) */
+/* the record (docs/SEQUENCER.md "Data"): little-endian; unpack checks every field and refuses a bad record (0) */
 #define SQ_MAGIC 0x31535243u                  /* "CRS1" */
-#define SQ_PACK_MAX 1796u
+#define SQ_PACK_MAX 1796u                     /* the longest record read: versions 1 and 2's five tracks (an object
+                                               * keeps an older pattern's record as it was until it is saved again) */
+#define SQ_PACK_OUT 1400u                     /* the longest cr_seq_pack writes (version 3: four tracks) */
 uint32_t cr_seq_pack(const sq_pat_t *p, uint8_t *out);
 int cr_seq_unpack(sq_pat_t *p, const uint8_t *in, uint32_t n);
 

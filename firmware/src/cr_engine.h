@@ -28,6 +28,19 @@
 /* ----------------------------------------------------------- streams --- */
 typedef enum { CR_STREAM_MAIN = 0, CR_STREAM_BASS = 1, CR_STREAM_RAW = 2 } cr_stream_t;  /* Orchid: performance / bass / raw chord */
 #define CR_NSTREAM 3
+/* the chord's lanes: each its own MAIN stream, the bass and the raw chord shared. 1 but on the step sequencer's build
+ * (choralroot.c: 2, T1's and T2's sounds, 0.46-seq.4). A voice keeps the lane it started in (cr_voice_t.lane: a key's,
+ * cr_set_key_lane; a loop voice's, cr_loop_event_vl), its MAIN notes go out on CR_STREAM_LANE for lane 1 (cr_out.c:
+ * part 2, the MAIN stream's MIDI). cr_stream_t's three keep their numbers; the registry and the out calls take one more */
+#ifndef CR_NLANE
+#define CR_NLANE 1
+#endif
+#if CR_NLANE > 1
+#define CR_STREAM_LANE ((cr_stream_t)3)
+#define CR_NREG (CR_NSTREAM + CR_NLANE - 1)
+#else
+#define CR_NREG CR_NSTREAM
+#endif
 
 typedef struct {
     void (*note_on)(void *ud, cr_stream_t s, uint8_t note, uint8_t vel);
@@ -155,6 +168,9 @@ typedef struct {
                                   * performed), [CR_PF_BASS] the bass's while the Bass Perform runs (else `bass`) */
     cr_rown_t raw;
     cr_bown_t bass;              /* the bass note (Bass Perform off), and bass.live: the bass follows this voice */
+#if CR_NLANE > 1
+    uint8_t lane;                /* its lane (CR_NLANE): the MAIN stream its notes take, fixed at its start */
+#endif
 } cr_voice_t;
 
 #define CR_LOOP_FIXV 0x80u       /* cr_voice_t.loop */
@@ -217,7 +233,7 @@ typedef struct {
     uint8_t started;
     uint32_t clk_anchor, clk_units;  /* global transport anchor (ms) and 1/24-beat units rebased so far */
     uint16_t clk_rem;
-    uint8_t reg[CR_NSTREAM][128];    /* note registry: refcount per (stream, note) (design.md 17) */
+    uint8_t reg[CR_NREG][128];       /* note registry: refcount per (stream, note) (design.md 17; a lane's MAIN its own) */
     uint8_t phys[128];               /* physically held root presses: bit id per note (the key pressed, before Snap) */
     uint8_t phys_n;
     uint8_t snapn[128];              /* a held key Snap moved: the note it plays + 1 (0: plays itself); its release
@@ -228,6 +244,9 @@ typedef struct {
     uint8_t full_chords;                           /* cr_set_full_chords 0 / 1 / 2 (0.24; in the padding before v[]) */
     uint8_t prog_hum;                              /* cr_set_prog_humanize 0..100 (progressions; the last padding byte) */
     int8_t prog_tr;                                /* cr_set_prog_transpose -24..24 (the progression's own) */
+#if CR_NLANE > 1
+    uint8_t key_lane;                              /* cr_set_key_lane: the lane a key's voice starts in */
+#endif
     cr_voice_t v[CR_NVOICE];         /* [0, CR_MAX_VOICES): keyed voices; then one per pad */
     cr_ev_t ev[CR_MAX_EV];
     uint16_t nev;
@@ -367,6 +386,12 @@ int  cr_loop_event(cr_t *c, int lv, int16_t root, uint8_t q, uint8_t ext, uint8_
  * bass-side note are not voiced: voic is ignored for them */
 #define CR_VOIC_FOLLOW 127
 int  cr_loop_event_v(cr_t *c, int lv, int16_t root, uint8_t q, uint8_t ext, uint8_t vel, int on, int voic);
+#if CR_NLANE > 1
+/* .. in a lane (0..CR_NLANE-1: its MAIN stream); cr_loop_event_v's is lane 0 */
+int  cr_loop_event_vl(cr_t *c, int lv, int16_t root, uint8_t q, uint8_t ext, uint8_t vel, int on, int voic, int lane);
+/* the lane the keys' (and pads') voices start in from now (the sequencer's selected track); a sounding voice keeps its */
+void cr_set_key_lane(cr_t *c, int lane);
+#endif
 int  cr_loop_busy(const cr_t *c, int lv);          /* loop voice lv is sounding (panic clears them all) */
 
 /* ----------------------------------------------- queries: screen, LEDs --- */

@@ -257,7 +257,11 @@ The owner accepted "or lower if need be". At half rate the same memory is 1.49 s
 follows the rate** (`XD_N` = 32768 / `CR_FX_DELAY_DS`): `CR_FX_DELAY_DS=2 ./build.sh` keeps 0.743 s in half the
 samples and gives 65 KB of POOL back (the owner: "I'd try storing the delay at half rate, but I might not like the
 sound, so it should be easy to go back": it is a build, `build/choralroot-delayhalf.fwsc`, and the release build is
-the way back); `XD_N=32768 CR_FX_DELAY_DS=2` is the 1.49 s line in the same memory. What the half rate costs the
+the way back); `XD_N=32768 CR_FX_DELAY_DS=2` is the 1.49 s line in the same memory. **The FM-1's sequencer build (0.46-seq.4,
+fork)** sets `XD_N` = 24576 / `CR_FX_DELAY_DS`: 0.557 s a side (the free Time tops out at 554 ms), and the 16 KB of
+POOL it frees hold T2's sound part (docs/SEQUENCER.md "Four tracks and T2's sound"). A line that is not a power of two
+wraps by one subtraction (`XD_POW2` 0, `xd_mod` / `xd_back` / `xd_seg`); `XD_N` must then be a multiple of the 32-sample
+block (`#error` otherwise). Every other build keeps the power-of-two ring as it was. What the half rate costs the
 sound: the repeats lose what is above 11 kHz, as the reverb does (the half-band filters, "The rates" above).
 
 ### What the unit says, and the formula

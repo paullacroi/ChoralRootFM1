@@ -110,7 +110,7 @@ right. ALGORITHM changes the bass sound. Tap BASS again to switch it off.
 **Make a pattern.** Tap **SEQ**: SEQ lights up and the white keys are now 16 steps. Tap F3, C4, G4 and C5: four
 steps of C major. Hold D4 (step 6), hold MIN and press A4: step 6 is A minor. Tap **PLAY**: the pattern plays. Play
 over it, change the sound, turn KNOB 1: the steps hold chords, not audio, so they follow. Tap SEQ to have the keys
-back, PLAY to stop. [The sequencer](#10-the-sequencer) has the rest: drums on T5, a bass line on T4, live
+back, PLAY to stop. [The sequencer](#10-the-sequencer) has the rest: drums on T4, a bass line on T3, a second chord sound on T2, live
 recording.
 
 **If anything hangs.** Press OCT- and OCT+ together: `PANIC`, every note off. (Holding the two does nothing more.
@@ -163,7 +163,7 @@ Two rows of six, and the two octave buttons.
 | HOME | **HOME** | back to the view; on the view: the next view | 0.6 s: the view menu |
 | SAVE | **SAVE** | save the sound | held: **save everything** (`saved`). GLO + SAVE held 1 s: back to the last save (`reverted`) |
 | ARP | **PERF** | performance on / off | the PERF layer; with BASS (ENV) held: the Bass PERF layer |
-| SEQ | **SEQ** | the GRID on / off: the keys are the steps ([The GRID](#the-grid)). With OPT (GLO) held: the beat (click or drums) on / off | the drums' layer ([The drums (T5)](#the-drums-t5)) |
+| SEQ | **SEQ** | the GRID on / off: the keys are the steps ([The GRID](#the-grid)). With OPT (GLO) held: the beat (click or drums) on / off | the drums' layer ([The drums (T4)](#the-drums-t4)) |
 | PLAY | **PLAY** | play / stop the sequencer | the PATTERN menu ([The PATTERN menu](#the-pattern-menu)) |
 | REC | **REC** | stopped: step entry; playing: record live ([Playing and recording](#playing-and-recording)) | undo |
 | OCT- / OCT+ | octave | the roots an octave down / up; in layers, menus and dialogs: back / OK | both together: PANIC |
@@ -191,7 +191,7 @@ In a layer KNOB 1 to KNOB 4 are the layer's; in the editor they edit the four va
 ### The screen
 
 - **Top left**: `Key: C` in yellow while Key Mode is on. While the sequencer plays or records, while the GRID is open
-  or a track other than T1 is selected: the pattern and the track in red, `P1 · T5` (no key then).
+  or a track other than T1 is selected: the pattern and the track in red, `P1 · T4` (no key then).
 - **Top right**: one status word, the first of these that applies: `Bass Solo`, the performance mode (`Strum`, `Slop`,
   `Arp`, `Pattern`, `Harp`; `Bass Arp` and so on in orange while only the bass performs), `Bass`, `Oct +1`, `Latch`, `lock`. While the sequencer plays or records, its state
   instead (`Play 2.3`, `Rec 2.3`, `Rec · Step`, `next: P4`), and a small dial at the right end that fills as the
@@ -596,7 +596,7 @@ pick. The choice is kept by a global save (SAVE held). OPT held with KNOB 1 is s
   below the split point (C to E by default) are bass notes and the others play chords as ever. While Split Bass is
   on the bass is played by hand: it does not follow the chords, and Bass on / off and the Bass Behaviour are left as
   they are and ignored until Single is changed back. The top right says `Split Bass`. The bass part is one voice.
-  The sequencer writes a bass-side note on T4, the bass track, only; the chord tracks leave it out ([The
+  The sequencer writes a bass-side note on T3, the bass track, only; the chord tracks leave it out ([The
   sequencer](#10-the-sequencer)).
 
 **Key plays: Chords or Notes** (page 2, KNOB 1). `Chords` is Key Mode as described above: a lone root plays the
@@ -679,7 +679,7 @@ Turning KNOB 2 ends it: Prog, or Chords / Full as you choose.
   chord's notes as for any chord.
 - **Patterns** keep which progression, key and Transpose a chord came from, not its notes: edit the progression
   later and the step plays the new chord (an emptied key is silent in it). A step keeps a Transpose of -7 to +7 as
-  it is; beyond, it keeps the notes' names and loses the octave (+12 plays as 0). T4, the bass track, takes no
+  it is; beyond, it keeps the notes' names and loses the octave (+12 plays as 0). T3, the bass track, takes no
   progression's chord.
 - **MIDI Keys** (Options): in Prog its notes act as the keys they press, with the same rule (note 60, C4, is the
   progression's first key; 53 to 59 and the pad notes 36 to 44 are the chord keys), and notes 80 to 107 reach the
@@ -786,8 +786,8 @@ KEY, PERF, FX, BASS, SEQ (its hold menu is the beat's: the metronome or the drum
 | Bass PERF | BASS (ENV) + PERF (ARP) | the bass's performance mode (Off first) | play as usual | performance on / off | close |
 | FX | FX | the effect | play as usual | effects on / off | close |
 | BASS | BASS (ENV) | the bass behaviour | the white keys D4 E4 F4 G4 pick the behaviour; nothing sounds | bass on / off | close |
-| the drums' layer | SEQ | the page: the preset, Beat, Kick, Snare, Hats, Kick Mix, Snare Mix, Hats Mix ([The drums](#the-drums), [The drums (T5)](#the-drums-t5)) | play as usual | the metronome on / off (in this layer only; on the view a tap is the GRID) | close (on the Beat page OCT+ fills T5) |
-| PATTERN menu | PLAY | the page: the track's, Pattern, Metronome ([The PATTERN menu](#the-pattern-menu)) | the white keys pick the pattern, the black keys T1 to T5 the track | play / stop | close (in step entry: back a step / a rest) |
+| the drums' layer | SEQ | the page: the preset, Beat, Kick, Snare, Hats, Kick Mix, Snare Mix, Hats Mix ([The drums](#the-drums), [The drums (T4)](#the-drums-t4)) | play as usual | the metronome on / off (in this layer only; on the view a tap is the GRID) | close (on the Beat page OCT+ fills T4) |
+| PATTERN menu | PLAY | the page: the track's, Pattern, Metronome ([The PATTERN menu](#the-pattern-menu)) | the white keys pick the pattern, the black keys T1 to T4 the track | play / stop | close (in step entry: back a step / a rest) |
 
 Three more things open the same way and are described in their own chapters: **EDIT** held is the engine picker
 ([Sounds](#11-sounds)), **HOME** held for 0.6 s is the view menu ([Views](#13-views)), and **SAVE** held is not a layer: it is the global save ([What the FM-1 remembers](#what-the-fm-1-remembers)). (Until 0.17 SAVE held showed the
@@ -1108,7 +1108,7 @@ not a different mix.
 
 | Cell | What it does |
 | --- | --- |
-| Time | the time of the left side. Sync on: a note value of the tempo, `1/32` to `1/2`, with dotted (`1/8.`) and triplet (`1/8T`) values. Sync off: 16 to 740 ms. Clockwise is faster: a shorter time, the echoes closer together (as the cell's picture shows); anticlockwise is slower |
+| Time | the time of the left side. Sync on: a note value of the tempo, `1/32` to `1/2`, with dotted (`1/8.`) and triplet (`1/8T`) values. Sync off: 16 to 550 ms (740 ms before 0.46-seq.4). Clockwise is faster: a shorter time, the echoes closer together (as the cell's picture shows); anticlockwise is slower |
 | Spread | the right side's time as a part of the left's. Sync on: `1:1`, `3:4`, `2:3`, `1:2` (with Time at 1/4: a dotted 1/8, a triplet, a 1/8 on the right). Sync off: `x1.00` down to `x0.50` |
 | Feedback | how many repeats. Each repeat is a fixed part of the one before, down to silence: turned up, a short echo rings for many seconds and a long one for minutes |
 | Send | the chord part's send into the delay |
@@ -1117,8 +1117,9 @@ not a different mix.
 | Tone | how dark the repeats get: each one is darker than the last |
 | Wow | a slow wobble of the time, as a tape or an old echo has |
 
-- Three quarters of a second (740 ms) a side is the longest time. A note value longer than that at the current
-  tempo plays at half its length (a 1/4 at 60 BPM plays as a 1/8, a 1/2 at 120 BPM as a 1/4).
+- A little over half a second (550 ms) a side is the longest time. A note value longer than that at the current
+  tempo plays at half its length (a 1/4 at 90 BPM plays as a 1/8, a 1/2 at 120 BPM as a 1/4). Until 0.46-seq.3 it was
+  three quarters of a second (740 ms): the memory that took went to T2's own sound ([The sequencer](#10-the-sequencer)).
 - Changing the time (or the tempo) bends the pitch of the repeats for a moment, as a tape echo does. It does not
   click.
 - With Spread at `1:1` in Stereo mode, left and right are the same: one echo in the middle.
@@ -1150,24 +1151,24 @@ one to three short gaps in it ([What the FM-1 remembers](#what-the-fm-1-remember
   off; a tap of SEQ does the same): the click with Metronome, the drum machine's beat with Drums. KNOB 1 is the
   drums' level, KNOB 2 the time signature, 4/4, 3/4 or 6/8 (the click's, and the bar a waiting pattern starts on),
   KNOB 3 the kit, and KNOB 4 shows the beat on or off (and turns it too). Every drum page is there whatever the
-  preset: they set how T5 sounds too. The keys play as usual in this layer. OPT + SELECT sets the click's level
+  preset: they set how T4 sounds too. The keys play as usual in this layer. OPT + SELECT sets the click's level
   without opening it.
 - The click follows MASTER (new in 0.40), the count-in's too. It is not part of the USB recording.
 
 ### The drums
 
-New in 0.40. A drum machine: a kick, a snare, a clap, and closed and open hats. With the sequencer they play **T5's
-steps** ([The drums (T5)](#the-drums-t5)) and, with the **Drums** preset on, **a beat of their own** from the map,
-beside T5 (in 0.46-seq.1 and .2 only T5 played them).
+New in 0.40. A drum machine: a kick, a snare, a clap, and closed and open hats. With the sequencer they play **T4's
+steps** ([The drums (T4)](#the-drums-t4)) and, with the **Drums** preset on, **a beat of their own** from the map,
+beside T4 (in 0.46-seq.1 and .2 only the drum track played them).
 
 - **The beat** comes from Mutable Instruments' **Grids**: a map of 25 drum patterns on a 5 x 5 grid. You pick a place
   on the map, and the beat there is a blend of the four patterns around it. Each drum hits where its pattern is strong
   enough for its **Fill**. With Drums on it plays by itself, at the tempo: on the pattern's bar while the sequencer
-  plays, on its own bar when it is stopped. On the Beat page, **OCT+ writes that beat into T5**: 32 steps.
+  plays, on its own bar when it is stopped. On the Beat page, **OCT+ writes that beat into T4**: 32 steps.
 - **The sound** is CoralFlower's morph drum synth: each drum has a soft and a hard setting, and **Character** sets
   where it sits between them. Six kits: Club, Deep, Lo-Fi, Live, Tech and Break.
-- **The drums sound** when T5 plays them, while the drum machine's beat is on, and when you play them on the keys
-  with T5 selected. They are in the sound that goes out, USB recording included.
+- **The drums sound** when T4 plays them, while the drum machine's beat is on, and when you play them on the keys
+  with T4 selected. They are in the sound that goes out, USB recording included.
 
 **SELECT** turns the menu's pages after the preset page (all of them, whatever the preset):
 
@@ -1194,13 +1195,13 @@ beside T5 (in 0.46-seq.1 and .2 only T5 played them).
 - **Two cores** (new in 0.41): with Options > Dual Core On, the drums play on the second core, beside the bass
   part, so they no longer take time from the chord's voices on the first; the chord's voices are shared out with the
   drums counted on the second core's side. Dual Core Off, or the single-core package: on the one core, as before.
-- **Accents**: a T5 step with a velocity of 100 or more plays the drums' hard hit. The fill accents the steps where
+- **Accents**: a T4 step with a velocity of 100 or more plays the drums' hard hit. The fill accents the steps where
   the map's pattern is strongest, and puts the hats there on the **open hat**, which the next closed hat cuts short.
 - **Chaos** (the Beat page's KNOB 4) belonged to the beat that played by itself: with the sequencer it does nothing.
 - **Saved** with everything else by the global save (SAVE held): the preset, the kit, the level, the Beat page,
   each drum's knobs, its sends, its Level, Filter and Drive. The drums are not in a
   settings backup (the same as the FX layer and the Bass Perform: the backup keeps the Options).
-- If the drums' data is missing from the unit (an interrupted install), T5 is silent: install ChoralRoot again.
+- If the drums' data is missing from the unit (an interrupted install), T4 is silent: install ChoralRoot again.
 
 With Options > MIDI Clock set to In, the tempo follows the incoming clock instead ([MIDI and USB](#15-midi-and-usb)),
 averaged over four beats. While the clock runs, SELECT does not change the tempo (new in 0.37): a turn shows the clock's (`bpm`,
@@ -1217,16 +1218,19 @@ Like the looper, it stores **chords, not audio**. A step on a chord track holds 
 type and extensions, or a progression's chord), and the voicing, the bass, Options > 6th with 7th and the chord sound
 are the ones of the moment it plays. Change the sound or turn KNOB 1 while a pattern plays, and the pattern follows.
 
-**Five tracks**, in each of **16 patterns**:
+**Four tracks**, in each of **16 patterns**:
 
 | Track | On screen | Plays | A step holds |
 | --- | --- | --- | --- |
-| T1, T2, T3 | `T1 Chords` .. `T3 Chords` | the chord sound | a chord, a single note or a progression's chord |
-| T4 | `T4 Bass` | the bass sound | a note, played as a bass note (whatever Single says) |
-| T5 | `T5 Drums` | the drums ([The drums](#the-drums)) | any of five lanes: KICK, SNARE, CLAP, HAT (closed), OPEN (hat) |
+| T1 | `T1 Chords` | the chord sound | a chord, a single note or a progression's chord |
+| T2 | `T2 Chords` | **a chord sound of its own** ([T2's sound](#t2s-sound)) | the same as T1 |
+| T3 | `T3 Bass` | the bass sound | a note, played as a bass note (whatever Single says) |
+| T4 | `T4 Drums` | the drums ([The drums](#the-drums)) | any of five lanes: KICK, SNARE, CLAP, HAT (closed), OPEN (hat) |
 
-- The three chord tracks and the bass share eight voices. When all eight sound, a new note takes the voice that would
+- The two chord tracks and the bass share eight voices. When all eight sound, a new note takes the voice that would
   end first.
+- Until 0.46-seq.3 there were five tracks: T1 to T3 shared the chord sound, T4 was the bass and T5 the drums. A
+  pattern saved then opens with its T3 left out: its T4 and T4 become T3 and T4.
 - **Each track has its own length**, 1 to 64 steps (16 to start with), its own **speed** and its own **mute**. A track
   of 12 steps against one of 16 comes round in its own time, so the two drift apart and meet again (polymeter). All
   of them start again from step 1 when the pattern starts or changes.
@@ -1244,49 +1248,64 @@ are the ones of the moment it plays. Change the sound or turn KNOB 1 while a pat
   loop editor's step settings, with the same values ([below](#setting-a-step)).
 - **A pattern** has a swing (50 to 75 %) and a transpose (-12 to +12 semitones; the drums do not move).
 
+### T2's sound
+
+New in 0.46-seq.4. T1 plays the chord sound, T2 a second chord sound, T3 the bass sound: three sounds at once, with
+the drums beside them.
+- **Select T2** (G#3 in the GRID, or in the PATTERN menu) and the sound controls work on T2's sound: PRESETS and
+  OPT + PRESETS pick it (any melodic engine and preset), EDIT edits it, SAVE saves it, and the main screen shows its
+  name. The keys play it too, so you hear what you are choosing. **Select T1, T3 or T4** and they are back on the
+  chord sound. Each sound keeps its own place in the presets.
+- At first T2's sound is TINE EP, the same as T1's.
+- The FX layer's chord sends (Reverb, Delay, Chorus) are the same for T1 and T2.
+- **The global save** (SAVE held) keeps both chord sounds; GLO + SAVE brings both back as saved. A session saved
+  before 0.46-seq.4 gives T2 the chord sound.
+- **Why two chord tracks, not three**: the FM-1's memory holds three melodic sounds and the drums, no more. T3 as a
+  third chord track gave way, and the delay's longest time went from 740 to 550 ms ([FX](#8-fx)).
+
 ### The GRID
 
 **Tap SEQ.** SEQ lights up and the keys become the GRID: the white keys are the steps of the page shown, the black
 keys pick the track and the page. Nothing else changes: the knobs keep their jobs, the view stays. Tap SEQ again, or
 HOME, to give the keys back.
 
-<img src="manual/seq-grid.png" width="240" alt="The GRID on T1: the top line P1; the five tracks as boxes, 1 red; T1 Chords in large type; a row of sixteen steps, five red; page 1/1; the foot: tap: step on / off · hold: play into it, knobs">
+<img src="manual/seq-grid.png" width="240" alt="The GRID on T1: the top line P1; the four tracks as boxes, 1 red; T1 Chords in large type; a row of sixteen steps, five red; page 1/1; the foot: tap: step on / off · hold: play into it, knobs">
 
 ```
-black     T1    T2    T3          T4    T5          P1    P2    P3          P4    MUTE        LANE
+black     T1    T2    T3          T4    -           P1    P2    P3          P4    MUTE        LANE
           F#3   G#3   A#3         C#4   D#4         F#4   G#4   A#4         C#5   D#5         F#5
 white   1     2     3     4     5     6     7     8     9     10    11    12    13    14    15    16
         F3    G3    A3    B3    C4    D4    E4    F4    G4    A4    B4    C5    D5    E5    F5    G5
 ```
 
-- **Tap an empty step**: it takes the last thing played on the track, at its velocity: a chord on T1 to T3, a note
-  on T4, the last drum on T5. Before anything was played: C major, C2, KICK. The tap itself makes no sound.
+- **Tap an empty step**: it takes the last thing played on the track, at its velocity: a chord on T1 or T2, a note
+  on T3, the last drum on T4. Before anything was played: C major, C2, KICK. The tap itself makes no sound.
 - **Tap a step that holds something**: it empties.
 - **Hold a step and play**: while the step is down, the other keys play as usual (the white ones too), and what you
-  play goes **into the held step**: a chord on T1 to T3, its root on T4. Let go: the step keeps it (letting go after
+  play goes **into the held step**: a chord on T1 or T2, its root on T3. Let go: the step keeps it (letting go after
   playing is not a tap). To put A minor on step 6: hold D4, hold MIN, press A4.
 - **Hold a step and turn a knob** to set it ([Setting a step](#setting-a-step)).
 - **The black keys**:
-  - **T1 to T5** (F#3, G#3, A#3, C#4, D#4) pick the track. **GLO held + a track key clears that track** (`track
+  - **T1 to T4** (F#3, G#3, A#3, C#4) pick the track (D#4 does nothing). **GLO held + a track key clears that track** (`track
     cleared`); REC held brings it back.
   - **P1 to P4** (F#4, G#4, A#4, C#5) show steps 1-16, 17-32, 33-48 or 49-64. **Hold one for half a second** and the
     track ends with that page: 16, 32, 48 or 64 steps (`32 steps`). The PATTERN menu sets any length.
   - **MUTE** (D#5) mutes the track or brings it back, at once (`muted`, `unmuted`).
-  - **LANE** (F#5), on T5: the lane a tap places, KICK, SNARE, CLAP, HAT, OPEN and round again.
+  - **LANE** (F#5), on T4: the lane a tap places, KICK, SNARE, CLAP, HAT, OPEN and round again.
 - While the pattern plays, the page shown follows the step playing. Tap another page's key to stay on it; tap the
   page the playhead is on to follow it again.
 
 **The screen** (the GRID's view):
-- The top line: `P1` (the pattern), `· T5` when the track is not T1, and at the right what plays: `Play 2.3` (bar and
+- The top line: `P1` (the pattern), `· T4` when the track is not T1, and at the right what plays: `Play 2.3` (bar and
   beat), `Rec 2.3` while recording, `Rec · Step` in step entry, `next: P4` while a pattern waits.
-- The five boxes are the tracks: the selected one red, a grey box holds steps.
+- The four boxes are the tracks: the selected one red, a grey box holds steps.
 - The track's name, as the layers show a picker (the next track dim beside it, a dot for each), then its steps: all of them, in rows of 16 (one row a page), a bar over the page the keys show.
   **A red step holds something**; a dark red one has nothing starting in it but a longer note still sounding (on
-  T5: other lanes than the one shown). As in the loop editor, the colour is the velocity (red is 100, softer darker,
+  T4: other lanes than the one shown). As in the loop editor, the colour is the velocity (red is 100, softer darker,
   louder lighter), a strip down a step's right side is its chance (blue with a condition) and ticks along its top
   are its ratchet. While the pattern plays, the step playing is white.
 - The keys light the same: a lit white key holds something, the step playing blinks; the black keys show the track,
-  the page, MUTE and (on T5) LANE.
+  the page, MUTE and (on T4) LANE.
 
 ### Setting a step
 
@@ -1297,8 +1316,8 @@ row shows its settings, and **SELECT** turns between the two pages:
 
 | | KNOB 1 | KNOB 2 | KNOB 3 | KNOB 4 |
 | --- | --- | --- | --- | --- |
-| page 1 | **Note**: the root, a semitone a click (T5: nothing; a progression's chord: nothing) | **Length**: a quarter of a step a click, a whole step with GLO held; from 1/4 of a step to 63 3/4 steps (T5: none) | **Velocity**, 1 to 127 | **Chance**: 100 % to 10 % (turn left: less often) |
-| page 2 | **Ratchet**: Off, x2, x3, x4 | **Condition**: Always, `1:2` `2:2`, `1:3` .. `3:3`, `1:4` .. `4:4`, `1st`, `not 1st` | **Voicing** (T1 to T3): Follow, or -12 to +12 | |
+| page 1 | **Note**: the root, a semitone a click (T4: nothing; a progression's chord: nothing) | **Length**: a quarter of a step a click, a whole step with GLO held; from 1/4 of a step to 63 3/4 steps (T4: none) | **Velocity**, 1 to 127 | **Chance**: 100 % to 10 % (turn left: less often) |
+| page 2 | **Ratchet**: Off, x2, x3, x4 | **Condition**: Always, `1:2` `2:2`, `1:3` .. `3:3`, `1:4` .. `4:4`, `1st`, `not 1st` | **Voicing** (T1 and T2): Follow, or -12 to +12 | |
 
 **ALGORITHM** sets the voicing too, on either page; with GLO held it jumps between `Follow` and `0`. An empty step has
 nothing to set. These are the loop editor's settings, and they work the same:
@@ -1331,41 +1350,41 @@ nothing to set. These are the loop editor's settings, and they work the same:
 
 **Live recording** writes what you play into the track as it plays:
 - A chord or a note goes on the **nearest step**: the one playing, or the next if you are past its middle. Its length
-  is how long you held it, to a quarter of a step; its velocity is kept. It replaces what that step held (on T5 the
+  is how long you held it, to a quarter of a step; its velocity is kept. It replaces what that step held (on T4 the
   drum is added to the step's).
 - Each pass adds to the track until you tap REC again or stop.
 - To record from the start with a count-in: tap REC (step entry), then PLAY. With Count-in on (PATTERN menu, Metronome page)
   one bar of clicks comes first.
 
 **Undo** (REC held) takes back the last thing done to a track as a whole: a step entry or a live recording (all of it,
-since REC), a track cleared, T5 filled from the map; or the whole pattern cleared ([below](#the-pattern-menu)). Held again, it puts it back. There is one level, and editing a
+since REC), a track cleared, T4 filled from the map; or the whole pattern cleared ([below](#the-pattern-menu)). Held again, it puts it back. There is one level, and editing a
 step with the GRID is not undone.
 
 **PANIC** (OCT- and OCT+ together) stops the sequencer and ends a recording.
 
-### The drums (T5)
+### The drums (T4)
 
-<img src="manual/seq-drums.png" width="240" alt="The GRID on T5: P1 · T5 at the top; box 5 red; T5 Drums; two rows of sixteen steps, some red (KICK shown), others dark red; KICK and page 1/2 under them">
+<img src="manual/seq-drums.png" width="240" alt="The GRID on T4: P1 · T4 at the top; box 4 red; T4 Drums; two rows of sixteen steps, some red (KICK shown), others dark red; KICK and page 1/2 under them">
 
-With T5 selected, **C4 D4 E4 F4 G4** play KICK, SNARE, CLAP, HAT and OPEN (C5 to G5 the same); the other keys play
-nothing. The top line says `· T5`, so you can always see why the keys play drums.
-- In the GRID, T5's steps show one lane at a time, the one LANE picked (named under the grid); the steps with other
+With T4 selected, **C4 D4 E4 F4 G4** play KICK, SNARE, CLAP, HAT and OPEN (C5 to G5 the same); the other keys play
+nothing. The top line says `· T4`, so you can always see why the keys play drums.
+- In the GRID, T4's steps show one lane at a time, the one LANE picked (named under the grid); the steps with other
   lanes are dark red. A tap toggles the lane shown in the step, the other lanes stay.
-- Held, a T5 step takes drums: each drum key played toggles its lane in the step.
+- Held, a T4 step takes drums: each drum key played toggles its lane in the step.
 - **A velocity of 100 or more is an accent**: the drum's hard hit. The keys give their own velocity; a step's
   Velocity (KNOB 3) sets it.
 - The snare and the clap are two lanes, each at its own level. The snare's Character still sets its sound.
 - **SEQ held** is the drums' layer, as before ([The drums](#the-drums)): the kit and its level, Kick, Snare, Hats and
-  the Mix pages set how T5 sounds. **ALGORITHM** on its first page picks **Metronome** or **Drums**, and PRESETS (or
+  the Mix pages set how T4 sounds. **ALGORITHM** on its first page picks **Metronome** or **Drums**, and PRESETS (or
   GLO + SEQ) starts and stops the beat: the click, or with Drums **the drum machine**, the map's beat playing by itself
-  beside T5 (`drums on`). T5 and the drum machine share the kit: program a part in T5 and let the machine play
-  around it, or keep the machine off and T5 alone plays.
+  beside T4 (`drums on`). T4 and the drum machine share the kit: program a part in T4 and let the machine play
+  around it, or keep the machine off and T4 alone plays.
 
 <img src="manual/seq-beat.png" width="240" alt="The drums' layer, Beat page: the map with its dot, the three drums' bars beside it, and the knob row Map X 50, Map Y 50, Density 50%, Chaos 0%">
 
-**Fill T5 from the map.** In the drums' layer, turn SELECT to the **Beat** page, set Map X, Map Y and Density (and each
-drum's Fill on its page), and press **OCT+**: T5 takes the map's beat, 32 steps (`T5 filled`). The kick goes on
-KICK, the snare on SNARE and CLAP, the hats on HAT, or OPEN where the map accents them; the accents are loud. T5's
+**Fill T4 from the map.** In the drums' layer, turn SELECT to the **Beat** page, set Map X, Map Y and Density (and each
+drum's Fill on its page), and press **OCT+**: T4 takes the map's beat, 32 steps (`T4 filled`). The kick goes on
+KICK, the snare on SNARE and CLAP, the hats on HAT, or OPEN where the map accents them; the accents are loud. T4's
 length becomes 32. REC held takes it back. Chaos plays no part in the fill.
 
 ### The PATTERN menu
@@ -1376,15 +1395,15 @@ length becomes 32. REC held takes it back. Chaos plays no part in the fill.
 
 - **The white keys pick the pattern**, 1 to 16 from F3 to G5. Lit: the pattern holds steps; blinking: the one open.
   **PRESETS** steps through them too.
-- **The black keys T1 to T5 pick the track**, as in the GRID; **ALGORITHM** steps through them.
+- **The black keys T1 to T4 pick the track**, as in the GRID; **ALGORITHM** steps through them.
 - The strip at the top is the 16 patterns: filled holds steps, red is the one open, a small square marks changes not
   saved yet. Under it, the selected track's steps.
 - **SELECT** turns the page:
 
   | Page | KNOB 1 | KNOB 2 | KNOB 3 | KNOB 4 |
   | --- | --- | --- | --- | --- |
-  | **the track's** (`T1 Chords` .. `T5 Drums`) | **Length**: 1 to 64 steps (GLO held: to the next page's end) | **Speed**: x1 (a step a bar) to x32 | | **Mute**: On (right) or Off (left), as the GRID's MUTE |
-  | **Pattern** | **Swing**: 50 to 75 % | **Transpose**: -12 to +12 | **Level**: how loud T1 to T4 play, 0 to 100 % (0: nothing plays, the drums included) | |
+  | **the track's** (`T1 Chords` .. `T4 Drums`) | **Length**: 1 to 64 steps (GLO held: to the next page's end) | **Speed**: x1 (a step a bar) to x32 | | **Mute**: On (right) or Off (left), as the GRID's MUTE |
+  | **Pattern** | **Swing**: 50 to 75 % | **Transpose**: -12 to +12 | **Level**: how loud T1 to T3 play, 0 to 100 % (0: nothing plays, the drums included) | |
   | **Metronome** | **Beat**: Off, Click or Drums (the drums' layer's preset and its on / off, [The drums](#the-drums)) | **Count-in**: On or Off | **Click**: the click's level, 0 to 100 | **Meter**: 4/4, 3/4, 6/8 |
 
   The pages were Track and Transport until 0.46-seq.3: the track's page held the pattern's Swing and Transpose, and
@@ -2716,7 +2735,7 @@ More: [BOOT-SAFETY.md](BOOT-SAFETY.md), [INSTALL-COMPAT.md](INSTALL-COMPAT.md), 
 | No bass | the bass is off (a new unit, a reset, or you switched it off) | tap BASS |
 | The bass layer's keys make no sound | its keys are on pick (`keys pick`, GLO lit) | tap GLO in the layer, or close it |
 | The pattern plays but is silent | its Level is 0, or the track is muted | PATTERN menu, Pattern page, KNOB 3; the track's page, KNOB 4 (or in the GRID, MUTE: D#5) |
-| The keys play drums, or nothing | T5 is selected (the top line says `· T5`) | pick another track: in the GRID or the PATTERN menu, F#3 G#3 A#3 C#4 |
+| The keys play drums, or nothing | T4 is selected (the top line says `· T4`) | pick another track: in the GRID or the PATTERN menu, F#3 G#3 A#3 |
 | In step entry two notes land on the same step | they were held together | let go of the first before pressing the next; OCT- goes back |
 | Step entry says `64 steps: full` | a pattern has 64 steps at most | REC to finish; OCT- to go back and change a step |
 | HOME does not change the view | the view is locked | HOME held, KNOB 1: Lock Off |
@@ -2770,7 +2789,7 @@ is the exception: held again it switches between the chords' and the bass's PERF
 | HOME | HOME | back; on the view: next view | 0.6 s: the view menu (SELECT view · KNOB 1 lock) |
 | SAVE | SAVE | the save menu: SELECT Overwrite / Save as new / Favorite / Favorites filter / Favorite type · KNOB 1 value · KNOB 2 filter · 3 type · 4 favorite · OCT+ saves · held 1 s: delete / reset | **the global save**: everything as it is now, and the pattern (`saved`). With GLO, both held 1 s: revert (`reverted`) |
 | ARP | PERF | performance on / off, both parts (in its layers too) | PERF layer (the chords): SELECT mode (Off first) · KNOB 1-4 its parameters. With BASS (ENV) held: the Bass PERF layer, the same for the bass (Off, Follow, the modes). Held again in a PERF layer: the other part's |
-| SEQ | SEQ | the GRID on / off: the white keys are the page's steps (tap: on / off; hold: play into it, KNOB 1 Note · 2 Length · 3 Velocity · 4 Chance, SELECT: 1 Ratchet · 2 Condition · 3 Voicing; ALGORITHM Voicing); the black keys T1 to T5, P1 to P4 (held: the track's end), MUTE, LANE. With GLO held: the beat (click or drums) on / off | the drums' layer: ALGORITHM Metronome / Drums · PRESETS the beat on / off (not on the Mix pages) · KNOB 1 Level · 2 Meter · 3 Kit · 4 the beat · SELECT: Beat (Map X, Map Y, Density, Chaos; OCT+ fills T5), Kick, Snare, Hats (Tune, Decay, Character, Fill), Kick Mix, Snare Mix, Hats Mix (Chorus, Delay, Reverb, Level; PRESETS Drive, ALGORITHM Filter) · the keys play · a tap there: the beat on / off |
+| SEQ | SEQ | the GRID on / off: the white keys are the page's steps (tap: on / off; hold: play into it, KNOB 1 Note · 2 Length · 3 Velocity · 4 Chance, SELECT: 1 Ratchet · 2 Condition · 3 Voicing; ALGORITHM Voicing); the black keys T1 to T4, P1 to P4 (held: the track's end), MUTE, LANE. With GLO held: the beat (click or drums) on / off | the drums' layer: ALGORITHM Metronome / Drums · PRESETS the beat on / off (not on the Mix pages) · KNOB 1 Level · 2 Meter · 3 Kit · 4 the beat · SELECT: Beat (Map X, Map Y, Density, Chaos; OCT+ fills T5), Kick, Snare, Hats (Tune, Decay, Character, Fill), Kick Mix, Snare Mix, Hats Mix (Chorus, Delay, Reverb, Level; PRESETS Drive, ALGORITHM Filter) · the keys play · a tap there: the beat on / off |
 | PLAY | PLAY | play / stop the sequencer; with step entry on: the count-in, then record live | the PATTERN menu: the white keys or PRESETS the pattern (GLO + a white key: the open one copied there; OCT+ over one that holds steps) · the black keys or ALGORITHM the track · SELECT page · the track's: KNOB 1 Length · 2 Speed · 4 Mute · Pattern: KNOB 1 Swing · 2 Transpose · 3 Level · Metronome: KNOB 1 Beat (Off, Click, Drums) · 2 Count-in · 3 Click · 4 Meter |
 | REC | REC | stopped: step entry on / off (OCT+ a rest, OCT- back); playing: record live on / off | undo (held again: redo) |
 | OCT- | octave down | roots down an octave (to -2). In layers, menus, dialogs: back / cancel (closes). In step entry: back a step | in the editor, + a knob: clear that parameter's modulation |
@@ -2820,7 +2839,7 @@ SELECT: the next lane. KNOB 1 to KNOB 4: the lane's values. PRESETS: the engine 
 | C4 to G5 | roots (Classic: D4 to G5) |
 | white keys F3 to G5, the GRID | the steps of the page shown (tap: on / off; hold: set it) |
 | white keys F3 to G5, the PATTERN menu | patterns 1 to 16 |
-| C4 D4 E4 F4 G4 (and C5 to G5), T5 selected | KICK, SNARE, CLAP, HAT, OPEN |
+| C4 D4 E4 F4 G4 (and C5 to G5), T4 selected | KICK, SNARE, CLAP, HAT, OPEN |
 | white roots, naming a sound | letters and digits; D#4 a space; F#4 delete |
 | white roots D4 to B4, then C5, view menu | Chord, Keyboard, Notes, Geek Out, Scope, Geek Out 2; Lock |
 | white roots D4 to G4, BASS layer with its keys on pick (GLO) | the bass behaviour |

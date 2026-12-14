@@ -34,23 +34,25 @@ _Static_assert(CU_SQ_REC <= CRL_REC_MAX && CU_SQ_REC <= CU_LOOP_BUF, "patterns: 
 _Static_assert(SQ_PATTERNS <= 16u, "patterns: cs.loop_used has 16 bits");
 
 static const uint8_t CU_SQ_WK[16] = {0, 2, 4, 6, 7, 9, 11, 12, 14, 16, 18, 19, 21, 23, 24, 26};   /* F3 .. G5 */
-enum { SQB_T1, SQB_T2, SQB_T3, SQB_T4, SQB_T5, SQB_P1, SQB_P2, SQB_P3, SQB_P4, SQB_MUTE, SQB_LANE, SQB_N };
-static const uint8_t CU_SQ_BK[SQB_N] = {1, 3, 5, 8, 10, 13, 15, 17, 20, 22, 25};                 /* F#3 .. F#5 */
-static const uint8_t CU_SQ_DK[SQ_NLANE] = {7, 9, 11, 12, 14};   /* T5: C4 D4 E4 F4 G4 (and an octave up) */
+enum { SQB_T1, SQB_T2, SQB_T3, SQB_T4, SQB_P1, SQB_P2, SQB_P3, SQB_P4, SQB_MUTE, SQB_LANE, SQB_N };
+static const uint8_t CU_SQ_BK[SQB_N] = {1, 3, 5, 8, 13, 15, 17, 20, 22, 25};   /* F#3 G#3 A#3 C#4 (the tracks; D#4, T5's
+                                                                                 * until 0.46-seq.4, does nothing) .. F#5 */
+_Static_assert(SQB_T4 + 1 == SQ_TRACKS, "the GRID: a black key a track");
+static const uint8_t CU_SQ_DK[SQ_NLANE] = {7, 9, 11, 12, 14};   /* T4: C4 D4 E4 F4 G4 (and an octave up) */
 static const char *const CU_SQ_LANE[SQ_NLANE] = {"KICK", "SNARE", "CLAP", "HAT", "OPEN"};
-static const char *const CU_SQ_TRK[SQ_TRACKS] = {"T1 Chords", "T2 Chords", "T3 Chords", "T4 Bass", "T5 Drums"};
+static const char *const CU_SQ_TRK[SQ_TRACKS] = {"T1 Chords", "T2 Chords", "T3 Bass", "T4 Drums"};
 static const char *const CU_SQ_SPEED[SQ_NSPEED] = {"x1", "x2", "x3", "x4", "x6", "x8", "x12", "x16", "x24", "x32"};
 #define CU_SQ_NMPG 3u                               /* the PATTERN menu's pages: the track (named), Pattern, Metronome */
 enum { CU_SQ_MP_TRACK, CU_SQ_MP_PAT, CU_SQ_MP_METRO };
 
-static uint8_t cu_sq_pend[SQ_PACK_MAX] __attribute__((section(".pool"), aligned(4)));   /* a pattern left while
+static uint8_t cu_sq_pend[SQ_PACK_OUT] __attribute__((section(".pool"), aligned(4)));   /* a pattern left while
                                                     * playing, packed: written at the stop (no flash erase while
                                                     * playing); also the pack buffer of every save */
 static struct {
     uint8_t grid;                                  /* the GRID open (SEQ tapped) */
     uint8_t sel;                                   /* the selected track (posted: SQ_OP_SEL) */
     uint8_t page, follow;                          /* the page shown 0..3; it follows the playhead */
-    uint8_t lane;                                  /* T5: the lane a tap toggles */
+    uint8_t lane;                                  /* T4: the lane a tap toggles */
     uint8_t hk, hstep, hused, kpage;               /* the white key held as a step + 1, its step, something went
                                                     * into it (no tap at its release), its knob page */
     uint8_t pk;                                    /* a page key down + 1 (its hold sets the track's end) */
@@ -83,7 +85,7 @@ static int32_t cu_sq_black(uint32_t k)
             return (int32_t)i;
     return -1;
 }
-static int32_t cu_sq_drumkey(uint32_t k)           /* T5's lane of key k (-1: none) */
+static int32_t cu_sq_drumkey(uint32_t k)           /* T4's lane of key k (-1: none) */
 {
     uint32_t i;
     for (i = 0; i < SQ_NLANE; i++)
@@ -378,9 +380,12 @@ static void cu_loop_conf(void)                     /* the session's settings -> 
     cr_post(CRE_LOOP, SQ_OP_CONF, SQC_LEVEL, cs.loop_level);
     cr_post(CRE_LOOP, SQ_OP_CONF, SQC_SIG, cs.metro_sig);
     cr_post(CRE_LOOP, SQ_OP_CONF, SQC_VOL, cs.metro_vol);
-    cu_beat_post(1);                               /* the kit, the drums' knobs and Grids' map into RAM (T5 is silent
+    cu_beat_post(1);                               /* the kit, the drums' knobs and Grids' map into RAM (T4 is silent
                                                     * and the fill empty without them), the click's state */
     cr_post(CRE_LOOP, SQ_OP_SEL, 0, cu_sq_t());
+#if CR_NLANE > 1
+    cu_lane_view(cu_sq_t() == SQ_T_LANE1);
+#endif
 }
 static void cu_rec(void) { cr_post(CRE_LOOP, SQ_OP_REC, 0, 0); }   /* REC tapped: step entry / live, on / off */
 static void cu_sq_held_end(void);
@@ -414,6 +419,9 @@ static void cu_sq_track(uint32_t t)
     cu_sq_held_end();
     cu_sq.sel = (uint8_t)t;
     cr_post(CRE_LOOP, SQ_OP_SEL, 0, t);
+#if CR_NLANE > 1
+    cu_lane_view(t == SQ_T_LANE1);                 /* (T2: PRESETS, EDIT, SAVE on its sound; the keys play it) */
+#endif
     cu_message(CU_SQ_TRK[t], CR_COL_WHITE);
     cu_trace("seq: track %u\n", (unsigned)t + 1u);
 }
@@ -459,7 +467,7 @@ static int cu_sq_grid_press(uint32_t k)
     }
     if (b < 0)
         return 1;
-    if (b <= SQB_T5) {
+    if (b <= SQB_T4) {
         if (cu_shift()) {                          /* GLO held + a track key: its steps cleared (REC held: back) */
             cr_post(CRE_LOOP, SQ_OP_CLEAR, (uint32_t)b, 0);
             cu_message("track cleared", CR_COL_RED);
@@ -493,7 +501,7 @@ static int cu_sq_key_press(uint32_t k)
             cu_sq_copy((uint32_t)w, 0);
         else if (w >= 0)
             cu_loop_load((uint32_t)w, 0);
-        else if (b >= 0 && b <= SQB_T5)
+        else if (b >= 0 && b <= SQB_T4)
             cu_sq_track((uint32_t)b);
         cu.key_note[k] = 0xFFu;
         return 1;
@@ -504,7 +512,7 @@ static int cu_sq_key_press(uint32_t k)
         cu.key_note[k] = 0xFFu;
         return 1;
     }
-    if (cu_sq_t() == SQ_T_DRUM) {                  /* T5: the drum keys, and nothing else */
+    if (cu_sq_t() == SQ_T_DRUM) {                  /* T4: the drum keys, and nothing else */
         d = cu_sq_drumkey(k);
         if (d >= 0) {
             cr_post(CRE_LOOP, SQ_OP_DRUM, (uint32_t)d, (int32_t)cu_key_vel(k));
@@ -565,7 +573,7 @@ static void cu_sq_step_knob(uint32_t knob, int32_t s)   /* a step held: KNOB 1..
         return;
     }
     switch (knob) {
-    case 0:                                        /* the root, a semitone a detent (T5: nothing) */
+    case 0:                                        /* the root, a semitone a detent (T4: nothing) */
         if (t == SQ_T_DRUM)
             break;
         if (SQ_IS_CHORD(t) && CRL_EV_PROG(e->qx))  /* (a progression's chord: its transpose, as the root byte holds it) */
@@ -749,7 +757,7 @@ static void cu_sq_steps(cr_screen_t *s, uint32_t t, uint32_t now)
         if (!lane || (e->root & lane))
             s->lm_lane[0] |= (uint64_t)1 << k;
         else
-            s->lm_lane[1] |= (uint64_t)1 << k;     /* (T5: other lanes there, dim) */
+            s->lm_lane[1] |= (uint64_t)1 << k;     /* (T4: other lanes there, dim) */
         if (t != SQ_T_DRUM && e->len > 4u) {       /* a note longer than its step: the steps it sounds into, dim */
             uint32_t j, e2 = k + (e->len + 3u) / 4u;
             for (j = k + 1u; j < e2 && j < len; j++)
@@ -917,7 +925,7 @@ static void cu_sq_menu(cr_screen_t *s, uint32_t now)   /* the PATTERN menu (L_LO
     cu_cpy(s->foot, cu_sq.cpy ? "OCT+: copy over it \267 OCT-: no" : "keys: pattern, track \267 GLO + key: copy",
            sizeof s->foot);
 }
-static void cu_sq_header(cr_screen_t *s)           /* the top line: "P3 \267 T5" and the transport */
+static void cu_sq_header(cr_screen_t *s)           /* the top line: "P3 \267 T4" and the transport */
 {
     const cr_snap_t *sn = &cr_snap;
     char b[8];
@@ -979,7 +987,7 @@ static int cu_sq_leds(uint8_t *nl, uint8_t *nd, uint8_t *own, uint32_t blink)
             cu_led(own, CU_LK(CU_SQ_WK[k]), 1);
     }
     for (k = 0; k < SQB_N; k++) {                  /* the track, the page, MUTE */
-        int on = k <= SQB_T5 ? k == t : k <= SQB_P4 ? k - SQB_P1 == cu_sq.page
+        int on = k <= SQB_T4 ? k == t : k <= SQB_P4 ? k - SQB_P1 == cu_sq.page
                : k == SQB_MUTE ? (csq.p.t[t].flags & SQ_TF_MUTE) != 0 : t == SQ_T_DRUM;
         cu_led(on ? nl : nd, CU_LK(CU_SQ_BK[k]), 1);
     }
@@ -987,7 +995,7 @@ static int cu_sq_leds(uint8_t *nl, uint8_t *nd, uint8_t *own, uint32_t blink)
 }
 
 /* ------------------------------------------------------------ the drums' fill --- */
-/* SEQ held, the Beat page, OCT+: T5 from Grids' map at its settings (cr_drum.c crd_beat_at): 32 steps, KICK, SNARE +
+/* SEQ held, the Beat page, OCT+: T4 from Grids' map at its settings (cr_drum.c crd_beat_at): 32 steps, KICK, SNARE +
  * CLAP, HAT (OPEN when accented), accents loud. REC held takes it back */
 static void cu_sq_fill(void)
 {
@@ -1016,8 +1024,8 @@ static void cu_sq_fill(void)
     }
     csq_stage_busy = 1;
     cr_post(CRE_LOOP, SQ_OP_FILL, SQ_T_DRUM, 0);
-    cu_message("T5 filled", CR_COL_GREEN);
-    cu_trace("seq: T5 filled from the map\n");
+    cu_message("T4 filled", CR_COL_GREEN);
+    cu_trace("seq: T4 filled from the map\n");
 #endif
 }
 

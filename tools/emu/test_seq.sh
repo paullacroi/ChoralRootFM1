@@ -32,7 +32,7 @@ Q()  { grep '^  seq:' "$OUT/$1.log" | sed -n "$2p"; }                 # Q NAME N
 T()  { grep "^  seqT$3:" "$OUT/$1.log" | sed -n "$2p" | awk '{print $NF}'; }   # T NAME N TRACK: its steps
 f()  { echo "$1" | sed -n "s/.* $2 \([0-9A-F/-]*\) .*/\1/p"; }        # f LINE FIELD: a field's value
 
-# ---- the GRID: steps tapped, a held step played into and set, T5's lanes, PLAY, the PATTERN menu
+# ---- the GRID: steps tapped, a held step played into and set, T4's lanes, PLAY, the PATTERN menu
 run seq_grid
 [ "$(T seq_grid 1 1)" = "x...x..........." ] && ok "F3 and C4 tapped in the GRID: steps 1 and 5 on T1" \
     || bad "steps tapped: $(T seq_grid 1 1)"
@@ -42,8 +42,8 @@ run seq_grid
     || bad "a held step set: $(T seq_grid 3 1)"
 [ "$(T seq_grid 4 1)" = "xx.............." ] && ok "C4 tapped again: step 5 empties" || bad "a step emptied: $(T seq_grid 4 1)"
 a=$(Q seq_grid 5)
-[ "$(f "$a" sel)" = 5 ] && [ "$(f "$a" lane)" = 1 ] && [ "$(T seq_grid 5 5)" = "1.2............." ] &&
-    ok "T5: F3 = KICK on step 1; LANE: SNARE, A3 = SNARE on step 3" || bad "T5's lanes: $(T seq_grid 5 5) / $a"
+[ "$(f "$a" sel)" = 4 ] && [ "$(f "$a" lane)" = 1 ] && [ "$(T seq_grid 5 4)" = "1.2............." ] &&
+    ok "T4: F3 = KICK on step 1; LANE: SNARE, A3 = SNARE on step 3" || bad "T4's lanes: $(T seq_grid 5 4) / $a"
 a=$(Q seq_grid 6)
 [ "$(f "$a" state)" = 2 ] && [ "$(f "$a" bar)" = 1 ] && ok "PLAY: playing (bar 1 beat $(f "$a" beat) after 1.5 s)" \
     || bad "PLAY: $a"
@@ -52,36 +52,36 @@ a=$(Q seq_grid 7)
     [ "$(T seq_grid 7 1)" = "................" ] && grep -q "^seq: save pattern 1 " "$OUT/seq_grid.log" &&
     ok "PATTERN menu, G3: pattern 2 opens empty; pattern 1 saved first (used 0001)" || bad "pattern 2: $a"
 a=$(Q seq_grid 8)
-[ "$(f "$a" pattern)" = 1 ] && [ "$(T seq_grid 8 1)" = "xx.............." ] && [ "$(T seq_grid 8 5)" = "1.2............." ] &&
-    ok "F3: pattern 1 again, read back from flash (T1 and T5 as saved)" || bad "pattern 1 back: $a"
+[ "$(f "$a" pattern)" = 1 ] && [ "$(T seq_grid 8 1)" = "xx.............." ] && [ "$(T seq_grid 8 4)" = "1.2............." ] &&
+    ok "F3: pattern 1 again, read back from flash (T1 and T4 as saved)" || bad "pattern 1 back: $a"
 a=$(Q seq_grid 9)
 [ "$(f "$a" grid)" = 0 ] && [ "$(f "$a" pattern)" = 1 ] && ok "HOME (the PATTERN menu open): the menu and the GRID close" || bad "HOME: $a"
 for c in a c e f g; do
     [ -s "$OUT/seq_grid_$c.ppm" ] || bad "screenshot seq_grid_$c.ppm missing"
 done
 
-# ---- the beat keys: GLO + SEQ is the click alone, SEQ held keeps the drum pages, the Beat page's OCT+ fills T5
+# ---- the beat keys: GLO + SEQ is the click alone, SEQ held keeps the drum pages, the Beat page's OCT+ fills T4
 run seq_beat
 L=$OUT/seq_beat.log
 [ "$(grep -c '^metro: on$' "$L")" = 1 ] && [ "$(grep -c '^metro: off$' "$L")" = 1 ] && ! grep -q '(drums)' "$L" &&
     ok "GLO + SEQ after power-on (Metronome): the click on, then off" || bad "GLO + SEQ: $(grep '^metro:' "$L" | head -3)"
-! grep -q '^metro: algorithm preset' "$L" && grep -q '^seq: T5 filled from the map' "$L" &&
-    ok "SEQ held: ALGORITHM left stays on Metronome; the Beat page's OCT+ fills T5" || bad "the drums' layer: $(grep -E '^(metro|seq):' "$L" | head -5)"
-a=$(T seq_beat 1 5)
+! grep -q '^metro: algorithm preset' "$L" && grep -q '^seq: T4 filled from the map' "$L" &&
+    ok "SEQ held: ALGORITHM left stays on Metronome; the Beat page's OCT+ fills T4" || bad "the drums' layer: $(grep -E '^(metro|seq):' "$L" | head -5)"
+a=$(T seq_beat 1 4)
 echo "$a" | grep -q '[^.]' && [ ${#a} = 32 ] && ! T seq_beat 2 5 | grep -q '[^.]' &&
-    ok "the fill, straight after power-on: T5 holds the map's beat ($a); REC held takes it back" ||
-    bad "the fill and its undo (the kit and map not in RAM at power-on?): $a / $(T seq_beat 2 5)"
+    ok "the fill, straight after power-on: T4 holds the map's beat ($a); REC held takes it back" ||
+    bad "the fill and its undo (the kit and map not in RAM at power-on?): $a / $(T seq_beat 2 4)"
 
-# ---- the drum machine: SEQ held, ALGORITHM picks Drums, PRESETS starts its beat: heard with T5 empty, nothing playing
+# ---- the drum machine: SEQ held, ALGORITHM picks Drums, PRESETS starts its beat: heard with T4 empty, nothing playing
 "$EMU" --headless --script "$S/seq_drums.txt" --wav "$OUT/seq_drums.wav" >"$OUT/seq_drums.log" 2>&1 || bad "seq_drums: exit status"
 L=$OUT/seq_drums.log
 pk=$(python3 -I -c '
 import sys, wave, array
 w = wave.open(sys.argv[1]); a = array.array("h", w.readframes(w.getnframes())); r = w.getframerate() * w.getnchannels()
 print(max((abs(x) for x in a[int(r * 1.0):int(r * 2.6)]), default=0))' "$OUT/seq_drums.wav" 2>/dev/null || echo 0)
-grep -q '^metro: algorithm preset drums$' "$L" && grep -q '^metro: on (drums)$' "$L" && [ "$(T seq_drums 1 5)" = "................" ] &&
+grep -q '^metro: algorithm preset drums$' "$L" && grep -q '^metro: on (drums)$' "$L" && [ "$(T seq_drums 1 4)" = "................" ] &&
     [ "$(f "$(Q seq_drums 1)" state)" = 0 ] && [ "${pk:-0}" -gt 1000 ] &&
-    ok "SEQ held: ALGORITHM Drums, PRESETS on: the drum machine plays by itself, T5 empty (peak $pk)" ||
+    ok "SEQ held: ALGORITHM Drums, PRESETS on: the drum machine plays by itself, T4 empty (peak $pk)" ||
     bad "the drum machine: peak ${pk:-?}, $(grep '^metro:' "$L" | tr '\n' '/')"
 grep -q '^metro: off (drums)$' "$L" && grep -q '^metro: algorithm preset metronome$' "$L" && grep -q '^metro: on$' "$L" &&
     ok "PRESETS off, ALGORITHM back to Metronome: PRESETS starts the click" || bad "back to the click: $(grep '^metro:' "$L" | tr '\n' '/')"
@@ -125,14 +125,47 @@ a=$(Q seq_copy 10)
     ok "a copy while playing: kept, written at the stop" || bad "the copy while playing: $a"
 [ -s "$OUT/seq_copy_ask.ppm" ] || bad "screenshot seq_copy_ask.ppm missing"
 
-# ---- T5 sounds from power-on: the kit in RAM before any beat setting is touched (the WAV's peak after the hits)
+# ---- T2's own sound (0.46-seq.4): its part, 2, takes PRESETS while T2 is selected and plays T2's steps; T1's on part 0
+rm -f "$OUT/seq_t2.flash"
+"$EMU" --headless --flash "$OUT/seq_t2.flash" --script "$S/seq_t2.txt" >"$OUT/seq_t2.log" 2>&1 && ok "seq_t2: exit 0" ||
+    bad "seq_t2: exit status (see $OUT/seq_t2.log)"
+P() { grep "^  part $3:" "$OUT/$1.log" | sed -n "$2p"; }             # P NAME N PART: the Nth dump's part line
+v() { echo "$1" | sed -n 's/.*voices \([0-9]*\),.*/\1/p'; }         # v LINE: its voices
+case "$(P seq_t2 1 0)/$(P seq_t2 1 2)" in
+*"TINE EP, "*/*"FM BASS, "*) grep -q "^sound: chord part 2 TINE EP$" "$OUT/seq_t2.log" &&
+    ok "T2 selected: PRESETS +2 moves its part 2 (TINE EP -> FM BASS), T1's part 0 stays TINE EP" ||
+    bad "T2's part not shown: $(grep '^sound: chord' "$OUT/seq_t2.log" | head -1)" ;;
+*) bad "T2's sound: $(P seq_t2 1 0) / $(P seq_t2 1 2)" ;;
+esac
+[ "$(v "$(P seq_t2 2 2)")" -gt 0 ] 2>/dev/null && [ "$(v "$(P seq_t2 2 0)")" = 0 ] &&
+    [ "$(v "$(P seq_t2 3 0)")" -gt 0 ] 2>/dev/null && [ "$(v "$(P seq_t2 3 2)")" = 0 ] &&
+    ok "PLAY: T2's step 1 on part 2 alone ($(v "$(P seq_t2 2 2)") voices), T1's step 4 on part 0 ($(v "$(P seq_t2 3 0)"))" ||
+    bad "the parts while playing: $(P seq_t2 2 0) / $(P seq_t2 2 2) / $(P seq_t2 3 0) / $(P seq_t2 3 2)"
+case "$(P seq_t2 4 0)/$(P seq_t2 4 2)" in
+*"TINE EP, "*/*"BRASS, "*) ok "T2 again, PRESETS +1: its part from where it was left (FM BASS -> BRASS), part 0 kept" ;;
+*) bad "T2's sound kept: $(P seq_t2 4 0) / $(P seq_t2 4 2)" ;;
+esac
+"$EMU" --headless --flash "$OUT/seq_t2.flash" --script "$S/seq_t2_check.txt" >"$OUT/seq_t2_check.log" 2>&1 ||
+    bad "seq_t2_check: exit status"
+case "$(P seq_t2_check 1 0)/$(P seq_t2_check 1 2)" in
+*"TINE EP, "*/*"BRASS, "*) ok "relaunched: T1's sound on part 0 (TINE EP), T2's on part 2 (BRASS), from the session" ;;
+*) bad "T2's sound across a relaunch: $(P seq_t2_check 1 0) / $(P seq_t2_check 1 2)" ;;
+esac
+p2=$(P seq_t2_check 2 2)
+case "$p2" in
+*"BRASS, "*|*"TINE EP, "*) bad "T2's place after a relaunch: PRESETS +1 gave $p2" ;;
+*"FM6 / "*) ok "T2 selected after the relaunch, PRESETS +1: one place past BRASS (${p2#*/ })" ;;
+*) bad "T2's place after a relaunch: $p2" ;;
+esac
+
+# ---- T4 sounds from power-on: the kit in RAM before any beat setting is touched (the WAV's peak after the hits)
 "$EMU" --headless --script "$S/seq_kick.txt" --wav "$OUT/seq_kick.wav" >"$OUT/seq_kick.log" 2>&1 || bad "seq_kick: exit status"
 pk=$(python3 -I -c '
 import sys, wave, array
 w = wave.open(sys.argv[1]); n = w.getnframes(); a = array.array("h", w.readframes(n))
 r = w.getframerate() * w.getnchannels(); a = a[int(r * 0.8):]
 print(max((abs(x) for x in a), default=0))' "$OUT/seq_kick.wav" 2>/dev/null || echo 0)
-[ "${pk:-0}" -gt 1000 ] && ok "T5 from power-on: C4 / D4 play the kick and snare (peak $pk)" || bad "T5 silent at power-on (peak ${pk:-?})"
+[ "${pk:-0}" -gt 1000 ] && ok "T4 from power-on: C4 / D4 play the kick and snare (peak $pk)" || bad "T4 silent at power-on (peak ${pk:-?})"
 
 # ---- T1's chords from the sequencer: silent before PLAY (a tap in the GRID does not sound), heard after it
 "$EMU" --headless --script "$S/seq_play.txt" --wav "$OUT/seq_play.wav" >"$OUT/seq_play.log" 2>&1 || bad "seq_play: exit status"
@@ -157,10 +190,10 @@ a=$(Q seq_persist_1 3)
     grep -q "^seq: save pattern 2 " "$OUT/seq_persist_1.log" && ok "run 1: patterns 1 and 2 saved as they were left (used 0003)"     || bad "run 1: $a"
 a=$(Q seq_persist_2 1)
 [ "$(f "$a" used)" = 0003 ] && [ "$(f "$a" pattern)" = 1 ] && [ "$(T seq_persist_2 1 1)" = "x...x..........." ] &&
-    [ "$(T seq_persist_2 1 5)" = "1..............." ] && ok "run 2: at power-on patterns 1 and 2 used, pattern 1 open as saved"     || bad "run 2 at power-on: $a / $(T seq_persist_2 1 1) / $(T seq_persist_2 1 5)"
+    [ "$(T seq_persist_2 1 4)" = "1..............." ] && ok "run 2: at power-on patterns 1 and 2 used, pattern 1 open as saved"     || bad "run 2 at power-on: $a / $(T seq_persist_2 1 1) / $(T seq_persist_2 1 4)"
 a=$(Q seq_persist_2 3)
-[ "$(f "$a" pattern)" = 2 ] && [ "$(T seq_persist_2 3 5)" = "..1............." ] && [ "$(T seq_persist_2 3 1)" = "................" ] &&
-    ok "run 2: pattern 2 read from flash (T5 KICK on step 3)" || bad "run 2 pattern 2: $a / $(T seq_persist_2 3 5)"
+[ "$(f "$a" pattern)" = 2 ] && [ "$(T seq_persist_2 3 4)" = "..1............." ] && [ "$(T seq_persist_2 3 1)" = "................" ] &&
+    ok "run 2: pattern 2 read from flash (T4 KICK on step 3)" || bad "run 2 pattern 2: $a / $(T seq_persist_2 3 4)"
 
 echo
 if [ $fail -eq 0 ]; then echo "test_seq: all checks passed"; else echo "test_seq: FAILED"; fi

@@ -11,7 +11,7 @@ static cr_t C;
 static cr_seq_t S;
 static uint32_t NOW;
 static int passed, failed;
-static uint8_t SND[3][128];
+static uint8_t SND[CR_NREG][128];
 static int dup_on, stray_off;
 typedef struct { char k; uint8_t s, note, vel; uint32_t rt; } ev_t;
 static ev_t LOG[40000];
@@ -64,7 +64,7 @@ static void to_tick(uint32_t t) { while ((int32_t)(S.rt - t) < 0) step(1); }
 static int sounding(void)
 {
     int s, n, k = 0;
-    for (s = 0; s < 3; s++) for (n = 0; n < 128; n++) k += SND[s][n];
+    for (s = 0; s < CR_NREG; s++) for (n = 0; n < 128; n++) k += SND[s][n];
     return k;
 }
 static void reset(void)
@@ -79,13 +79,25 @@ static void reset(void)
     cr_tick(&C, NOW);
     cr_seq_tick(&S, &C, NOW);
 }
+/* a note logged on stream ls counts for s: the same, or s the MAIN stream and ls lane 1's (T2's: CR_STREAM_LANE); hits_on
+ * and first_on: that stream alone */
+#if CR_NLANE > 1
+static int lane_exact;
+#endif
+static int on_s(int ls, cr_stream_t s)
+{
+#if CR_NLANE > 1
+    if (!lane_exact && s == CR_STREAM_MAIN && ls == CR_STREAM_LANE) return 1;
+#endif
+    return ls == (int)s;
+}
 /* the chord hits (note-ons on the main stream) whose tick is in t0 .. t1, counted once per tick */
 static int hits(cr_stream_t s, uint32_t t0, uint32_t t1)
 {
     int i, n = 0;
     uint32_t last = 0xFFFFFFFFu;
     for (i = 0; i < nlog; i++)
-        if (LOG[i].k == '+' && LOG[i].s == s && LOG[i].rt >= t0 && LOG[i].rt <= t1 && LOG[i].rt != last) {
+        if (LOG[i].k == '+' && on_s(LOG[i].s, s) && LOG[i].rt >= t0 && LOG[i].rt <= t1 && LOG[i].rt != last) {
             n++;
             last = LOG[i].rt;
         }
@@ -95,7 +107,7 @@ static int first_note(cr_stream_t s, uint32_t t0, uint32_t t1)   /* the lowest n
 {
     int i, lo = -1;
     for (i = 0; i < nlog; i++)
-        if (LOG[i].k == '+' && LOG[i].s == s && LOG[i].rt >= t0 && LOG[i].rt <= t1 && (lo < 0 || LOG[i].note < lo))
+        if (LOG[i].k == '+' && on_s(LOG[i].s, s) && LOG[i].rt >= t0 && LOG[i].rt <= t1 && (lo < 0 || LOG[i].note < lo))
             lo = LOG[i].note;
     return lo;
 }
@@ -122,7 +134,7 @@ int main(void)
 
     /* ---- an empty pattern */
     reset();
-    ok(S.p.t[0].len == 16 && S.p.t[4].speed == SQ_SPEED_DEF && S.p.swing == 50, "init: 16 steps a track at x16, swing 50");
+    ok(S.p.t[0].len == 16 && S.p.t[SQ_T_DRUM].speed == SQ_SPEED_DEF && S.p.swing == 50, "init: 16 steps a track at x16, swing 50");
     ok(cr_seq_step_ticks(SQ_SPEED_DEF) == 24 && cr_seq_step_ticks(0) == 384 && cr_seq_step_ticks(1) == 192 &&
        cr_seq_step_ticks(9) == 12, "speeds: x16 a 16th (24 ticks), x1 a bar of 4/4 (384), x2 a half (192), x32 a 32nd (12)");
 
@@ -153,6 +165,18 @@ int main(void)
     for (i = 0; i < 12; i++) n += hits(CR_STREAM_MAIN, t0 + i * 24, t0 + i * 24 + 2) > 0;
     ok(n == 6, "polymeter 3 against 4 over 12 steps: hits on steps 0 3 4 6 8 9 (6 of 12)");
     ok(S.ts[0].pass12 == 4 && S.ts[1].pass12 == 3, "each track counts its own passes");
+#if CR_NLANE > 1
+    {
+    int k = 0;
+    lane_exact = 1;
+    n = 0;
+    for (i = 0; i < 12; i++) n += hits(CR_STREAM_MAIN, t0 + i * 24, t0 + i * 24 + 2) > 0;
+    for (i = 0; i < 12; i++) k += hits(CR_STREAM_LANE, t0 + i * 24, t0 + i * 24 + 2) > 0;
+    ok(n == 4 && k == 3 && first_note(CR_STREAM_LANE, t0, t0 + 2) >= 55 && first_note(CR_STREAM_MAIN, t0, t0 + 2) <= 60,
+       "T1 on the MAIN stream (steps 0 3 6 9), T2 on lane 1's (0 4 8: its own sound, part 2)");
+    lane_exact = 0;
+    }
+#endif
     cr_seq_stop(&S, &C);
 
     /* ---- speed x32: a 32nd a step; x1: a bar a step, swing not moving it */
@@ -276,7 +300,7 @@ int main(void)
     t0 = S.rt;
     cr_seq_play(&S, &C);
     step(5);
-    ok(hits(CR_STREAM_BASS, t0, t0 + 2) == 1, "T4: on the bass stream");
+    ok(hits(CR_STREAM_BASS, t0, t0 + 2) == 1, "T3: on the bass stream");
     cr_seq_stop(&S, &C);
 
     /* ---- the drums */
@@ -287,9 +311,9 @@ int main(void)
     cr_seq_play(&S, &C);
     to_tick(t0 + 60);
     ok(ndrum >= 2 && drum_lanes[0] == (1u << SQ_KICK | 1u << SQ_HAT) && drum_acc[0] == drum_lanes[0],
-       "T5: kick and hat at step 1, accented");
+       "T4: kick and hat at step 1, accented");
     ok(drum_lanes[1] == 1u << SQ_HAT && drum_acc[1] == 0 && drum_ticks[1] - drum_ticks[0] >= 47 &&
-       drum_ticks[1] - drum_ticks[0] <= 49, "T5: the hat at step 3, soft");
+       drum_ticks[1] - drum_ticks[0] <= 49, "T4: the hat at step 3, soft");
     cr_seq_stop(&S, &C);
 
     /* ---- the GRID: taps */
@@ -300,10 +324,10 @@ int main(void)
     ok(cr_seq_tap(&S, 0, 4, 0) == 0 && S.p.t[0].s[4].vel == 0, "tap it again: empty");
     cr_seq_tap(&S, SQ_T_DRUM, 0, SQ_SNARE);
     cr_seq_tap(&S, SQ_T_DRUM, 0, SQ_HAT);
-    ok(S.p.t[4].s[0].root == (1u << SQ_SNARE | 1u << SQ_HAT), "T5: taps toggle lanes into a step");
+    ok(S.p.t[SQ_T_DRUM].s[0].root == (1u << SQ_SNARE | 1u << SQ_HAT), "T4: taps toggle lanes into a step");
     cr_seq_tap(&S, SQ_T_DRUM, 0, SQ_SNARE);
     cr_seq_tap(&S, SQ_T_DRUM, 0, SQ_HAT);
-    ok(S.p.t[4].s[0].vel == 0, "T5: the last lane out empties it");
+    ok(S.p.t[SQ_T_DRUM].s[0].vel == 0, "T4: the last lane out empties it");
 
     /* ---- hold a step, play a chord: it goes into the step */
     reset();
@@ -372,7 +396,7 @@ int main(void)
         static sq_pat_t keep, was;
         reset();
         put(0, 0, 60, CR_Q_MAJ, 100, 1);
-        put(4, 3, 1u << SQ_SNARE, 0, 110, 0);
+        put(SQ_T_DRUM, 3, 1u << SQ_SNARE, 0, 110, 0);
         S.p.t[1].len = 12;
         S.p.t[3].speed = 2;
         S.p.t[2].flags = SQ_TF_MUTE;
@@ -392,8 +416,8 @@ int main(void)
                "REC held: the pattern back as it was, its settings too");
             ok(cr_seq_undo(&S) == SQ_DID_UNDO && memcmp(&S.p, &e, sizeof e) == 0, "again: cleared again");
             cr_seq_undo(&S);
-            cr_seq_clear(&S, 4);
-            ok(S.undo_t == 4 && cr_seq_undo(&S) == SQ_DID_UNDO && S.p.t[4].s[3].vel == 110 &&
+            cr_seq_clear(&S, SQ_T_DRUM);
+            ok(S.undo_t == SQ_T_DRUM && cr_seq_undo(&S) == SQ_DID_UNDO && S.p.t[SQ_T_DRUM].s[3].vel == 110 &&
                memcmp(&S.p, &was, sizeof was) == 0, "a track cleared after it: one level, the track's undo now");
         }
         cr_seq_clear_all(&S);
@@ -432,25 +456,56 @@ int main(void)
                 e->st0 = (uint8_t)(k % 48u);
                 e->st1 = (uint8_t)((k % 26u) | (k & 7u) << 5);
             }
-        a.t[1].len = 12; a.t[2].speed = 9; a.t[4].speed = 0; a.t[3].flags = SQ_TF_MUTE;
+        a.t[1].len = 12; a.t[2].speed = 9; a.t[3].speed = 0; a.t[3].flags = SQ_TF_MUTE;
         a.swing = 66; a.transpose = -5;
         a.t[0].s[0].st0 = a.t[0].s[0].st1 = 0;
         len = cr_seq_pack(&a, buf);
-        ok(len <= SQ_PACK_MAX && len >= SQ_PACK_MAX - 10u, "a full pattern packs to SQ_PACK_MAX at most");
+        ok(len <= SQ_PACK_OUT && len >= SQ_PACK_OUT - 10u, "a full pattern packs to SQ_PACK_OUT at most");
         ok(cr_seq_unpack(&b, buf, len) == (int)len && !memcmp(&a, &b, sizeof a), "unpack: the same pattern");
         cr_seq_pat_init(&a);
         len = cr_seq_pack(&a, buf);
-        ok(len == 8u + 12u * SQ_TRACKS, "an empty pattern: 68 bytes");
+        ok(len == 8u + 12u * SQ_TRACKS && buf[4] == 3u && buf[5] == 4u, "an empty pattern: 56 bytes, version 3, 4 tracks");
         ok(cr_seq_unpack(&b, buf, len) == (int)len, "an empty one unpacks");
-        buf[4] = 1;                                  /* version 1 (0.46-seq.1, .2): its speeds 0..6, x1/8 .. x2 of a 16th */
-        buf[8 + 1] = 4; buf[8 + 12 + 1] = 0; buf[8 + 24 + 1] = 6; buf[8 + 36 + 1] = buf[8 + 48 + 1] = 4;
-        ok(cr_seq_unpack(&b, buf, len) == (int)len && b.t[0].speed == SQ_SPEED_DEF && b.t[1].speed == 1 &&
-           b.t[2].speed == 9, "a version 1 record: its x1 (a 16th) read as x16, x1/8 as x2, x2 as x32");
-        buf[8 + 1] = 7;
-        ok(cr_seq_unpack(&b, buf, len) == 0, "a version 1 speed past x2: refused");
-        buf[4] = 3;
-        buf[8 + 1] = 4;
-        ok(cr_seq_unpack(&b, buf, len) == 0, "version 3: refused");
+        {   /* versions 1 and 2 (0.46-seq.1 .. .3): five tracks, T3 a third chord track (left out), T4 bass, T5 drums */
+            static const uint8_t SP1[5] = {4, 0, 6, 1, 2};   /* (version 1's speeds: x1 x1/8 x2 x1/4 x1/2 of a 16th) */
+            uint32_t v, r, n;
+            for (v = 1; v <= 3u; v++) {
+                n = 0;
+                buf[n++] = 'C'; buf[n++] = 'R'; buf[n++] = 'S'; buf[n++] = '1';
+                buf[n++] = (uint8_t)v; buf[n++] = 5; buf[n++] = 55; buf[n++] = (uint8_t)-2;
+                for (r = 0; r < 5u; r++) {
+                    buf[n++] = (uint8_t)(12u + r); buf[n++] = v == 1u ? SP1[r] : (uint8_t)(r + 1u);
+                    buf[n++] = r == 3u ? SQ_TF_MUTE : 0u; buf[n++] = 0;
+                    buf[n++] = (uint8_t)(1u << r); buf[n++] = 0; buf[n++] = 0; buf[n++] = 0;
+                    buf[n++] = 0; buf[n++] = 0; buf[n++] = 0; buf[n++] = 0;   /* (step r used) */
+                    buf[n++] = r == 4u ? 1u << SQ_KICK : (uint8_t)(60u + r);
+                    if (r < 3u) buf[n++] = CR_Q_MIN << 4;
+                    buf[n++] = (uint8_t)(90u + r);
+                    if (r < 4u) buf[n++] = 4;
+                }
+                if (v < 3u) {
+                    ok(cr_seq_unpack(&b, buf, n) == (int)n && b.swing == 55 && b.transpose == -2 &&
+                       b.t[0].len == 12 && b.t[0].s[0].root == 60 && b.t[0].s[0].qx == CR_Q_MIN << 4 &&
+                       b.t[1].len == 13 && b.t[1].s[1].root == 61 &&
+                       b.t[SQ_T_BASS].len == 15 && b.t[SQ_T_BASS].s[3].root == 63 && b.t[SQ_T_BASS].s[3].vel == 93 &&
+                       b.t[SQ_T_BASS].flags == SQ_TF_MUTE && !b.t[SQ_T_BASS].s[2].vel &&
+                       b.t[SQ_T_DRUM].len == 16 && b.t[SQ_T_DRUM].s[4].root == 1u << SQ_KICK && !b.t[SQ_T_DRUM].s[2].vel,
+                       v == 1u ? "a version 1 record (5 tracks): T3 left out, T4 and T5 read as T3 and T4"
+                               : "a version 2 record: the same");
+                    ok(v == 1u ? b.t[0].speed == SQ_SPEED_DEF && b.t[1].speed == 1 && b.t[SQ_T_BASS].speed == 3 &&
+                                 b.t[SQ_T_DRUM].speed == 5
+                               : b.t[0].speed == 1 && b.t[1].speed == 2 && b.t[SQ_T_BASS].speed == 4 &&
+                                 b.t[SQ_T_DRUM].speed == 5,
+                       v == 1u ? "version 1's speeds: x1 (a 16th) as x16, x1/8 as x2, x1/4 as x4, x1/2 as x8"
+                               : "version 2's speeds as they are");
+                } else
+                    ok(cr_seq_unpack(&b, buf, n) == 0, "version 3 with five tracks: refused");
+            }
+            buf[4] = 1; buf[8 + 1] = 7;
+            ok(cr_seq_unpack(&b, buf, n) == 0, "a version 1 speed past x2: refused");
+            buf[4] = 4; buf[5] = 4;
+            ok(cr_seq_unpack(&b, buf, n) == 0, "version 4: refused");
+        }
         a.t[0].s[3].root = 60; a.t[0].s[3].vel = 100; a.t[0].s[3].len = 4;
         len = cr_seq_pack(&a, buf);
         buf[1] = 'X';

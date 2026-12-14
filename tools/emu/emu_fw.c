@@ -579,7 +579,7 @@ void emu_fw_dump(void)
     }
     printf("  (F3..C4 D4..G5: 0 off 1 faint 2 dim 3 mid 4 lit)\n");
 #endif
-    for (i = 0; i < 2u; i++) {
+    for (i = 0; i < 2u + (CR_NLANE > 1); i++) {   /* (the sequencer's build: T2's part, 2, too) */
         uint32_t v, n = 0;
         for (v = 0; v < NVOICE; v++)
             n += trk[i].v[v].active;
@@ -672,18 +672,18 @@ void emu_fw_dump(void)
 #if CR_SEQ
     {
         /* the step sequencer (CR_SEQ, cr_seq.c / cr_ui_seq.c): the transport, the open pattern, the GRID; then each
-         * track's steps as a line ('.' empty, 'x' a step, T5: its lanes, bit 0 KICK .. 4 OPEN, as a base-32 digit), cut at its length */
+         * track's steps as a line ('.' empty, 'x' a step, T4: its lanes, bit 0 KICK .. 4 OPEN, as a base-32 digit), cut at its length */
         unsigned t, k, n[SQ_TRACKS];
         for (t = 0; t < SQ_TRACKS; t++)
             for (n[t] = 0, k = 0; k < SQ_STEPS; k++)
                 n[t] += csq.p.t[t].s[k].vel != 0;
         printf("  seq: state %u rec %u sel %u pattern %u used %04X dirty %u next %u queued %u grid %u page %u lane %u "
-               "held %u cur %u bar %u beat %u steps %u/%u/%u/%u/%u swing %u transpose %d metro %u count-in %u loads %u "
+               "held %u cur %u bar %u beat %u steps %u/%u/%u/%u swing %u transpose %d metro %u count-in %u loads %u "
                "save-pending %u pend %u busy %u\n",
                (unsigned)csq.state, (unsigned)csq.rec, (unsigned)csq.sel + 1u, (unsigned)cs.loop_slot + 1u,
                (unsigned)cs.loop_used, (unsigned)csq.dirty, (unsigned)csq.next_on, (unsigned)cu_sq.q, (unsigned)cu_sq.grid,
                (unsigned)cu_sq.page + 1u, (unsigned)cu_sq.lane, (unsigned)(cu_sq.hk ? cu_sq.hstep + 1u : 0u),
-               (unsigned)csq.cur + 1u, (unsigned)cr_snap.lbar, (unsigned)cr_snap.lbeat, n[0], n[1], n[2], n[3], n[4],
+               (unsigned)csq.cur + 1u, (unsigned)cr_snap.lbar, (unsigned)cr_snap.lbeat, n[0], n[1], n[2], n[3],
                (unsigned)csq.p.swing, (int)csq.p.transpose, (unsigned)csq.metro, (unsigned)csq.count_in,
                (unsigned)csq.loads, (unsigned)cu.gsave_pend, (unsigned)cu_sq.pend, (unsigned)csq_stage_busy);
         for (t = 0; t < SQ_TRACKS; t++) {

@@ -179,12 +179,12 @@ static void make_pats(void)
 {
     uint32_t k;
     for (k = 0; k < 3u; k++) cr_seq_pat_init(&pat[k]);
-    for (k = 0; k < 16u; k += 4u) {                  /* pattern 1: C major on T1 every beat, a bass on T4 */
+    for (k = 0; k < 16u; k += 4u) {                  /* pattern 1: C major on T1 every beat, a bass on T3 */
         pat[0].t[0].s[k] = (sq_step_t){60, 0, 100, 4, 0, 0};
-        pat[0].t[3].s[k + 2u] = (sq_step_t){36, 0, 90, 2, 0, 0};
+        pat[0].t[SQ_T_BASS].s[k + 2u] = (sq_step_t){36, 0, 90, 2, 0, 0};
     }
-    for (k = 0; k < 16u; k++)                        /* pattern 2: T5, KICK on the beats and HAT between, ratchets */
-        pat[1].t[4].s[k] = (sq_step_t){(uint8_t)(k % 4u ? 1u << 3 : 1u), 0, 100, 0, (uint8_t)(k == 15u ? 2u : 0u), 0};
+    for (k = 0; k < 16u; k++)                        /* pattern 2: T4, KICK on the beats and HAT between, ratchets */
+        pat[1].t[SQ_T_DRUM].s[k] = (sq_step_t){(uint8_t)(k % 4u ? 1u << 3 : 1u), 0, 100, 0, (uint8_t)(k == 15u ? 2u : 0u), 0};
     pat[1].swing = 60;
     pat[2].t[1].len = 12;                            /* pattern 6: T2 12 steps at x2, transposed */
     pat[2].t[1].speed = 5;

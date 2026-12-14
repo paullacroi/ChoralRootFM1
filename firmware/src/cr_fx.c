@@ -173,6 +173,17 @@ _Static_assert(CTL == 32, "cr_fx.c: a block is 32 samples (the ramps' shifts)");
                                            * back (XD_N=32768 with it: 1.49 s in the same memory) */
 #endif
 #define XD_M (XD_N - 1u)
+#if (XD_N & (XD_N - 1u)) == 0
+#define XD_POW2 1                         /* a power of two: the indices run free and a mask wraps them (the SMK-37's,
+                                           * and every build's until the sequencer) */
+#else
+#define XD_POW2 0                         /* any other length, a multiple of the block (the FM-1's sequencer build:
+                                           * choralroot.c's XD_N, 0.55 s): the write index wraps at XD_N and a read's
+                                           * index is brought back into the ring by one subtraction (xd_mod) */
+#if XD_N % 32u != 0
+#error "cr_fx.c: XD_N is a power of two or a multiple of 32 (the delay's block, XD_NB, divides it)"
+#endif
+#endif
 #define XD_MAX (XD_N - 128u / CR_FX_DELAY_DS)   /* the longest time: the wow's swing (<= 89 samples at 44.1 kHz: a
                                            * time, so half as many at the half rate) and the interpolator's points
                                            * above it */
@@ -480,6 +491,15 @@ XF_AI uint32_t xf_seg(uint32_t p, uint32_t m, uint32_t left)
     uint32_t k = m + 1u - (p & m);
     return k < left ? k : left;
 }
+#if !XD_POW2
+XF_AI uint32_t xd_mod(uint32_t x) { return x >= XD_N ? x - XD_N : x; }   /* x < 2 XD_N -> the ring's index */
+XF_AI uint32_t xd_back(uint32_t w, uint32_t d) { return xd_mod(w + XD_N - d); }   /* d samples behind w (both < XD_N) */
+XF_AI uint32_t xd_seg(uint32_t p, uint32_t left)  /* xf_seg for p < XD_N */
+{
+    uint32_t k = XD_N - p;
+    return k < left ? k : left;
+}
+#endif
 /* n samples of the send (>> sh: XF_IN, or 0 behind the down-sampler) -> the stereo wet, added to ol, orr. n is a
  * block of the delay (XD_NB = 1 << XD_SH), and the write index a multiple of it: a block's writes never wrap.
  * THE SHAPE OF THE LOOPS (0.18's third build. The unit runs ~200 instructions a microsecond, and the first builds'
@@ -514,10 +534,17 @@ CR_HOT_FX XF_HOT void xd_run(const int32_t *in, int32_t *ol, int32_t *orr, uint3
         s = d + dw;                                     /* the read's whole move over this block, Q8 */
         cur += wv;
         if (!s && !(cur & 255) && cur >= XD_DMIN) {     /* at rest */
+#if XD_POW2
             uint32_t p = w - ((uint32_t)cur >> 8);
             for (j = 0; j < n;) {
                 const int16_t *bp = b + ((p + j) & XD_M) - j;
                 e = j + xf_seg(p + j, XD_M, n - j);
+#else
+            uint32_t p = xd_back(w, (uint32_t)cur >> 8);
+            for (j = 0; j < n;) {
+                const int16_t *bp = b + xd_mod(p + j) - j;
+                e = j + xd_seg(xd_mod(p + j), n - j);
+#endif
                 for (; j < e; j++) {
                     a = bp[j];
                     t = (a - lp) * kc + e0;             /* the tone's low-pass, its remainder kept (xf_lp) */
@@ -534,11 +561,19 @@ CR_HOT_FX XF_HOT void xd_run(const int32_t *in, int32_t *ol, int32_t *orr, uint3
             /* drifting (the wow: an eighth of a sample a block at its most): between the same two samples all
              * block, the fraction a ramp */
             int32_t acc = cur << XD_SH;                 /* (< 2^23 << 5) */
+#if XD_POW2
             uint32_t p = w - ((uint32_t)(cur + s) >> 8);
             for (j = 0; j < n;) {
                 const int16_t *bp = b + ((p + j) & XD_M) - j, *bq = b + ((p + j - 1u) & XD_M) - j;
                 e = (p + j) & XD_M ? j + xf_seg(p + j, XD_M, n - j) : j + 1u;   /* (the ring's first sample: its
                                                          * neighbour is the last) */
+#else
+            uint32_t p = xd_back(w, (uint32_t)(cur + s) >> 8);
+            for (j = 0; j < n;) {
+                uint32_t i = xd_mod(p + j);
+                const int16_t *bp = b + i - j, *bq = b + (i ? i - 1u : XD_M) - j;
+                e = i ? j + xd_seg(i, n - j) : j + 1u;
+#endif
                 for (; j < e; j++) {
                     acc += s;
                     a = bp[j];
@@ -560,9 +595,15 @@ CR_HOT_FX XF_HOT void xd_run(const int32_t *in, int32_t *ol, int32_t *orr, uint3
                 d = acc >> XD_SH;
                 if (d < XD_DMIN)
                     d = XD_DMIN;
+#if XD_POW2
                 p = w + j - ((uint32_t)d >> 8);
                 a = b[p & XD_M];
                 a += xf_tz8((b[(p - 1u) & XD_M] - a) * (d & 255));
+#else
+                p = xd_mod(xd_back(w, (uint32_t)d >> 8) + j);
+                a = b[p];
+                a += xf_tz8((b[p ? p - 1u : XD_M] - a) * (d & 255));
+#endif
                 t = (a - lp) * kc + e0;
                 e0 = t & 32767;
                 lp += t >> 15;
@@ -580,7 +621,11 @@ CR_HOT_FX XF_HOT void xd_run(const int32_t *in, int32_t *ol, int32_t *orr, uint3
     }
     {
         const int32_t *f0 = xf_reg(xf.tf[0]), *f1 = f0 + CTL;
+#if XD_POW2
         int16_t *b0 = xf_reg(&xd_buf[0][w & XD_M]), *b1 = b0 + XD_N;
+#else
+        int16_t *b0 = xf_reg(&xd_buf[0][w]), *b1 = b0 + XD_N;
+#endif
         int32_t e0 = xf.d_e[0][2], e1 = xf.d_e[1][2], x, t, wl, wr;
         if (pm == pt && !q) {                           /* the mode at rest: stereo (each side its own return) .. */
             int32_t g = XD_WET + pm * XD_WPP;           /* (65534 x 8680 < 2^31) */
@@ -628,7 +673,11 @@ CR_HOT_FX XF_HOT void xd_run(const int32_t *in, int32_t *ol, int32_t *orr, uint3
         xf.d_e[0][2] = e0;
         xf.d_e[1][2] = e1;
     }
+#if XD_POW2
     xf.d_w = w + n;
+#else
+    xf.d_w = xd_mod(w + n);
+#endif
     xf.d_q = pk < 2;
     if (pk | st)
         xf.d_live = XD_N + 2u * XD_NB;

@@ -33,6 +33,10 @@ voicing, the bass behaviour, Options > 6th with 7th and the chord sound apply wh
 
 ## The tracks
 
+> **0.46-seq.4: four tracks, and T2 has a sound of its own** ([below](#four-tracks-and-t2s-sound-046-seq4)). T1 chords
+> on the chord part (0), T2 chords on a third part (2), T3 bass (part 1), T4 drums. The table just below is the v1
+> design (five tracks, one chord sound), kept as the record of how it began.
+
 Five tracks, on the two parts and the drums. A third sound part would cost an engine's CPU and pool, which the FM-1
 does not have.
 
@@ -98,8 +102,9 @@ A pattern also has:
   - and when you leave a pattern that has unsaved changes;
   - never while playing: a pattern left while playing is packed into a pending buffer and written at the next stop.
 - **Revert.** GLO + SAVE brings the saved pattern back.
-- **Size.** Even a pattern with every step of all five tracks set, each with its own chance, condition, ratchet or
-  voicing, packs to 1,796 bytes, so two patterns always fit in one 4 KB flash copy. Nothing is ever refused for
+- **Size.** Even a pattern with every step of all four tracks set, each with its own chance, condition, ratchet or
+  voicing, packs to 1,400 bytes (1,796 with the five tracks of 0.46-seq.3 and before), so two patterns always fit in
+  one 4 KB flash copy. Nothing is ever refused for
   room (a loop's 513th event was: "loop full").
 
 ## Playing: KEYS and GRID
@@ -274,13 +279,46 @@ A layer like the others: hold to open, OCT-, HOME or PLAY held again to close.
 - **CPU.** At most five step evaluations per tick, plus the hits. The loop scanned up to 512 events. The sequencer
   costs less ISR time than the loop did, and `tests/target_budget.txt` checks it.
 
+## Four tracks and T2's sound (0.46-seq.4)
+
+The owner, after 0.46-seq.3: "je m'attends à pouvoir changer de son (moteur engine et preset) sur chaque track". A
+sound per track did not fit (each part is about 13.4 KB of POOL across the engines, and 0.46-seq.3 had 8.8 KB free
+for a floor of 8 KB), so the owner chose: "On supprime T3 et on aurait donc 4 pistes, T1 et T2 qui ont chacun leur
+son, T3 pour la basse et T4 pour la batterie", then "Trois sons, delay à 0,55 s".
+
+| track | `CU_SQ_TRK` | sound | engine side |
+| --- | --- | --- | --- |
+| T1 | `T1 Chords` | the chord part, 0 | lane 0 of the chord engine: `CR_STREAM_MAIN` |
+| T2 | `T2 Chords` | **part 2** (`CR_PART_LANE`) | lane 1 (`SQ_T_LANE1`): its MAIN notes on `CR_STREAM_LANE` (3) |
+| T3 | `T3 Bass` | the bass part, 1 | `CR_GX_BASS`, as before (`SQ_T_BASS` 2) |
+| T4 | `T4 Drums` | the drum synth | `crd_hit` (`SQ_T_DRUM` 3) |
+
+- **The memory.** The delay's two lines go from 16384 to 12288 samples (the FM-1's half rate: 0.743 to 0.557 s;
+  `XD_N` = 24576 / `CR_FX_DELAY_DS` under `CR_SEQ`, choralroot.c), which frees 16 KB of POOL for part 2's engine state
+  (`ENG_STATE_NPART`, `VA_NPART`, `QUAD_NPART`, `GRAIN_NPART`, `VB_NPART` 3). cr_fx.c keeps its power-of-two ring
+  verbatim (`XD_POW2`) for every other build and wraps by one subtraction for this length. Four tracks instead of
+  five: 388 B less per pattern in RAM (`sq_pat_t` 1,556 B).
+- **The engine: lanes** (`CR_NLANE` 2, cr_engine.h; 1 everywhere else, where nothing changes). A voice carries its
+  `lane`; a lane-1 voice's MAIN notes go out on stream 3, which cr_out.c sends to part 2 (and to the MAIN stream's
+  MIDI channel). The sequencer's T2 events carry lane 1 (`cr_loop_event_vl`); the keys follow `key_lane`, set when
+  the UI selects T2 (`SQ_OP_SEL` in the ISR), so a player selecting T2 hears T2's sound.
+- **The mix.** Part 2 renders on core 0 while core 1 renders the bass (fx.c `mix_parts_split`), inside the core-0
+  voice budget it shares with part 0 (`VB_SAME`): the chord tracks' eight voices are shared out, not doubled.
+- **The UI.** `CU_PC` is "the chord part shown": 0, or 2 while T2 is selected. Every sound control (PRESETS, OPT +
+  PRESETS, EDIT, SAVE, the main screen's name, MIDI CC / PC on the chord channel) acts on it. `cu_lane_swap` swaps
+  `psnd[0]` and the pool position with T1's (or T2's) kept copy, so the rest of the UI sees one chord sound. The FX
+  layer's chord sends are written to parts 0 and 2.
+- **The session.** `cr_session_t` grows to 1,408 B (`CSS_SIZE`, this build only): `part2`, T2's sound, after the
+  1,024 bytes every build reads. An older record has no `part2` (0: T2 takes T1's sound); an older build reads the
+  first 1,024 bytes of this one. `CSS_VERSION` is unchanged.
+
 ## Data
 
 ```c
 typedef struct { uint8_t root, qx, vel, len, st0, st1; } sq_step_t;   /* 6 bytes; vel 0 = empty */
 ```
 
-| field | T1-T3 | T4 | T5 |
+| field | T1-T2 (v1/v2: T1-T3) | T3 (v1/v2: T4) | T4 (v1/v2: T5) |
 | --- | --- | --- | --- |
 | `root` | the chord's root (or a progression's key and transpose) | the note | the lanes: bit 0 KICK .. bit 4 OPEN |
 | `qx` | quality << 4 \| extension mask | 0 | 0 |
@@ -289,9 +327,9 @@ typedef struct { uint8_t root, qx, vel, len, st0, st1; } sq_step_t;   /* 6 bytes
 | `st0` | ratchet \| condition << 2 (the loop editor's `st[0]`) | the same | the same |
 | `st1` | voicing \| chance << 5 (the loop editor's `st[1]`) | chance << 5 | chance << 5 |
 
-A track is its 64 steps plus `len` (1-64), `speed` (0-6) and `flags` (bit 0 mute). A pattern is its 5 tracks plus
-`swing` and `transpose`.
-- **RAM:** 1,944 bytes a pattern. RAM holds the open pattern and one track's undo copy (388 bytes); a queued pattern
+A track is its 64 steps plus `len` (1-64), `speed` (0-9) and `flags` (bit 0 mute). A pattern is its 4 tracks (5
+until 0.46-seq.3) plus `swing` and `transpose`.
+- **RAM:** 1,556 bytes a pattern (1,944 with five tracks). RAM holds the open pattern and one track's undo copy (388 bytes); a queued pattern
   is read where it was loaded (the UI's buffer). In all about 2.9 KB with the voices and the clock, where the looper
   used 8 KB.
 - **POOL:** the pending save while playing, as the looper had (3.6 KB).
@@ -299,12 +337,16 @@ A track is its 64 steps plus `len` (1-64), `speed` (0-6) and `flags` (bit 0 mute
 **The record** (little-endian, `cr_seq_pack` / `cr_seq_unpack`):
 
 ```
-0  "CRS1"   4 u8 version 2   5 u8 tracks (5)   6 u8 swing (50-75)   7 i8 transpose (-12..12)
+0  "CRS1"   4 u8 version 3   5 u8 tracks (4)   6 u8 swing (50-75)   7 i8 transpose (-12..12)
 8  per track: u8 len (1-64), u8 speed (0-9; version 1: 0-6, read as the same ticks), u8 flags, u8 0, u64 the steps used (bit k: step k), then each used step:
-     u8 root, u8 qx (T1-T3 only), u8 vel | 0x80 when st0 st1 follow, u8 len (T1-T4 only), [u8 st0, u8 st1]
+     u8 root, u8 qx (the chord tracks only), u8 vel | 0x80 when st0 st1 follow, u8 len (all but the drums), [u8 st0, u8 st1]
 ```
 
-An empty pattern is 68 bytes, a full one 1,796 (`SQ_PACK_MAX`). Unpack checks every field (the magic, the version,
+- **Version 3** (0.46-seq.4) has 4 tracks: two chord tracks, the bass, the drums. Versions 1 and 2 have 5 (three
+  chord tracks): unpack reads them and drops their T3, so their T4 and T5 become T3 and T4. A version 3 record that
+  says 5 tracks, or any version past 3, is refused.
+- An empty pattern is 56 bytes, a full one 1,400 (`SQ_PACK_OUT`, what this build writes). The longest record read is
+  still a full five-track one, 1,796 (`SQ_PACK_MAX`). Unpack checks every field (the magic, the version,
 each length, speed, flag, velocity, root, condition and voicing) and refuses a bad record.
 
 **Flash.**
@@ -388,7 +430,9 @@ What the build does differently from the design above, or does not do yet:
   (Length, Speed, Mute), Pattern (Swing, Transpose, Level) and Metronome (Beat, Count-in, Click, Meter) since
   0.46-seq.3; 0.46-seq.1 and .2 had Track (Length, Speed, Swing, Transpose) and Transport (the metronome, the count-in,
   the Level), the owner: "Je n'ai pas compris la diff entre track et transport".
-- **A sound per track is not built.** T1 to T3 play the chord sound, T4 the bass, as in the design's table. The owner
+- **A sound per track was not built in 0.46-seq.1 to .3** (0.46-seq.4 gives T2 one, dropping T3: [Four tracks and
+  T2's sound](#four-tracks-and-t2s-sound-046-seq4)). T1 to T3 played the chord sound, T4 the bass, as in the design's
+  table. The owner
   asked for one after 0.46-seq.2 ("je m'attends à pouvoir changer de son (moteur engine et preset) sur chaque
   track"); a third or fourth synth part does not fit yet: a part's engine state is 6.9 KB (`engines.c eng_state`, FM6's
   16 voices) plus the VA, QUAD and GRAIN pools sized for two parts, and 0.46-seq.2 left 652 B of POOL above

@@ -9029,3 +9029,30 @@ Asked, they chose the drum machine by itself beside T5 and three pages in the PA
   `seq_menu.txt` in `tools/emu/test_seq.sh` (the drum machine heard in the WAV with T5 empty, Metronome back, the
   three pages), web/test_backup.mjs (both record versions) and web/test_manager.mjs. docs/manual/pattern-menu.png and
   seq-beat.png re-shot.
+
+**The fork: four tracks, and T2 has a sound of its own (0.46-seq.4).** A sound per track did not fit (a part's engine
+state and pools are about 13.4 KB of POOL; 0.46-seq.3 had 8.8 KB free for an 8 KB floor). Asked what gives way, the
+owner chose "On supprime T3 et on aurait donc 4 pistes, T1 et T2 qui ont chacun leur son, T3 pour la basse et T4 pour
+la batterie", then "Trois sons, delay à 0,55 s".
+- **Four tracks:** T1 Chords, T2 Chords, T3 Bass, T4 Drums (`cr_seq.h SQ_TRACKS` 4, `SQ_T_BASS` 2, `SQ_T_DRUM` 3,
+  `SQ_T_LANE1` 1). The GRID's track keys are F#3 G#3 A#3 C#4; D#4 does nothing (`cr_ui_seq.c CU_SQ_BK`). The pattern
+  record is version 3 with 4 tracks; versions 1 and 2 load with their T3 dropped, their T4 and T5 becoming T3 and T4
+  (`cr_seq_unpack`; web/fm1backup.js `patternHeader`). A full pattern packs to 1,400 bytes (`SQ_PACK_OUT`).
+- **T2's sound is part 2:** the chord engine has two lanes on this build (`CR_NLANE` 2); a lane-1 voice's MAIN notes
+  go out on `CR_STREAM_LANE`, which cr_out.c sends to part 2 (`CR_PART_LANE`). The engines hold a third part's state
+  (`ENG_STATE_NPART`, `VA_NPART`, `QUAD_NPART`, `GRAIN_NPART`, `VB_NPART` 3); part 2 renders on core 0 during core 1's
+  bass (fx.c `mix_parts_split`), inside the chord voices' budget (`VB_SAME`).
+- **Choosing it:** while T2 is selected every sound control acts on part 2 (`cr_ui.c CU_PC`, `cu_lane_swap`): PRESETS,
+  OPT + PRESETS, EDIT, SAVE, the main screen's name, and the keys play it (`cr_set_key_lane`). The FX layer's chord
+  sends go to both chord parts. The session record keeps T2's sound after its first 1,024 bytes (`CSS_SIZE` 1,408 on
+  this build, `part2`); an older record gives T2 the chord sound.
+- **The delay:** its lines go from 0.743 to 0.557 s on this build (`XD_N` 24576 / `CR_FX_DELAY_DS`), freeing the 16 KB
+  of POOL part 2 needs. cr_fx.c wraps a ring that is not a power of two by one subtraction (`XD_POW2` 0, `xd_mod`);
+  every other build keeps the power-of-two code as it was.
+- **Fixed on the way:** a sound picked for part 2 wrote its name past `psnd[]` (`cu_pool_load` / `cu_user_load`
+  indexed it by the part's number): `CU_PSI` maps a part to its record.
+- Tests: `tests/cr_seq_test.c` (built with `CR_NLANE` 2: T2's hits on the lane stream, five-track records of versions
+  1-3), `tests/cr_fx_test.c` and `run_cr_tests.sh`'s `cr_fx_test_seq` (the 0.55 s delay), `tools/emu/scripts/seq_t2.txt`
+  and `seq_t2_check.txt` in `tools/emu/test_seq.sh` (T2's sound picked, played on part 2 while T1's plays on part 0,
+  kept across a relaunch), web/test_backup.mjs (records checked byte for byte against `cr_seq_pack`) and
+  web/test_manager.mjs. The SMK-37 builds are unchanged (`CR_NLANE` 1, `XD_N` as before).

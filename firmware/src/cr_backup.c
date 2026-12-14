@@ -399,7 +399,7 @@ static void crb_reload(uint32_t id)
     lo = (id - CRB_POOL) * SP_PER;
     hi = lo + SP_PER;
     for (part = 0; part < 2u; part++) {
-        uint32_t e = trk[part ? CR_PART_BASS : CR_PART_CHORD].eng_req % NENGINES, k = UP_SLOTS;
+        uint32_t e = trk[part ? CR_PART_BASS : CU_PC].eng_req % NENGINES, k = UP_SLOTS;   /* (the chord part shown) */
         if (psnd[part].kind == PK_USER)
             k = psnd[part].slot;
         else if (psnd[part].kind == PK_FACTORY)

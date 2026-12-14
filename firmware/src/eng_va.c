@@ -24,7 +24,9 @@
 #ifndef ENGI_VA
 #define ENGI_VA (13u + FELUCCA_SLICE)   /* engines.c ENGINES[] (append-only): 13 on ChoralRoot */
 #endif
+#ifndef VA_NPART
 #define VA_NPART 2u              /* parts with a VA patch (ChoralRoot: chord, bass) */
+#endif
 #define VA_POLY 8                /* engine_t.poly (docs/VA.md: CPU) */
 #define VA_VOICE_US 280u         /* a voice at the peak: MORPH PAD, 8 notes, 2293 us on one core (the unit,
                                   * docs/INTEGRATION.md): engine_t.split, fx.c p5x_assign */

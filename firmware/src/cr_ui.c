@@ -216,6 +216,23 @@ static const char *const CU_NUMS_TR[3] = {"off", "on", "solfege"};
  * even once edited (trk[].user, the slot the sound is as stored, is 0 then). */
 typedef struct { char name[13]; uint8_t edited, kind, fk, slot; } cu_snd_t;
 static cu_snd_t psnd[2];
+/* THE CHORD PART the sounds act on (CU_PC; 0.46-seq.4, "T1 et T2 qui ont chacun leur son"): part 0, T1's, or while
+ * the sequencer's T2 is selected T2's own, part 2 (cr_out.c CR_PART_LANE). PRESETS, OPT + PRESETS, EDIT, SAVE and the
+ * screens find it as "part 0" (psnd[0], cs.pool_pos[0]): cu_lane_view swaps those with the other chord part's
+ * (cu_lane_alt) as it moves. CU_ISCH: a track is a chord part (its sends are the FX layer's amounts) */
+#if CR_NLANE > 1
+static uint8_t cu_pc = CR_PART_CHORD;
+#define CU_PC ((uint32_t)cu_pc)
+#define CU_ISCH(t) ((t) == &trk[CR_PART_CHORD] || (t) == &trk[CR_PART_LANE])
+#define CU_HASPS(t) ((t) - trk <= (int)CR_PART_LANE)          /* a part with a psnd[]: .. */
+#define CU_PSI(t) ((uint32_t)((t) == &trk[CR_PART_BASS]))   /* .. which: the bass's 1, a chord part's 0 (CU_PC's) */
+static void cu_lane_view(uint32_t lane);
+#else
+#define CU_PC CR_PART_CHORD
+#define CU_ISCH(t) ((t) == &trk[CR_PART_CHORD])
+#define CU_HASPS(t) ((t) - trk < 2)
+#define CU_PSI(t) ((uint32_t)((t) - trk))
+#endif
 static void cu_snd_set(uint32_t part, uint32_t kind, uint32_t fk, uint32_t slot)
 {
     psnd[part].kind = (uint8_t)kind;
@@ -289,9 +306,9 @@ static void cu_load(track_t *t, uint32_t e, uint32_t pi, int bass)
         cu_sends_load(t, t->p);
     }
 #endif
-    if (t - trk < 2) {
-        str_cpy(psnd[t - trk].name, pr->name, sizeof psnd[0].name);
-        cu_snd_set((uint32_t)(t - trk), pool_f0(e % NENGINES) > pi ? PK_INIT : PK_FACTORY, pi, PF_NONE);
+    if (CU_HASPS(t)) {
+        str_cpy(psnd[CU_PSI(t)].name, pr->name, sizeof psnd[0].name);
+        cu_snd_set(CU_PSI(t), pool_f0(e % NENGINES) > pi ? PK_INIT : PK_FACTORY, pi, PF_NONE);
     }
 }
 
@@ -404,9 +421,9 @@ static void cu_load_user(track_t *t, uint32_t k, int bass)
     }
     t->user = (uint8_t)(k + 1u);
     t->trim = 0;                                  /* an added user preset: no trim (a bound one: cu_pool_load) */
-    if (t - trk < 2) {
-        up_name(k, psnd[t - trk].name);
-        cu_snd_set((uint32_t)(t - trk), PK_USER, cb_bound(k), k);
+    if (CU_HASPS(t)) {
+        up_name(k, psnd[CU_PSI(t)].name);
+        cu_snd_set(CU_PSI(t), PK_USER, cb_bound(k), k);
     }
 }
 
@@ -414,7 +431,7 @@ static void cu_load_user(track_t *t, uint32_t k, int bass)
  * kept (cu_kept), MONO on the bass, POLY on the chord part, no trim */
 static void cu_init_load(uint32_t part, uint32_t e)
 {
-    track_t *t = &trk[part ? CR_PART_BASS : CR_PART_CHORD];
+    track_t *t = &trk[part ? CR_PART_BASS : CU_PC];
     const engine_t *en = ENGINES[e % NENGINES];
     uint32_t i;
     fm1_irq_off();
@@ -440,7 +457,7 @@ static void cu_init_load(uint32_t part, uint32_t e)
  * no longer in the pool) */
 static uint32_t cu_part_pos(uint32_t part)
 {
-    uint32_t e = trk[part ? CR_PART_BASS : CR_PART_CHORD].eng_req % NENGINES;
+    uint32_t e = trk[part ? CR_PART_BASS : CU_PC].eng_req % NENGINES;
     switch (psnd[part].kind) {
     case PK_USER: return pool_pos_slot(e, psnd[part].slot);
     case PK_FACTORY: return pool_pos_factory(e, psnd[part].fk);
@@ -455,7 +472,7 @@ static void cu_pos_sync(void);
  * (a bound one: its factory preset's trim) */
 static void cu_pool_load(uint32_t part, uint32_t e, uint32_t pos)
 {
-    track_t *t = &trk[part ? CR_PART_BASS : CR_PART_CHORD];
+    track_t *t = &trk[part ? CR_PART_BASS : CU_PC];
     pool_ent_t en;
     e %= NENGINES;
     en = pool_entry(e, pos);
@@ -474,7 +491,7 @@ static void cu_pool_load(uint32_t part, uint32_t e, uint32_t pos)
 /* position pos of the part's own pool (PRESETS: the chord part, bass 0; ALGORITHM's: bass 1, pos 0-based) */
 static void cu_list_load(int bass, uint32_t pos)
 {
-    cu_pool_load(bass ? 1u : 0u, trk[bass ? CR_PART_BASS : CR_PART_CHORD].eng_req, pos);
+    cu_pool_load(bass ? 1u : 0u, trk[bass ? CR_PART_BASS : CU_PC].eng_req, pos);
 }
 
 /* ------------------------------------------------------------- settings --- */
@@ -707,9 +724,35 @@ static void cu_pos_sync(void)
     cs.sound = (uint16_t)p0;
     if (cs.bass_sound)
         cs.bass_sound = (uint16_t)(p1 + 1u);
-    cs.pool_pos[0][eng_rank(trk[CR_PART_CHORD].eng_req % NENGINES)] = (uint8_t)p0;
+    cs.pool_pos[0][eng_rank(trk[CU_PC].eng_req % NENGINES)] = (uint8_t)p0;
     cs.pool_pos[1][eng_rank(trk[CR_PART_BASS].eng_req % NENGINES)] = (uint8_t)p1;
 }
+#if CR_NLANE > 1
+static struct {                                   /* the other chord part's psnd[0], pool_pos[0], cs.sound (as it left) */
+    cu_snd_t snd;
+    uint8_t pos[NENG_SHOWN];
+    uint16_t sound;
+} cu_lane_alt;
+static void cu_lane_swap(uint32_t lane)           /* the chord part the sounds act on (CU_PC): lane 1's (T2's) or 0's */
+{
+    uint32_t pc = lane ? CR_PART_LANE : CR_PART_CHORD, k;
+    uint16_t out = cs.sound;
+    cu_snd_t x;
+    if (pc == cu_pc)
+        return;
+    x = psnd[0];
+    psnd[0] = cu_lane_alt.snd;
+    cu_lane_alt.snd = x;
+    for (k = 0; k < NENG_SHOWN; k++) {
+        uint8_t y = cs.pool_pos[0][k];
+        cs.pool_pos[0][k] = cu_lane_alt.pos[k];
+        cu_lane_alt.pos[k] = y;
+    }
+    cu_pc = (uint8_t)pc;
+    cu_pos_sync();                                /* (cs.sound: PRESETS' place, the part's now) */
+    cu_lane_alt.sound = out;
+}
+#endif
 
 static void cu_post_key(void) { cr_post(CRE_KEYMODE, cs.key_on, cs.tonic, cs.scale); }
 static void cu_post_single(void)
@@ -758,7 +801,7 @@ static int16_t cu_bdrive;                         /* the bass part's drive send 
 static int cu_quad_part(uint32_t part)
 {
 #if FELUCCA_QUAD
-    return eng_idx(trk[part ? CR_PART_BASS : CR_PART_CHORD].eng_req) == ENGI_QUAD;
+    return eng_idx(trk[part ? CR_PART_BASS : CU_PC].eng_req) == ENGI_QUAD;
 #else
     (void)part;
     return 0;
@@ -771,9 +814,17 @@ static int16_t *cu_bdrive_p(void)                 /* the bass part's drive send,
 static void cu_fx_apply(void)                     /* the sends of part 0: the amounts, or 0 with FX off */
 {
     uint32_t i;
+#if CR_NLANE > 1
+    uint32_t k;
+    for (k = CR_PART_CHORD; k <= CR_PART_LANE; k += CR_PART_LANE - CR_PART_CHORD)   /* (T2's part: the same sends) */
+        for (i = 0; i < CU_NFX; i++)
+            if (CU_FX[i].send != P_DIST || eng_idx(trk[k].eng_req) != ENGI_QUAD)   /* (FM TONE's Drive: the sound's) */
+                trk[k].p[CU_FX[i].send] = (int16_t)(cs.fx_on ? cs.fx_amt[i] : 0u);
+#else
     for (i = 0; i < CU_NFX; i++)
         if (CU_FX[i].send != P_DIST || !cu_quad_part(0))         /* (FM TONE's Drive: the sound's, not gated) */
             trk[CR_PART_CHORD].p[CU_FX[i].send] = (int16_t)(cs.fx_on ? cs.fx_amt[i] : 0u);
+#endif
     fx_off = !cs.fx_on;                           /* (fx.c: FX off closes every part's sends: the bass part's too, which
                                                    * keeps its values) */
 }
@@ -786,7 +837,7 @@ static void cu_drive_load(track_t *t, uint32_t e, int32_t d)     /* (declared at
             cu_bdrive = t->p[P_DIST];             /* the part's send waits */
         else if (was && !is)
             t->p[P_DIST] = cu_bdrive;             /* .. and is back */
-    } else if (t == &trk[CR_PART_CHORD] && was && !is) {
+    } else if (CU_ISCH(t) && was && !is) {
         t->p[P_DIST] = (int16_t)(cs.fx_on ? cs.fx_amt[3] : 0u);   /* (as cu_fx_apply: CU_FX[3] is Drive) */
     }
     if (is)
@@ -829,7 +880,7 @@ static void cu_sends_load(track_t *t, const int16_t *v)
         int16_t x = (int16_t)clamp(v[id], 0, 127);
         if (id == P_DIST || (own == 2u && id != P_CHOR))
             continue;
-        if (t == &trk[CR_PART_CHORD]) {
+        if (CU_ISCH(t)) {
             cs.fx_amt[i] = (uint8_t)x;
         } else {
             fm1_irq_off();
@@ -837,10 +888,10 @@ static void cu_sends_load(track_t *t, const int16_t *v)
             fm1_irq_on();
         }
     }
-    if (t == &trk[CR_PART_CHORD])
+    if (CU_ISCH(t))
         cu_fx_apply();
 #if defined(CR_TRACE) && CR_TRACE
-    printf("load: part %u %s sends: reverb %d delay %d chorus %d\n", t == &trk[CR_PART_CHORD] ? 0u : 1u,
+    printf("load: part %u %s sends: reverb %d delay %d chorus %d\n", (unsigned)(t - trk),
            own == 2u ? "JU-06 (its chorus)" : "FM TONE", (int)v[P_REV], (int)v[P_DLY], (int)v[P_CHOR]);
 #endif
 #else
@@ -901,7 +952,7 @@ static int32_t cu_send(uint32_t part, uint32_t id)
 {
     int32_t i = cu_send_ix(id);
     return !part && i >= 0 && !cu_send_quad(0, id) ? (int32_t)cs.fx_amt[i]
-                                                   : trk[part ? CR_PART_BASS : CR_PART_CHORD].p[id];
+                                                   : trk[part ? CR_PART_BASS : CU_PC].p[id];
 }
 static void cu_send_set(uint32_t part, uint32_t id, int32_t v)   /* (the chord part's: FX on, as every send turned) */
 {
@@ -912,7 +963,7 @@ static void cu_send_set(uint32_t part, uint32_t id, int32_t v)   /* (the chord p
         cs.fx_on = 1;
         cu_fx_apply();
     } else {
-        track_t *t = &trk[part ? CR_PART_BASS : CR_PART_CHORD];
+        track_t *t = &trk[part ? CR_PART_BASS : CU_PC];
         int32_t was = t->p[id];
         fm1_irq_off();
         t->p[id] = (int16_t)v;
@@ -1232,7 +1283,7 @@ static void cu_fx_cells(cr_screen_t *s)
 }
 static void cu_sound_go(uint32_t pos)             /* PRESETS: position pos of the chord part's pool */
 {
-    uint32_t n = pool_count(trk[CR_PART_CHORD].eng_req % NENGINES);
+    uint32_t n = pool_count(trk[CU_PC].eng_req % NENGINES);
     cu_list_load(0, pos % n);
     cu_sends_to_fx();
 }
@@ -2303,7 +2354,7 @@ static int cu_fav_ent(uint32_t e, pool_ent_t en)   /* the pool entry is marked *
  * origin). A P5 part: the number its program carries, in this build's list or not */
 static int cu_fav_part_key(uint32_t part, uint32_t *tag, uint32_t *id)
 {
-    const track_t *t = &trk[part ? CR_PART_BASS : CR_PART_CHORD];
+    const track_t *t = &trk[part ? CR_PART_BASS : CU_PC];
 #if FELUCCA_PROPHET
     if (eng_idx(t->eng_req) == ENGI_PROPHET && !(psnd[part].kind == PK_USER && psnd[part].fk == PF_NONE)) {
         *tag = ENGI_PROPHET;                      /* (a P5 user sound of its own, 0.22: its slot, as any user sound's) */
@@ -2451,7 +2502,7 @@ static void cu_filter_turn(int32_t s)
 {
     (void)crf_set_filter(s > 0);
     cu_trace("fav: filter %s (chord %u, bass %u of their engines)\n", crf_filter ? "on" : "off",
-             (unsigned)cuf_n(0, trk[CR_PART_CHORD].eng_req), (unsigned)cuf_n(1, trk[CR_PART_BASS].eng_req));
+             (unsigned)cuf_n(0, trk[CU_PC].eng_req), (unsigned)cuf_n(1, trk[CR_PART_BASS].eng_req));
 }
 
 /* a pool's stripes: one per preset, at most 32; a pool of INIT alone: one */
@@ -2466,7 +2517,7 @@ static uint32_t cu_pool_segs(uint32_t e)
 static void cu_pool_popup(uint32_t part, uint32_t pos)
 {
     char b[8], nm[13], lb[32], c[8], ov[16], fl[24];
-    uint32_t e = trk[part ? CR_PART_BASS : CR_PART_CHORD].eng_req % NENGINES, n = pool_count(e) - 1u;
+    uint32_t e = trk[part ? CR_PART_BASS : CU_PC].eng_req % NENGINES, n = pool_count(e) - 1u;
     uint32_t segs = cu_pool_segs(e), nf = cuf_n(part, e);
     pool_ent_t en = pool_entry(e, pos);
     int home = cu_epk_ok(part);
@@ -3520,6 +3571,16 @@ static void cu_drum_screen(cr_screen_t *s)
     cu_row_trace(s, "metro", seen, sizeof seen);
 }
 #if CR_SEQ
+#if CR_NLANE > 1
+static void cu_lane_view(uint32_t lane)           /* .. as the sequencer's track changes (cr_ui_seq.c cu_sq_track) */
+{
+    if ((lane ? CR_PART_LANE : CR_PART_CHORD) == cu_pc)
+        return;
+    cu_lane_swap(lane);
+    cu_trace("sound: chord part %u %s\n", (unsigned)cu_pc, psnd[0].name);
+    cr_draw_invalidate();
+}
+#endif
 #include "cr_ui_seq.c"                       /* the step sequencer's GRID, PATTERN menu and patterns (docs/SEQUENCER.md) */
 #else
 static void cu_seq_tap(void)
@@ -4481,19 +4542,19 @@ static uint32_t cu_engine_at(uint32_t i, uint32_t *n_out)
 /* --------------------------------------------- the sound pages, saving --- */
 /* EDIT tap: the chord sound's pages (BASS held + EDIT: the bass sound's), cr_pages.c; EDIT held: the engine
  * picker of the same part; SAVE: naming (cr_name.c) into a user slot (upreset.c) */
-static track_t *cu_edit_trk(void) { return &trk[ce.part ? CR_PART_BASS : CR_PART_CHORD]; }
+static track_t *cu_edit_trk(void) { return &trk[ce.part ? CR_PART_BASS : CU_PC]; }
 
 static void cu_edited(uint32_t part)
 {
     psnd[part & 1u].edited = 1;
-    trk[part ? CR_PART_BASS : CR_PART_CHORD].user = 0;   /* (no longer the slot's sound as stored) */
+    trk[part ? CR_PART_BASS : CU_PC].user = 0;   /* (no longer the slot's sound as stored) */
 }
 
 /* the part's engine becomes e: its own parameters from e's first preset, the envelope, filter, LFO, sends and
  * mix kept (mock-up 22) */
 static void cu_engine_switch(uint32_t part, uint32_t e)
 {
-    track_t *t = &trk[part ? CR_PART_BASS : CR_PART_CHORD];
+    track_t *t = &trk[part ? CR_PART_BASS : CU_PC];
     const engine_t *en = ENGINES[e % NENGINES];
     uint32_t i, p0 = en->npresets ? cu_preset_orig(en, 0) : 0u;
     if (t->eng_req == e)
@@ -4538,7 +4599,7 @@ static void cu_pool_step(int32_t s)
 /* EDIT held + KNOB 2 (or the ENGINE page's INIT): the init sound of the part's engine (its pool's position 0) */
 static void cu_sound_init(uint32_t part)
 {
-    track_t *t = &trk[part ? CR_PART_BASS : CR_PART_CHORD];
+    track_t *t = &trk[part ? CR_PART_BASS : CU_PC];
     cu_pool_load(part, t->eng_req, 0);
     if (!part)
         cu_sends_to_fx();
@@ -4602,7 +4663,7 @@ static void cu_pick_begin(void)
 /* the preview ends: keep (OCT+, EDIT, another layer) or cancel (OCT-, HOME: the snapshot back) */
 static void cu_pick_end(int keep)
 {
-    track_t *t = &trk[cpk.part ? CR_PART_BASS : CR_PART_CHORD];
+    track_t *t = &trk[cpk.part ? CR_PART_BASS : CU_PC];
     const eng_deep_t *d;
     uint32_t i;
     if (!cpk.on)
@@ -4709,7 +4770,7 @@ static void cu_place(char *b, uint32_t e, uint32_t pos, const char *sep)
 }
 static void cu_save_done(uint32_t part, uint32_t k, int rc, const char *what)   /* after cb_store: the message */
 {
-    track_t *t = &trk[part ? CR_PART_BASS : CR_PART_CHORD];
+    track_t *t = &trk[part ? CR_PART_BASS : CU_PC];
     char b[24], l[24];
     if (rc != 0 && rc != 3) {
         cu_message(rc == 2 ? "save error" : "bad slot", CR_COL_RED);
@@ -4731,7 +4792,7 @@ static void cu_save_done(uint32_t part, uint32_t k, int rc, const char *what)   
 static void cu_save_take(void)
 {
     uint32_t part = ce.save_part, k, f;
-    track_t *t = &trk[part ? CR_PART_BASS : CR_PART_CHORD];
+    track_t *t = &trk[part ? CR_PART_BASS : CU_PC];
     uint32_t e = t->eng_req % NENGINES;
     int rc;
     char l[UP_LABEL], nm[13];
@@ -4778,7 +4839,7 @@ static void cu_save_take(void)
 static void cu_save_commit(void)
 {
     uint32_t part = ce.save_part, k = ce.slot;
-    track_t *t = &trk[part ? CR_PART_BASS : CR_PART_CHORD];
+    track_t *t = &trk[part ? CR_PART_BASS : CU_PC];
     char name[16], l[UP_LABEL];
     int rc;
     if (ce.save_step == 0u && ce.save_choice >= CU_SAVE_FAV) {   /* Favorite, the filter, the type: OCT+ saves nothing,
@@ -4824,7 +4885,7 @@ static void cu_save_ask(void)
 static void cu_save_delete(void)
 {
     uint32_t part = ce.save_part, k = psnd[part].slot, other = part ^ 1u, f, pos, n;
-    track_t *t = &trk[part ? CR_PART_BASS : CR_PART_CHORD];
+    track_t *t = &trk[part ? CR_PART_BASS : CU_PC];
     uint32_t e = t->eng_req % NENGINES;
     char l[UP_LABEL], b[24], pl[24];
     int rc, reset = ce.del_ask == 2u;
@@ -6386,7 +6447,7 @@ static void cu_epk_step(uint32_t part, int32_t s)
     if (cu.epk_on && cu.epk_on != part + 1u)
         cu_epk_commit();
     if (!cu.epk_on) {
-        r = cu_engine_rank(trk[part ? CR_PART_BASS : CR_PART_CHORD].eng_req % NENGINES);
+        r = cu_engine_rank(trk[part ? CR_PART_BASS : CU_PC].eng_req % NENGINES);
         cu.epk_on = (uint8_t)(part + 1u);
         cu.epk_rank = (uint8_t)(r < 0 ? 0 : r);
         cu.pop.until = 0;
@@ -6408,7 +6469,7 @@ static void cu_epk_commit(void)                   /* OPT released: the engine pi
     part = cu.epk_on - 1u;
     cu.epk_on = 0;
     e = cu_engine_at(cu.epk_rank, 0);
-    if (e == trk[part ? CR_PART_BASS : CR_PART_CHORD].eng_req % NENGINES) {
+    if (e == trk[part ? CR_PART_BASS : CU_PC].eng_req % NENGINES) {
         cu_trace("sound: part %u engine %s kept\n", (unsigned)part, ENGINES[e]->name);
         return;
     }
@@ -6765,8 +6826,8 @@ static void cu_knob(uint32_t role, int32_t s)
         break;
     case EN_PRESET:                                /* the chord part's engine's pool, wrapping */
         {
-            uint32_t n = pool_count(trk[CR_PART_CHORD].eng_req % NENGINES);
-            if (cuf_n(0, trk[CR_PART_CHORD].eng_req))   /* the favourites filter: the chord part's favourites, wrapping */
+            uint32_t n = pool_count(trk[CU_PC].eng_req % NENGINES);
+            if (cuf_n(0, trk[CU_PC].eng_req))   /* the favourites filter: the chord part's favourites, wrapping */
                 cu_sound_go((uint32_t)cuf_move(0, (int32_t)cs.sound, s, 1, 0));
             else
                 cu_sound_go((cs.sound + (uint32_t)(s % (int32_t)n + (int32_t)n)) % n);
@@ -9471,7 +9532,7 @@ static void cu_epk_screen(cr_screen_t *s)
 static void cu_save_screen(cr_screen_t *s, uint32_t now)
 {
     static const char *const CHOICE[2] = {"Overwrite", "Save as new"};
-    uint32_t part = ce.save_part, e = trk[part ? CR_PART_BASS : CR_PART_CHORD].eng_req % NENGINES, col;
+    uint32_t part = ce.save_part, e = trk[part ? CR_PART_BASS : CU_PC].eng_req % NENGINES, col;
     char b[32];
     col = part ? CR_COL_ORANGE : CR_COL_WHITE;
     if (ce.del_ask) {                              /* the place huge in red, the name (reset: the factory one's) */
@@ -10247,7 +10308,8 @@ static void cu_midi_poll(void)
         cu_trace("bpm: %u (clock in)\n", (unsigned)cs.bpm);
     }
     while (cr_min_take(&a)) {
-        uint32_t p = a.part ? CR_PART_BASS : CR_PART_CHORD, i, ch = cu_cc_ch(a.part ? 1u : 0u), v;
+        uint32_t p = a.part ? CR_PART_BASS : CU_PC, i, ch = cu_cc_ch(a.part ? 1u : 0u), v;   /* (the chord channel:
+                                                    * the chord part the sounds act on, T2's while it is selected) */
         if (a.kind & CRM_CC) {                    /* a CC on a sound's parameter: its latest value (cr_out.c cr_cc_take) */
             if (cr_cc_take(a.part ? 1u : 0u, a.kind & 0x7Fu, &v))
                 ce_cc_in(a.part ? 1u : 0u, a.kind & 0x7Fu, v);
@@ -10258,8 +10320,8 @@ static void cu_midi_poll(void)
                          : a.kind == CRM_SEND_CHO ? 93u : 94u, a.v, cu_now()))
             continue;
         if (a.kind == CRM_PROGRAM) {
-            if (!p) {                             /* the chord part's pool position (0 INIT) */
-                if (a.v >= pool_count(trk[CR_PART_CHORD].eng_req % NENGINES))
+            if (!a.part) {                        /* the chord part's pool position (0 INIT) */
+                if (a.v >= pool_count(trk[CU_PC].eng_req % NENGINES))
                     continue;
                 cu_sound_go(a.v);
                 cu_sound_popup(0);
@@ -10470,6 +10532,15 @@ static void cr_ui_init(void)
         trk[k].p[P_MUTE] = 1;
     for (k = 0; k < (uint32_t)NENG_SHOWN; k++)      /* each engine's pool: its first preset until played */
         cs.pool_pos[0][k] = cs.pool_pos[1][k] = 1;
+#if CR_NLANE > 1
+    trk[CR_PART_LANE].p[P_LEVEL] = trk[CR_PART_CHORD].p[P_LEVEL];   /* T2's part (part 3 of 4): the chord's level */
+    trk[CR_PART_LANE].p[P_MUTE] = 0;
+    for (k = 0; k < (uint32_t)NENG_SHOWN; k++)
+        cu_lane_alt.pos[k] = 1;
+    cu_lane_swap(1);
+    cu_pool_load(0, ENGI_FM6, cu_pool_find(ENGI_FM6, "TINE EP"));   /* (T1's power-on sound, the session's over it) */
+    cu_lane_swap(0);
+#endif
     cu_pool_load(0, ENGI_FM6, cu_pool_find(ENGI_FM6, "TINE EP"));   /* the power-on sounds: FM6 TINE EP, the bass VA
                                                                     * DEEP SUB (ALGORITHM at OFF: BASS tap brings it;
                                                                     * ANALOG SUB BASS until 0.14) */
@@ -10477,7 +10548,7 @@ static void cr_ui_init(void)
     cu_pool_load(1, ENGI_VA, cu_pool_find(ENGI_VA, "DEEP SUB"));
     ce.page = CP_ENV;
     ce.col = -1;
-    for (k = 0; k < 2u; k++)
+    for (k = 0; k < 2u + (CR_NLANE > 1); k++)
         trk[k].engine = trk[k].eng_req;           /* (power-on: no fade) */
     cs.bass_sound = 0;                            /* ALGORITHM at OFF: the bass off */
     cs.bass_on = 0;

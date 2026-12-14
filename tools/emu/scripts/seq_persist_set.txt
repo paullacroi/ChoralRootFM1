@@ -1,6 +1,6 @@
 # The step sequencer's patterns across a relaunch (docs/SEQUENCER.md "Data"), run 1 of tools/emu/test_seq.sh on a fresh
-# flash file. A. The GRID: F3 and C4 on T1 (steps 1, 5), T5 (D#4): F3 = KICK on step 1. B. PLAY held: the PATTERN menu;
-# G3: pattern 2 (pattern 1 saved). C. HOME, SEQ: the GRID on pattern 2 (T5 still chosen): A3 = KICK on step 3.
+# flash file. A. The GRID: F3 and C4 on T1 (steps 1, 5), T4 (C#4): F3 = KICK on step 1. B. PLAY held: the PATTERN menu;
+# G3: pattern 2 (pattern 1 saved). C. HOME, SEQ: the GRID on pattern 2 (T4 still chosen): A3 = KICK on step 3.
 # D. The PATTERN menu, A3: pattern 3 (pattern 2 saved). Quit without the global SAVE: the patterns are in flash already.
 wait 400
 btn SEQ
@@ -9,11 +9,11 @@ btn F3
 wait 80
 btn C4
 wait 120
-btn D#4
+btn C#4
 wait 120
 btn F3
 wait 200
-dump                          # 1: pattern 1, T1 x...x, T5 KICK on 1
+dump                          # 1: pattern 1, T1 x...x, T4 KICK on 1
 btn PLAY down
 wait 800
 btn PLAY up
@@ -26,7 +26,7 @@ btn SEQ
 wait 300
 btn A3
 wait 200
-dump                          # 2: pattern 2, T5 KICK on 3; pattern 1 used
+dump                          # 2: pattern 2, T4 KICK on 3; pattern 1 used
 btn PLAY down
 wait 800
 btn PLAY up

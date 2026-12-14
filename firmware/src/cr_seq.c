@@ -106,13 +106,16 @@ static void sq_voices_off(cr_seq_t *s, cr_t *c)
 static void sq_hit(cr_seq_t *s, cr_t *c, int lv)    /* voice lv sounds its chord (a ratchet: again) */
 {
     uint32_t qx = s->pv[lv].qx;
+#if CR_NLANE > 1
+#define SQ_LEV(r, q, x) cr_loop_event_vl(c, lv, r, q, x, s->pv[lv].vel, 1, s->pv[lv].voic, s->pv[lv].lane)
+#else
+#define SQ_LEV(r, q, x) cr_loop_event_v(c, lv, r, q, x, s->pv[lv].vel, 1, s->pv[lv].voic)
+#endif
     if (CRL_EV_PROG(qx))                             /* a progression's chord: its reference (cr_loop.h CRL_Q_PROG0) */
-        cr_loop_event_v(c, lv, CRL_PROG_REF(s->pv[lv].root, qx), CR_Q_PROG, (uint8_t)(qx & 15u), s->pv[lv].vel, 1,
-                        s->pv[lv].voic);
+        SQ_LEV(CRL_PROG_REF(s->pv[lv].root, qx), CR_Q_PROG, (uint8_t)(qx & 15u));
     else
-        cr_loop_event_v(c, lv, s->pv[lv].root, (uint8_t)(qx >> 4),
-                        (uint8_t)(!(qx & 0xF0u) && (qx & CRL_X_BASS) ? CR_GX_BASS : qx & 15u), s->pv[lv].vel, 1,
-                        s->pv[lv].voic);
+        SQ_LEV(s->pv[lv].root, (uint8_t)(qx >> 4), (uint8_t)(!(qx & 0xF0u) && (qx & CRL_X_BASS) ? CR_GX_BASS : qx & 15u));
+#undef SQ_LEV
     s->pv[lv].used = 1;
     s->pv[lv].off = s->rt + (s->pv[lv].hits ? s->pv[lv].gate : s->pv[lv].last);
     s->played++;
@@ -212,6 +215,9 @@ static void sq_fire(cr_seq_t *s, cr_t *c, uint32_t t)
             if (best < 0 || (int32_t)(s->pv[lv].off - s->pv[best].off) < 0) best = lv;
     s->pv[best].root = e->root;
     s->pv[best].qx = (uint8_t)(t == SQ_T_BASS ? CRL_X_BASS : e->qx);
+#if CR_NLANE > 1
+    s->pv[best].lane = (uint8_t)(t == SQ_T_LANE1);
+#endif
     sq_tr(&s->pv[best].root, &s->pv[best].qx, s->p.transpose);
     s->pv[best].vel = (uint8_t)vel;
     s->pv[best].voic = (int8_t)(t < SQ_T_BASS && (b & 31u) && (b & 31u) < CRL_NVOIC ? (int)(b & 31u) - 13
@@ -733,14 +739,15 @@ void cr_seq_where(const cr_seq_t *s, uint32_t *bar, uint32_t *beat)
 }
 
 /* -------------------------------------------------------------- record --- */
-/* "CRS1", version (2; 1: 0.46-seq.1 and .2, their speeds read as SQ_SPEED_V1 says), tracks, swing, transpose; per
- * track: len, speed, flags, 0, the steps used (u64, bit k: step k),
- * then each used step: root, qx (T1-T3), vel | 0x80 when st0 st1 follow, len (T1-T4), [st0, st1] */
+/* "CRS1", version 3, tracks (4), swing, transpose; per track: len, speed, flags, 0, the steps used (u64, bit k: step
+ * k), then each used step: root, qx (the chord tracks), vel | 0x80 when st0 st1 follow, len (all but the drums), [st0,
+ * st1]. Versions 1 and 2 (0.46-seq.1 .. .3) had five tracks, T3 a third chord track: read without it, their T4 and T5
+ * as T3 and T4; version 1's speeds as SQ_SPEED_V1 says */
 uint32_t cr_seq_pack(const sq_pat_t *p, uint8_t *o)
 {
     uint32_t n = 8, t, k, i;
     o[0] = 'C'; o[1] = 'R'; o[2] = 'S'; o[3] = '1';
-    o[4] = 2;
+    o[4] = 3;
     o[5] = SQ_TRACKS;
     o[6] = p->swing;
     o[7] = (uint8_t)p->transpose;
@@ -773,42 +780,52 @@ uint32_t cr_seq_pack(const sq_pat_t *p, uint8_t *o)
 
 int cr_seq_unpack(sq_pat_t *p, const uint8_t *in, uint32_t n)
 {
-    uint32_t i = 8, t, k, b;
-    if (n < 8u || in[0] != 'C' || in[1] != 'R' || in[2] != 'S' || in[3] != '1' || !in[4] || in[4] > 2u || in[5] != SQ_TRACKS ||
+    uint32_t i = 8, r, t, k, b, nr, rb;               /* r: the record's track, t: the pattern's (SQ_TRACKS: left out) */
+    sq_step_t x;                                     /* (a step of the track left out: read, checked, dropped) */
+    if (n < 8u || in[0] != 'C' || in[1] != 'R' || in[2] != 'S' || in[3] != '1' || !in[4] || in[4] > 3u ||
         in[6] < SQ_SWING_MIN || in[6] > SQ_SWING_MAX || (int8_t)in[7] < -12 || (int8_t)in[7] > 12)
+        return 0;
+    nr = in[4] < 3u ? 5u : SQ_TRACKS;                /* versions 1, 2: T1-T3 chords, T4 bass, T5 drums */
+    rb = nr - 2u;                                    /* the record's bass track: chords below it, the drums after */
+    if (in[5] != nr)
         return 0;
     cr_seq_pat_init(p);
     p->swing = in[6];
     p->transpose = (int8_t)in[7];
-    for (t = 0; t < SQ_TRACKS; t++) {
-        sq_track_t *tr = &p->t[t];
+    for (r = 0; r < nr; r++) {
+        sq_track_t *tr;
         uint64_t used = 0;
+        t = nr == SQ_TRACKS || r < 2u ? r : r == 2u ? SQ_TRACKS : r - 1u;
+        tr = t < SQ_TRACKS ? &p->t[t] : 0;
         if (i + 12u > n || !in[i] || in[i] > SQ_STEPS || in[i + 1u] >= (in[4] == 1u ? 7u : SQ_NSPEED) ||
             (in[i + 2u] & ~SQ_TF_MUTE) || in[i + 3u])
             return 0;
-        tr->len = in[i];
-        tr->speed = in[4] == 1u ? SQ_SPEED_V1[in[i + 1u]] : in[i + 1u];
-        tr->flags = in[i + 2u];
+        if (tr) {
+            tr->len = in[i];
+            tr->speed = in[4] == 1u ? SQ_SPEED_V1[in[i + 1u]] : in[i + 1u];
+            tr->flags = in[i + 2u];
+        }
         for (b = 0; b < 8u; b++) used |= (uint64_t)in[i + 4u + b] << (8u * b);
         i += 12u;
         for (k = 0; k < SQ_STEPS; k++) {
-            sq_step_t *e = &tr->s[k];
-            uint32_t need = t < SQ_T_BASS ? 4u : t == SQ_T_BASS ? 3u : 2u, v;
+            sq_step_t *e = tr ? &tr->s[k] : &x;
+            uint32_t need = r < rb ? 4u : r == rb ? 3u : 2u, v;
             if (!((used >> k) & 1u)) continue;
             if (i + need > n) return 0;
+            x.qx = x.len = x.st0 = x.st1 = 0;
             e->root = in[i++];
-            if (t < SQ_T_BASS) e->qx = in[i++];
+            if (r < rb) e->qx = in[i++];
             v = in[i++];
             e->vel = (uint8_t)(v & 127u);
-            if (t != SQ_T_DRUM) e->len = in[i++];
+            if (r <= rb) e->len = in[i++];
             if (v & 0x80u) {
                 if (i + 2u > n) return 0;
                 e->st0 = in[i++];
                 e->st1 = in[i++];
             }
             if (!e->vel || (e->st0 >> 2) >= CRL_NCOND || (e->st1 & 31u) >= CRL_NVOIC) return 0;
-            if (t == SQ_T_DRUM ? !e->root || e->root > 31u
-                                : !e->len || (CRL_EV_PROG(e->qx) ? e->root >= 240u : e->root > 127u))
+            if (r > rb ? !e->root || e->root > 31u
+                       : !e->len || (CRL_EV_PROG(e->qx) ? e->root >= 240u : e->root > 127u))
                 return 0;
         }
     }

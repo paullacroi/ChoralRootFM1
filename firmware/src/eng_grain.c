@@ -51,7 +51,9 @@
 #define GRAIN_ASYNC 0            /* 1: the renders in slices from the main loop (grain_poll: the unit, the emulator);
                                   * 0: a render completes inside the block that asks for it (a host without a main loop) */
 #endif
+#ifndef GRAIN_NPART
 #define GRAIN_NPART 2u           /* parts with a GRAIN patch (ChoralRoot: chord, bass) */
+#endif
 #define GP_NG 16                 /* grains a part */
 #define GP_POLY 8                /* engine_t.poly */
 #define GP_STEP_MAX (2u << 16)   /* the rate's cap: two source samples an output sample */

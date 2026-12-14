@@ -231,6 +231,17 @@ typedef struct {
 } cr_route_t;
 /* written by the UI (Options), read by the ISR: a byte each, a change applies to the next note */
 static volatile cr_route_t cr_route = {{CR_PART_CHORD, CR_PART_BASS, CR_NOPART}, {1, 1, 1}, {0, 1, 2}, 0, 0};
+/* the chord's lane 1 (cr_engine.h CR_NLANE: the sequencer's T2, 0.46-seq.4): its own part, 2, while the MAIN stream
+ * plays one (none: none), and the MAIN stream's MIDI. CR_RS: the route a stream reads; CR_RPART: the part it plays */
+#if CR_NLANE > 1
+#define CR_PART_LANE 2u
+#define CR_RS(s) ((uint32_t)(s) == (uint32_t)CR_STREAM_LANE ? (uint32_t)CR_STREAM_MAIN : (uint32_t)(s))
+#define CR_RPART(s) ((uint32_t)(s) == (uint32_t)CR_STREAM_LANE \
+                     ? (cr_route.part[CR_STREAM_MAIN] == CR_NOPART ? CR_NOPART : CR_PART_LANE) : cr_route.part[s])
+#else
+#define CR_RS(s) (s)
+#define CR_RPART(s) cr_route.part[s]
+#endif
 
 static cr_t cr;                                  /* the engine (owned by the audio ISR) */
 #if CR_SEQ
@@ -262,7 +273,7 @@ static volatile uint8_t crl_did;                 /* the last transport result (C
 static volatile uint32_t crl_did_n;              /* .. and a count of them (the UI's message) */
 /* each sounding note of a stream: its MIDI channel + 1 (bits 0-4: its note-off goes there) and its part + 1 (bits 5-7:
  * a re-route never strands one); one byte for both (RAM) */
-static uint8_t cr_ono[CR_NSTREAM][128];
+static uint8_t cr_ono[CR_NREG][128];
 #define CR_OCH(s, n) (cr_ono[s][n] & 31u)
 #define CR_OPART(s, n) ((uint32_t)cr_ono[s][n] >> 5)
 #define CR_OCH_SET(s, n, v) (cr_ono[s][n] = (uint8_t)((cr_ono[s][n] & 0xE0u) | (v)))
@@ -371,7 +382,7 @@ static void cr_smk_unhold(uint32_t s, uint32_t note)   /* the held note's part n
 
 static void cr_cb_note_on(void *ud, cr_stream_t s, uint8_t note, uint8_t vel)
 {
-    uint32_t p = cr_route.part[s], old;
+    uint32_t p = CR_RPART(s), old;
     (void)ud;
     note &= 0x7Fu;
 #if BOARD_SMK37
@@ -397,8 +408,8 @@ static void cr_cb_note_on(void *ud, cr_stream_t s, uint8_t note, uint8_t vel)
         trk_note_on(&trk[p], cr_tr_note(p, note), vel);
         CR_OPART_SET(s, note, p + 1u);
     }
-    if (cr_route.midi_en[s]) {
-        uint32_t ch = cr_route.ch[s] & 15u;
+    if (cr_route.midi_en[CR_RS(s)]) {
+        uint32_t ch = cr_route.ch[CR_RS(s)] & 15u;
         cr_midi(0x90u | ch, note, vel ? vel : 1u);
         CR_OCH_SET(s, note, ch + 1u);
     }
@@ -429,14 +440,14 @@ static void cr_cb_note_off(void *ud, cr_stream_t s, uint8_t note)
 /* panic (the engine calls it for all three streams): every voice of the part released, CC 123 on the channel */
 static void cr_cb_all_off(void *ud, cr_stream_t s)
 {
-    uint32_t n, p = cr_route.part[s];
+    uint32_t n, p = CR_RPART(s);
     (void)ud;
     for (n = 0; n < 128u; n++) {
         if (CR_OPART(s, n))
             cr_tr_end(CR_OPART(s, n) - 1u);
         if (CR_OPART(s, n) && CR_OPART(s, n) - 1u != p)
             trk_all_off(&trk[CR_OPART(s, n) - 1u]);
-        if (CR_OCH(s, n) && CR_OCH(s, n) - 1u != (cr_route.ch[s] & 15u))
+        if (CR_OCH(s, n) && CR_OCH(s, n) - 1u != (cr_route.ch[CR_RS(s)] & 15u))
             cr_midi(0xB0u | (CR_OCH(s, n) - 1u), 123, 0);
         cr_ono[s][n] = 0;
     }
@@ -445,7 +456,7 @@ static void cr_cb_all_off(void *ud, cr_stream_t s)
 #endif
     if (p < NPART)
         trk_all_off(&trk[p]);
-    cr_midi(0xB0u | (cr_route.ch[s] & 15u), 123, 0);   /* (always: the channel may hold another device's notes) */
+    cr_midi(0xB0u | (cr_route.ch[CR_RS(s)] & 15u), 123, 0);   /* (always: the channel may hold another device's notes) */
 }
 
 /* a chord gesture began / ended: the looper's capture */
@@ -506,6 +517,9 @@ static void cr_touch_at(uint32_t v)
     v &= 0x7Fu;
     mod_midi(&trk[0], 0xD0u, v, 0);
     mod_midi(&trk[1], 0xD0u, v, 0);
+#if CR_NLANE > 1
+    mod_midi(&trk[CR_PART_LANE], 0xD0u, v, 0);   /* (T2's part too) */
+#endif
     for (s = 0; s < 2u; s++) {
         if (!cr_route.midi_en[s])
             continue;
@@ -674,7 +688,14 @@ static void cr_loop_op(const cr_ev_in_t *e)       /* (CRE_LOOP: the sequencer's)
     case SQ_OP_CLEAR: if (e->b < SQ_TRACKS) cr_seq_clear(&csq, e->b); break;
     case SQ_OP_CLRPAT: cr_seq_clear_all(&csq); break;
     case SQ_OP_HELD: csq.held = e->v > 0 && e->v <= (int)SQ_STEPS ? (uint64_t)1 << (e->v - 1) : 0u; break;
-    case SQ_OP_SEL: if (e->v >= 0 && e->v < (int)SQ_TRACKS) csq.sel = (uint8_t)e->v; break;
+    case SQ_OP_SEL:
+        if (e->v >= 0 && e->v < (int)SQ_TRACKS) {
+            csq.sel = (uint8_t)e->v;
+#if CR_NLANE > 1
+            cr_set_key_lane(&cr, e->v == (int)SQ_T_LANE1);   /* (T2: the keys play its sound, part 2) */
+#endif
+        }
+        break;
     case SQ_OP_DRUM: cr_seq_drum(&csq, e->b, (uint8_t)e->v); break;   /* (b the lane, v the velocity) */
     case SQ_OP_STEPSET:                          /* a field of a step (the GRID's knobs; the editor checks the value) */
         if (t < SQ_TRACKS && f <= SQS_ST1 && csq.p.t[t].s[k].vel) {
@@ -691,7 +712,7 @@ static void cr_loop_op(const cr_ev_in_t *e)       /* (CRE_LOOP: the sequencer's)
             cr_seq_changed(&csq);
         }
         break;
-    case SQ_OP_FILL:                             /* T5 from the staged track (Grids' fill), undo keeping it as it was */
+    case SQ_OP_FILL:                             /* T4 from the staged track (Grids' fill), undo keeping it as it was */
         if (e->b < SQ_TRACKS) {
             cr_seq_keep(&csq, e->b);
             csq.p.t[e->b] = csq_tstage;
@@ -1359,11 +1380,11 @@ static void cr_snapshot(void)
     fm1_irq_on();
 }
 
-/* parts 0 / 1: voices still sounding (gate or release): the "no stuck notes" check */
+/* parts 0 / 1 (and T2's, 2: CR_NLANE): voices still sounding (gate or release): the "no stuck notes" check */
 static uint32_t cr_parts_busy(void)
 {
     uint32_t p, i, n = 0;
-    for (p = 0; p < 2u; p++)
+    for (p = 0; p < 2u + (CR_NLANE > 1); p++)
         for (i = 0; i < NVOICE; i++)
             n += trk[p].v[i].active;
     return n;

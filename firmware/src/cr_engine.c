@@ -425,7 +425,16 @@ static int crx_pf_on(const cr_t *c, int part)
 }
 static int crx_pf_mode(const cr_t *c, int part) { return part && !c->bfollow ? c->bperf_mode : c->perform_mode; }
 static const int16_t *crx_pf_par(const cr_t *c, int part, int mode) { return part && !c->bfollow ? c->bpar[mode] : c->par[mode]; }
+#if CR_NLANE > 1
+#define CRX_MS(v) ((v)->lane ? CR_STREAM_LANE : CR_STREAM_MAIN)   /* a voice's MAIN stream: its lane's (cr_engine.h) */
+#define CRX_PFS(v, part) ((part) ? CR_STREAM_BASS : CRX_MS(v))
+#define CRX_LANE(v, l) ((v)->lane = (uint8_t)(l))
+#else
 static int crx_pf_stream(int part) { return part ? CR_STREAM_BASS : CR_STREAM_MAIN; }
+#define CRX_MS(v) CR_STREAM_MAIN
+#define CRX_PFS(v, part) crx_pf_stream(part)
+#define CRX_LANE(v, l) ((void)0)
+#endif
 /* the notes a part performs: the chord's voiced notes; the bass's: its unvoiced notes (root position) moved by whole
  * octaves so that the root lands nearest the note the bass plays without Perform (crx_bass_pitch) */
 static int crx_pf_notes(const cr_t *c, const cr_voice_t *v, int part, uint8_t *out)
@@ -455,7 +464,7 @@ static void crx_perf_note_off(cr_t *c, int vi, int part, int note)
         if (o->note[i] == note) {
             for (; i + 1 < o->n; i++) o->note[i] = o->note[i + 1];
             o->n--;
-            crx_note_end(c, crx_pf_stream(part), note);
+            crx_note_end(c, CRX_PFS(v, part), note);
             return;
         }
 }
@@ -467,7 +476,7 @@ static void crx_strum_fire(cr_t *c, int vi, int part, int note)
     cr_pf_t *f = &v->pf[part];
     if (!v->used || !f->own.live) return;
     if (f->own.n >= CR_OWN_MAX || (f->gate_t && !crx_room(c, 1))) return;   /* never strand a note */
-    if (crx_note_start(c, crx_pf_stream(part), note, crx_hv(c, v, v->vel))) {
+    if (crx_note_start(c, CRX_PFS(v, part), note, crx_hv(c, v, v->vel))) {
         crx_own_append(&f->own, note);
         f->last_note = (uint8_t)note; f->has_last = 1;
         if (f->gate_t) crx_sched(c, f->gate_t, CR_EV_NOTE_OFF, CR_OWN_V(vi, part), vi, note);
@@ -523,7 +532,7 @@ static void crx_fire_clocked_once(cr_t *c, int vi, int part)
         }
     }
     if (n >= 0 && f->own.live && f->own.n < CR_OWN_MAX && crx_room(c, 1)) {
-        if (crx_note_start(c, crx_pf_stream(part), n, crx_hv(c, v, vel))) {
+        if (crx_note_start(c, CRX_PFS(v, part), n, crx_hv(c, v, vel))) {
             uint32_t bpm = c->bpm, dur = (2u * 25u * du * (uint32_t)p[CR_P_GATE] + bpm) / (2u * bpm);
             crx_own_append(&f->own, n);
             f->last_note = (uint8_t)n; f->has_last = 1;
@@ -650,7 +659,7 @@ static void crx_stop_performance(cr_t *c, int vi, int part)
     int i;
     if (f->clk.on) crx_cancel(c, CR_OWN_C(vi, part));
     if (f->own.live || part == CR_PF_CHORD) crx_cancel(c, CR_OWN_V(vi, part));   /* (the chord's: always, as ever) */
-    for (i = 0; i < f->own.n; i++) crx_note_end(c, crx_pf_stream(part), f->own.note[i]);
+    for (i = 0; i < f->own.n; i++) crx_note_end(c, CRX_PFS(&c->v[vi], part), f->own.note[i]);
     f->own.n = 0;
     f->own.live = 0; f->clk.on = 0;
 }
@@ -724,7 +733,7 @@ static void crx_main_voice(cr_t *c, int vi, int on)
             int i;
             o->live = 1; o->n = 0;
             for (i = 0; i < v->nnotes; i++)
-                if (crx_note_start(c, CR_STREAM_MAIN, v->notes[i], crx_hv(c, v, v->vel))) crx_own_append(o, v->notes[i]);
+                if (crx_note_start(c, CRX_MS(v), v->notes[i], crx_hv(c, v, v->vel))) crx_own_append(o, v->notes[i]);
         }
     }
 }
@@ -900,6 +909,7 @@ static int crx_start_voice(cr_t *c, int key, int id, int vel, int pc_pressed, in
     v = &c->v[vi];
     crx_zero(v, sizeof *v);
     v->used = 1;
+    CRX_LANE(v, c->key_lane);
     v->key = (uint8_t)key; v->id = (uint8_t)id; v->vel = (uint8_t)vel;
     v->pc_pressed = (uint8_t)pc_pressed; v->note_pressed = (uint8_t)note_pressed;
     v->transpose = c->transpose;
@@ -1050,7 +1060,7 @@ static void crx_transform_voice(cr_t *c, int vi, int reattack)
     if (c->stream_on[CR_STREAM_MAIN]) {
         cr_own_t *o = &v->pf[CR_PF_CHORD].own;
         if (crx_chord_streams_ok(c, v))
-            crx_sync_owner(c, CR_STREAM_MAIN, &o->live, o->note, &o->n, CR_OWN_MAX, v->notes, v->nnotes, v->vel);
+            crx_sync_owner(c, CRX_MS(v), &o->live, o->note, &o->n, CR_OWN_MAX, v->notes, v->nnotes, v->vel);
         else crx_main_voice(c, vi, 0);
     }
     crx_bass_sync(c, vi);
@@ -1316,6 +1326,7 @@ void cr_prog_key(cr_t *c, uint8_t trig, uint8_t p, uint8_t i, uint8_t vel, int d
         v = &c->v[vi];
         *v = nv;
         v->used = 1;
+        CRX_LANE(v, c->key_lane);
         v->key = trig; v->id = CR_PROG_ID;
         v->vel = (uint8_t)crx_clamp(vel, 1, 127);
         v->serial = ++c->serial;
@@ -1435,13 +1446,16 @@ void cr_panic(cr_t *c)
 {
     int s, n;
     c->nev = 0;
-    for (s = 0; s < CR_NSTREAM; s++)
+    for (s = 0; s < CR_NREG; s++)
         for (n = 0; n < 128; n++)
             if (c->reg[s][n]) { crx_out_off(c, s, n); c->reg[s][n] = 0; }
     if (c->out.all_off) {
         c->out.all_off(c->out.ud, CR_STREAM_MAIN);   /* all three, always: the caller decides what */
         c->out.all_off(c->out.ud, CR_STREAM_BASS);   /* a disabled stream does with it */
         c->out.all_off(c->out.ud, CR_STREAM_RAW);
+#if CR_NLANE > 1
+        c->out.all_off(c->out.ud, CR_STREAM_LANE);   /* (lane 1's MAIN) */
+#endif
     }
     for (n = 0; n < CR_NVOICE; n++) c->v[n].used = 0;
     c->rec_slot = -1; c->rec_played = 0;
@@ -1674,6 +1688,7 @@ void cr_pad_down(cr_t *c, int slot)
     if (d->q == CR_Q_PROG) {                       /* a progression's chord: its reference, resolved now */
         if (!crx_prog_build(c, v, d->x, CR_PROG_KEY(d->root), CR_PROG_TR(d->root))) return;   /* (empty now: silent) */
         v->used = 1; v->pad = (uint8_t)(slot + 1);
+        CRX_LANE(v, c->key_lane);
         v->vel = d->vel;
         v->serial = ++c->serial;
         v->gid = ++c->gid;
@@ -1685,6 +1700,7 @@ void cr_pad_down(cr_t *c, int slot)
         return;
     }
     v->used = 1; v->pad = (uint8_t)(slot + 1);
+    CRX_LANE(v, c->key_lane);
     v->vel = d->vel;
     v->note_pressed = (uint8_t)crx_clamp(d->root, 0, 127);
     v->pc = v->pc_pressed = (uint8_t)crx_mod(d->root, 12);
@@ -1742,7 +1758,16 @@ int cr_loop_event(cr_t *c, int lv, int16_t root, uint8_t q, uint8_t ext, uint8_t
     return cr_loop_event_v(c, lv, root, q, ext, vel, on, CR_VOIC_FOLLOW);
 }
 
+#if CR_NLANE > 1
 int cr_loop_event_v(cr_t *c, int lv, int16_t root, uint8_t q, uint8_t ext, uint8_t vel, int on, int voic)
+{
+    return cr_loop_event_vl(c, lv, root, q, ext, vel, on, voic, 0);
+}
+void cr_set_key_lane(cr_t *c, int lane) { c->key_lane = (uint8_t)(lane > 0 && lane < CR_NLANE ? lane : 0); }
+int cr_loop_event_vl(cr_t *c, int lv, int16_t root, uint8_t q, uint8_t ext, uint8_t vel, int on, int voic, int lane)
+#else
+int cr_loop_event_v(cr_t *c, int lv, int16_t root, uint8_t q, uint8_t ext, uint8_t vel, int on, int voic)
+#endif
 {
     int vi = CR_MAX_VOICES + CR_MAX_PADS + lv;
     cr_voice_t *v;
@@ -1754,6 +1779,7 @@ int cr_loop_event_v(cr_t *c, int lv, int16_t root, uint8_t q, uint8_t ext, uint8
         crx_zero(v, sizeof *v);
         if (!crx_prog_build(c, v, ext & 15u, CR_PROG_KEY(root), CR_PROG_TR(root))) return 0;   /* (empty now: silent) */
         v->used = 1; v->loop = (uint8_t)(lv + 1);
+        CRX_LANE(v, lane > 0 && lane < CR_NLANE ? lane : 0);
         v->vel = (uint8_t)crx_clamp(vel, 1, 127);
         v->serial = ++c->serial;
         if (voic != CR_VOIC_FOLLOW) {
@@ -1773,6 +1799,7 @@ int cr_loop_event_v(cr_t *c, int lv, int16_t root, uint8_t q, uint8_t ext, uint8
     v = &c->v[vi];
     crx_zero(v, sizeof *v);
     v->used = 1; v->loop = (uint8_t)(lv + 1);
+    CRX_LANE(v, lane > 0 && lane < CR_NLANE ? lane : 0);
     if (ext & CR_GX_BASS) { v->zone = CR_Z_BASS; ext = 0; }   /* recorded on the bass side: the bass part's note, as
                                                               * the key was (crx_bass_pitch: + the register of now) */
     v->vel = (uint8_t)crx_clamp(vel, 1, 127);
@@ -2216,7 +2243,7 @@ int cr_perform_stepping(const cr_t *c)
 
 int cr_sounding(const cr_t *c, cr_stream_t s, uint8_t note)
 {
-    if ((int)s < 0 || (int)s >= CR_NSTREAM || note > 127) return 0;
+    if ((int)s < 0 || (int)s >= CR_NREG || note > 127) return 0;
     return c->reg[s][note];
 }
 int cr_voices(const cr_t *c)

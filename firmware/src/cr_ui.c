@@ -4209,6 +4209,10 @@ static void cu_opened(uint32_t b)                 /* a button held past HOLD (or
     /* (the KEY layer opens on the page it last showed: the owner, 2026-11-19; page 1 after a power-on) */
     if (l == L_LOOP && was != L_LOOP)             /* .. the PLAY menu too */
         cu.lpage = 0;
+#if CR_SEQ
+    if (l == L_LOOP)                              /* (a copy asked for in the menu before: dropped) */
+        cu_sq.cpy = 0;
+#endif
     if (l == L_METRO && was != L_METRO)           /* .. the SEQ layer: its preset page */
         cu.mpage = 0;
     if (l == L_PERF) {                            /* the perform layer opens on its picker (the mode's name): the chord's
@@ -4387,6 +4391,12 @@ static void cu_oct_tap(uint32_t b)
         cu_sq_fill();
         return;
     }
+    if (b == B_OCTUP && cu_layer() == L_LOOP && cu_sq.cpy) {   /* the PATTERN menu: the copy over a pattern that holds
+                                                    * steps, confirmed */
+        cu_sq_copy(cu_sq.cpy - 1u, 1);
+        return;
+    }
+    cu_sq.cpy = 0;                                 /* (OCT- or another OCT+: the copy not wanted) */
 #endif
     if (cr_snap.lcap == CRL_CAP_STEP && (!cu_layer() || cu_layer() == L_LOOP) && !cu.opt_open && cu.page == PG_NONE) {
         cr_post(CRE_LOOP, LP_STEP, 0, b == B_OCTUP ? CRL_STEP_REST : CRL_STEP_BACK);   /* step entry: a rest / back */
@@ -6294,9 +6304,14 @@ static void cu_btn_press(uint32_t b)
                                                     * GLO: a combo, the LOCK layer). Not in the sound editor (SHIFT and
                                                     * its LFO group there) */
     if (cu.armed == BT_OPT && b == BT_REC && !(cu.page == PG_EDIT && !cu_layer()))
+#if CR_SEQ
+        cu_sq_clr_arm();                           /* GLO held + REC: both held a second, the open pattern cleared
+                                                    * (cr_ui_input). REC is swallowed above: no take, no undo */
+#else
         cu_rec_mode_next();                        /* GLO held + REC: the next record mode, in the same places (the
                                                     * loop editor too: no step is cleared). REC is swallowed above:
                                                     * no take, and REC held is undo only when it is pressed first */
+#endif
     if (cu.armed == BT_BASS && b == BT_EDIT) {     /* BASS held + EDIT / SAVE: the bass sound's editor, saving */
         cu.lock = L_NONE;
         cu_edit_open(1);
@@ -7679,6 +7694,9 @@ static void cr_ui_input(void)
             cu_revert();
         }
     }
+#if CR_SEQ
+    cu_sq_clr_poll(now);                           /* GLO + REC, both still down: the pattern cleared after a second */
+#endif
     if (cu.armed != NB && !cu.open && ((cu.bheld >> cu.armed) & 1u) && !(cu.armed == BT_SAVE && cu.page == PG_SAVE) &&
         now - cu.t0 >= (uint32_t)HOLD_MS[settings_hold % 4u]) {
         if (cu.armed == BT_EDIT && cu.ledit && cu.lock == L_LOOP) {   /* the loop editor: EDIT held again closes it, as

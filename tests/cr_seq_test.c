@@ -357,6 +357,43 @@ int main(void)
     cr_seq_undo(&S);
     ok(S.p.t[0].s[0].vel, "undo: back");
 
+    /* ---- the whole pattern cleared (GLO + REC held) and undone, with the caller's copy; without one, no undo */
+    {
+        static sq_pat_t keep, was;
+        reset();
+        put(0, 0, 60, CR_Q_MAJ, 100, 1);
+        put(4, 3, 1u << SQ_SNARE, 0, 110, 0);
+        S.p.t[1].len = 12;
+        S.p.t[3].speed = 2;
+        S.p.t[2].flags = SQ_TF_MUTE;
+        S.p.swing = 60;
+        S.p.transpose = -3;
+        was = S.p;
+        S.pundo = &keep;
+        cr_seq_clear(&S, 0);                         /* (a track's undo first: the pattern's takes its place) */
+        cr_seq_undo(&S);
+        cr_seq_clear_all(&S);
+        {
+            sq_pat_t e;
+            cr_seq_pat_init(&e);
+            ok(memcmp(&S.p, &e, sizeof e) == 0 && S.undo_t == SQ_UNDO_PAT && S.dirty,
+               "clear all: the empty pattern (16 steps a track at x1, swing 50, no transpose, nothing muted)");
+            ok(cr_seq_undo(&S) == SQ_DID_UNDO && memcmp(&S.p, &was, sizeof was) == 0,
+               "REC held: the pattern back as it was, its settings too");
+            ok(cr_seq_undo(&S) == SQ_DID_UNDO && memcmp(&S.p, &e, sizeof e) == 0, "again: cleared again");
+            cr_seq_undo(&S);
+            cr_seq_clear(&S, 4);
+            ok(S.undo_t == 4 && cr_seq_undo(&S) == SQ_DID_UNDO && S.p.t[4].s[3].vel == 110 &&
+               memcmp(&S.p, &was, sizeof was) == 0, "a track cleared after it: one level, the track's undo now");
+        }
+        cr_seq_clear_all(&S);
+        cr_seq_set(&S, &C, &was);
+        ok(S.undo_t == 0xFF && cr_seq_undo(&S) == SQ_DID_NOTHING, "another pattern taken: the clear's undo gone");
+        S.pundo = 0;
+        cr_seq_clear_all(&S);
+        ok(!S.p.t[0].s[0].vel && cr_seq_undo(&S) == SQ_DID_NOTHING, "no copy given: cleared, nothing to undo");
+    }
+
     /* ---- eight voices: nine long chords at once never take a ninth */
     reset();
     for (i = 0; i < 9; i++) {

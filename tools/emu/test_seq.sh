@@ -72,6 +72,33 @@ echo "$a" | grep -q '[^.]' && [ ${#a} = 32 ] && ! T seq_beat 2 5 | grep -q '[^.]
     ok "the fill, straight after power-on: T5 holds the map's beat ($a); REC held takes it back" ||
     bad "the fill and its undo (the kit and map not in RAM at power-on?): $a / $(T seq_beat 2 5)"
 
+# ---- the PATTERN menu's copy (GLO + a white key; OCT+ over a pattern that holds steps) and the clear (GLO + REC held)
+run seq_copy
+L=$OUT/seq_copy.log
+a=$(Q seq_copy 2)
+[ "$(f "$a" pattern)" = 1 ] && [ "$(f "$a" used)" = 0002 ] && grep -q "^seq: pattern 1 copied to 2$" "$L" &&
+    grep -q "^seq: save pattern 2 " "$L" && ok "GLO + G3: pattern 1 copied into the empty pattern 2 and saved; pattern 1 still open" ||
+    bad "the copy into an empty pattern: $a"
+[ "$(f "$(Q seq_copy 3)" pattern)" = 2 ] && [ "$(T seq_copy 3 1)" = "x...x..........." ] &&
+    ok "G3: pattern 2 opens as copied" || bad "pattern 2 after the copy: $(T seq_copy 3 1)"
+[ "$(sed -n '/^seq: copy into pattern 1: OCT+ to confirm$/,$p' "$L" | grep -c '^seq: pattern 2 copied to 1$')" = 1 ] &&
+    [ "$(grep -c '^seq: pattern 2 copied to 1$' "$L")" = 1 ] &&
+    [ -z "$(sed -n '/^seq: copy into pattern 1: OCT+ to confirm$/,/^  seq:/p' "$L" | grep '^seq: pattern 2 copied')" ] &&
+    ok "GLO + F3 over pattern 1 (it holds steps): asked first, copied only at OCT+" || bad "the copy over a pattern: $(grep '^seq: \(copy\|pattern\)' "$L" | tr '\n' '/')"
+[ "$(f "$(Q seq_copy 6)" pattern)" = 1 ] && [ "$(T seq_copy 6 1)" = "x...xx.........." ] &&
+    ok "F3: pattern 1 opens as pattern 2 was copied over it" || bad "pattern 1 after the copy over it: $(T seq_copy 6 1)"
+[ "$(T seq_copy 7 1)" = "................" ] && grep -q "^seq: pattern 1 cleared$" "$L" &&
+    [ "$(T seq_copy 8 1)" = "x...xx.........." ] && [ "$(T seq_copy 9 1)" = "x...xx.........." ] &&
+    [ "$(grep -c '^seq: pattern 1 cleared$' "$L")" = 1 ] &&
+    ok "GLO + REC held 1.2 s: pattern 1 cleared; REC held: back; held 0.3 s: nothing cleared" ||
+    bad "the clear: $(T seq_copy 7 1) / $(T seq_copy 8 1) / $(T seq_copy 9 1)"
+a=$(Q seq_copy 10)
+[ "$(f "$a" state)" = 2 ] && [ "$(f "$a" used)" = 0007 ] && grep -q "^seq: pattern 1 copied to 3$" "$L" &&
+    [ -z "$(sed -n '/^seq: pattern 1 copied to 3$/,/^seq: stop$/p' "$L" | grep '^seq: save pattern 3')" ] &&
+    grep -q "^seq: save pattern 3 " "$L" && [ "$(f "$(Q seq_copy 11)" state)" = 0 ] &&
+    ok "a copy while playing: kept, written at the stop" || bad "the copy while playing: $a"
+[ -s "$OUT/seq_copy_ask.ppm" ] || bad "screenshot seq_copy_ask.ppm missing"
+
 # ---- T5 sounds from power-on: the kit in RAM before any beat setting is touched (the WAV's peak after the hits)
 "$EMU" --headless --script "$S/seq_kick.txt" --wav "$OUT/seq_kick.wav" >"$OUT/seq_kick.log" 2>&1 || bad "seq_kick: exit status"
 pk=$(python3 -I -c '

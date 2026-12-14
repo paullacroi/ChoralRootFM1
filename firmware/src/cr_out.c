@@ -235,6 +235,8 @@ static volatile cr_route_t cr_route = {{CR_PART_CHORD, CR_PART_BASS, CR_NOPART},
 static cr_t cr;                                  /* the engine (owned by the audio ISR) */
 #if CR_SEQ
 static cr_seq_t csq;                             /* the step sequencer (cr_seq.c, docs/SEQUENCER.md; the audio ISR's too) */
+static sq_pat_t csq_pundo __attribute__((section(".pool"), aligned(4)));   /* the open pattern before it was cleared
+                                                  * (GLO + REC held; REC held swaps it back: cr_seq.c pundo) */
 static sq_pat_t csq_stage;                       /* a pattern loaded by the UI, waiting to be taken (CRE_LOOP SQ_OP_SET /
                                                   * SQ_OP_QUEUE) */
 static sq_track_t csq_tstage;                    /* a track made by the UI (Grids' fill), waiting to be taken */
@@ -563,9 +565,9 @@ enum { LC_SYNC, LC_QUANT, LC_COUNTIN, LC_LEVEL, LC_SIG, LC_VOL, LC_MODE, LC_RATE
 #else
 /* .. the step sequencer's (CR_SEQ: CRE_LOOP's a). b the step: SQ_OP_TAP (v = track << 8 | lane), SQ_OP_STEPSET
  * (v = track << 12 | field << 8 | value: SQS_*); SQ_OP_HELD (v: the step held + 1, 0 none); b the track: SQ_OP_TRACK
- * (v = field << 8 | value: SQT_*), SQ_OP_CLEAR, SQ_OP_FILL; SQ_OP_CONF (b SQC_*, v) */
+ * (v = field << 8 | value: SQT_*), SQ_OP_CLEAR, SQ_OP_FILL; SQ_OP_CONF (b SQC_*, v); SQ_OP_CLRPAT the open pattern */
 enum { SQ_OP_PLAY, SQ_OP_REC, SQ_OP_UNDO, SQ_OP_STEP, SQ_OP_SET, SQ_OP_QUEUE, SQ_OP_CONF, SQ_OP_TAP, SQ_OP_CLEAR,
-       SQ_OP_HELD, SQ_OP_SEL, SQ_OP_DRUM, SQ_OP_STEPSET, SQ_OP_TRACK, SQ_OP_FILL, SQ_OP_CUR, SQ_OP_SAVED };
+       SQ_OP_HELD, SQ_OP_SEL, SQ_OP_DRUM, SQ_OP_STEPSET, SQ_OP_TRACK, SQ_OP_FILL, SQ_OP_CUR, SQ_OP_SAVED, SQ_OP_CLRPAT };
 enum { SQS_ROOT, SQS_QX, SQS_VEL, SQS_LEN, SQS_ST0, SQS_ST1 };
 enum { SQT_LEN, SQT_SPEED, SQT_FLAGS };
 enum { SQC_METRO, SQC_COUNTIN, SQC_LEVEL, SQC_SIG, SQC_VOL, SQC_SWING, SQC_TRANSPOSE };
@@ -670,6 +672,7 @@ static void cr_loop_op(const cr_ev_in_t *e)       /* (CRE_LOOP: the sequencer's)
         break;
     case SQ_OP_TAP: cr_seq_tap(&csq, ((uint32_t)e->v >> 8) & 7u, k, v); break;
     case SQ_OP_CLEAR: if (e->b < SQ_TRACKS) cr_seq_clear(&csq, e->b); break;
+    case SQ_OP_CLRPAT: cr_seq_clear_all(&csq); break;
     case SQ_OP_HELD: csq.held = e->v > 0 && e->v <= (int)SQ_STEPS ? (uint64_t)1 << (e->v - 1) : 0u; break;
     case SQ_OP_SEL: if (e->v >= 0 && e->v < (int)SQ_TRACKS) csq.sel = (uint8_t)e->v; break;
     case SQ_OP_DRUM: cr_seq_drum(&csq, e->b, (uint8_t)e->v); break;   /* (b the lane, v the velocity) */
@@ -1103,6 +1106,7 @@ static void cr_out_init(void)                    /* power-on (the audio ISR may 
 #endif
 #if CR_SEQ
     cr_seq_init(&csq);
+    csq.pundo = &csq_pundo;
     csq_stage_busy = 0;
 #else
     cr_loop_init(&crl);

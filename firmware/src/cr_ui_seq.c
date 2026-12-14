@@ -26,6 +26,7 @@ static uint32_t cu_key_vel(uint32_t k);
 
 #define CU_SQ_OBJS (SQ_PATTERNS / 2u)              /* flash: two patterns an object, CRL_FL_TYPE + k */
 #define CU_SQ_HOLD_MS 500u                         /* a page key held: the track ends with that page */
+#define CU_SQ_CLR_MS 1000u                         /* GLO + REC held: the open pattern cleared */
 #define CU_SQ_HOT 0xFEu                            /* cu_hot's layer for the GRID's knob row (no layer) */
 #define CU_SQ_REC (4u + 2u * SQ_PACK_MAX)          /* an object's record: la, lb (16 bits each), A, B */
 _Static_assert(CU_SQ_OBJS <= CRL_SLOTS, "patterns: two an object, in the loop slots' sectors");
@@ -57,6 +58,8 @@ static struct {
     uint8_t q, qfrom, qloads;                      /* a pattern queued + 1, the one before, csq.loads then */
     uint8_t pend;                                  /* cu_sq_pend's pattern + 1 (0: nothing waits) */
     uint16_t pend_n;
+    uint8_t cpy;                                   /* the PATTERN menu: a copy into this pattern + 1 waits for OCT+ */
+    uint32_t clr_t0;                               /* GLO and REC went down together (| 1): held, the pattern cleared */
     uint32_t did_seen;
 } cu_sq;
 
@@ -263,6 +266,7 @@ static int cu_loop_write(void)
  * stopped: now; playing: queued for the next bar. < 0: refused (the message says why) */
 static int cu_loop_load(uint32_t k, int revert)
 {
+    cu_sq.cpy = 0;
     if (k >= SQ_PATTERNS)
         return -1;
     if (csq_stage_busy) {
@@ -293,6 +297,76 @@ static int cu_loop_load(uint32_t k, int revert)
     return 0;
 }
 static uint32_t cu_lm_slot(void) { return cs.loop_slot; }
+/* GLO held + a white key in the PATTERN menu: the open pattern, as it is now, copied into pattern k and saved (stopped:
+ * at once; playing: at the stop, as a pattern left). Into a pattern that holds steps only once OCT+ says so (sure). The
+ * open pattern stays open, its changes still to save */
+static void cu_sq_copy(uint32_t k, int sure)
+{
+    uint32_t n, used;
+    uint16_t was = cs.loop_used;
+    cu_sq.cpy = 0;
+    if (k >= SQ_PATTERNS)
+        return;
+    if (csq_stage_busy || cu_sq.q || cr_safe || cr_restore_lock || !crl_fl_ready()) {
+        cu_message("busy: one moment", CR_COL_RED);
+        return;
+    }
+    if (k == cs.loop_slot) {
+        cu_slot_msg("P", k, " is open", CR_COL_WHITE);
+        return;
+    }
+    if (!sure && ((cs.loop_used >> k) & 1u)) {
+        cu_sq.cpy = (uint8_t)(k + 1u);
+        cu_slot_msg("copy over P", k, "? OCT+", CR_COL_RED);
+        cu_trace("seq: copy into pattern %u: OCT+ to confirm\n", (unsigned)k + 1u);
+        return;
+    }
+    if (cu_loop_flush("before a copy"))            /* (one pending at a time, as cu_sq_keep) */
+        return;
+    fm1_irq_off();
+    n = cr_seq_pack(&csq.p, cu_sq_pend);
+    used = (uint32_t)cu_sq_has_steps(&csq.p);
+    fm1_irq_on();
+    cu_sq.pend = (uint8_t)(k + 1u);
+    cu_sq.pend_n = (uint16_t)n;
+    if (used)
+        cs.loop_used |= (uint16_t)(1u << k);
+    else
+        cs.loop_used &= (uint16_t)~(1u << k);
+    if (!cu_playing() && cu_loop_flush("a copy")) {
+        cs.loop_used = was;
+        return;
+    }
+    cu_slot_msg("copied to P", k, "", CR_COL_WHITE);
+    cu_trace("seq: pattern %u copied to %u\n", (unsigned)cs.loop_slot + 1u, (unsigned)k + 1u);
+}
+/* GLO held + REC (cr_ui.c cu_btn_press): both held CU_SQ_CLR_MS, the open pattern cleared, its settings too (REC held:
+ * back, until another pattern opens) */
+static void cu_sq_clr_arm(void)
+{
+    cu_sq.clr_t0 = cu_now() | 1u;
+    cu_slot_msg("hold to clear P", cs.loop_slot, "", CR_COL_RED);
+}
+static void cu_sq_clr_poll(uint32_t now)           /* (cr_ui_input) */
+{
+    uint32_t both = CU_BIT(BT_OPT) | CU_BIT(BT_REC);
+    if (!cu_sq.clr_t0)
+        return;
+    if ((cu.bheld & both) != both) {
+        cu_sq.clr_t0 = 0;
+        return;
+    }
+    if (now - cu_sq.clr_t0 < CU_SQ_CLR_MS)
+        return;
+    cu_sq.clr_t0 = 0;
+    if (csq_stage_busy || cu_sq.q) {               /* (a pattern waits for the bar: which one is open is moving) */
+        cu_message("busy: one moment", CR_COL_RED);
+        return;
+    }
+    cr_post(CRE_LOOP, SQ_OP_CLRPAT, 0, 0);
+    cu_slot_msg("P", cs.loop_slot, " cleared", CR_COL_RED);
+    cu_trace("seq: pattern %u cleared\n", (unsigned)cs.loop_slot + 1u);
+}
 
 /* ------------------------------------------------------------ the transport --- */
 static void cu_loop_conf(void)                     /* the session's settings -> the ISR (power-on, a revert) */
@@ -405,10 +479,14 @@ static int cu_sq_key_press(uint32_t k)
 {
     int32_t w, b, d;
     uint32_t l = cu_layer();
-    if (l == L_LOOP) {                             /* the PATTERN menu: white keys the patterns, black the tracks */
+    if (l == L_LOOP) {                             /* the PATTERN menu: white keys the patterns (GLO held: the open one
+                                                    * copied there), black the tracks */
         w = cu_sq_white(k);
         b = cu_sq_black(k);
-        if (w >= 0)
+        cu_sq.cpy = 0;
+        if (w >= 0 && cu_shift())
+            cu_sq_copy((uint32_t)w, 0);
+        else if (w >= 0)
             cu_loop_load((uint32_t)w, 0);
         else if (b >= 0 && b <= SQB_T5)
             cu_sq_track((uint32_t)b);
@@ -807,7 +885,8 @@ static void cu_sq_menu(cr_screen_t *s, uint32_t now)   /* the PATTERN menu (L_LO
         cu_cat(c[2].value, "%", sizeof c[2].value);
         cu_int(c[3].value, csq.p.transpose, csq.p.transpose != 0, sizeof c[3].value);
     }
-    cu_cpy(s->foot, "keys: pattern, track \267 SELECT: page", sizeof s->foot);
+    cu_cpy(s->foot, cu_sq.cpy ? "OCT+: copy over it \267 OCT-: no" : "keys: pattern, track \267 GLO + key: copy",
+           sizeof s->foot);
 }
 static void cu_sq_header(cr_screen_t *s)           /* the top line: "P3 \267 T5" and the transport */
 {

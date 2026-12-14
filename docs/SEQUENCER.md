@@ -345,9 +345,14 @@ at the selected track of cr_seq: its model, a tap on an empty step to place the 
 ## As built (0.46-seq.1)
 
 What the build does differently from the design above, or does not do yet:
-- **Not built yet:** the PATTERN menu's **Copy** (GLO + a white key) and **Clear** (GLO + REC held 1 s). A pattern is
-  emptied by clearing its five tracks (GLO + each track key). Choosing the queued pattern again does not start it at
-  once: a second choice while one waits is refused (`busy: one moment`).
+- **Copy and Clear** came in 0.46-seq.2. Copy is as designed; while playing, the copy waits for the stop to be
+  written, as a pattern left does (`cu_sq_pend`). Clear works wherever GLO + REC was the looper's next record mode (all
+  but the sound editor), not only in the PATTERN menu, and resets the pattern's settings too (lengths, speeds, mutes,
+  swing, transpose). Its undo keeps the whole pattern in POOL (`cr_out.c csq_pundo`, 1,944 bytes; `cr_seq.c
+  cr_seq_clear_all`, undo_t `SQ_UNDO_PAT`); REC held swaps the two, so held again it clears again. Both are refused
+  while a pattern waits for the bar.
+- Choosing the queued pattern again does not start it at once: a second choice while one waits is refused (`busy: one
+  moment`).
 - **Names on screen:** `T1 Chords`, `T2 Chords`, `T3 Chords`, `T4 Bass`, `T5 Drums`. The top line reads `P1 · T5` (the
   pattern, and the track when not T1) and, at the right, `Play 2.3`, `Rec 2.3`, `Rec · Step`, `Rec` (the count-in) or
   `next: P4`.

@@ -1330,7 +1330,7 @@ nothing to set. These are the loop editor's settings, and they work the same:
   one bar of clicks comes first.
 
 **Undo** (REC held) takes back the last thing done to a track as a whole: a step entry or a live recording (all of it,
-since REC), a track cleared, T5 filled from the map. Held again, it puts it back. There is one level, and editing a
+since REC), a track cleared, T5 filled from the map; or the whole pattern cleared ([below](#the-pattern-menu)). Held again, it puts it back. There is one level, and editing a
 step with the GRID is not undone.
 
 **PANIC** (OCT- and OCT+ together) stops the sequencer and ends a recording.
@@ -1363,7 +1363,7 @@ length becomes 32. REC held takes it back. Chaos plays no part in the fill.
 
 **Hold PLAY.** It is a layer like the others: OCT-, HOME or PLAY held again closes it.
 
-<img src="manual/pattern-menu.png" width="240" alt="The PATTERN menu: sixteen pattern boxes, 1 red; Track and Transport; T1's steps; T1 Chords; the knob row Length 16, Speed x1, Swing 50%, Transpose 0; the foot keys: pattern, track · SELECT: page">
+<img src="manual/pattern-menu.png" width="240" alt="The PATTERN menu: sixteen pattern boxes, 1 red; Track and Transport; T1's steps; T1 Chords; the knob row Length 16, Speed x1, Swing 50%, Transpose 0; the foot keys: pattern, track · GLO + key: copy">
 
 - **The white keys pick the pattern**, 1 to 16 from F3 to G5. Lit: the pattern holds steps; blinking: the one open.
   **PRESETS** steps through them too.
@@ -1380,6 +1380,13 @@ length becomes 32. REC held takes it back. Chaos plays no part in the fill.
 - **Swing** delays every second step of a track by up to half a step (75 %); 50 % is straight.
 - **Choosing a pattern** while stopped opens it at once. While playing, it waits for the end of the bar (`next: P4`
   on the top line) and starts there, every track from step 1. Stop before then and it is dropped.
+- **Copying the pattern** (new in 0.46-seq.2): hold GLO and press a white key. The open pattern, as it is now, is
+  copied into that one (`copied to P5`) and saved: at once, or when you stop if it is playing. Into a pattern that
+  holds steps it asks first (`copy over P5? OCT+`): OCT+ copies, OCT- or another key leaves it as it was. The open
+  pattern stays open, with its changes still to save.
+- **Clearing the pattern** (new in 0.46-seq.2): hold GLO and REC together for a second, here or anywhere but the sound
+  editor (`hold to clear P1`, then `P1 cleared`). Every track is emptied and the pattern is as new: 16 steps a track
+  at x1, nothing muted, swing 50 %, no transpose. REC held brings it back, until you open another pattern.
 
 ### Saving
 
@@ -1404,8 +1411,6 @@ the tempo follows the incoming clock and the steps keep time with its pulses.
 
 ### Not there yet
 
-- **Copying a pattern** into another, and **clearing a whole pattern** in one go, are planned. For now, clear its
-  five tracks (GLO + each track key) to empty one.
 - **Parameter locks** (a sound's setting held for one step), **song mode** (a chain of patterns) and copying a track
   come later.
 
@@ -2715,7 +2720,7 @@ More: [BOOT-SAFETY.md](BOOT-SAFETY.md), [INSTALL-COMPAT.md](INSTALL-COMPAT.md), 
 | `no free slot` | all 128 saved sounds are used | delete one (SAVE held in the save dialog), or use the device manager |
 | A setting did not survive switching off | it was not saved: only the Options are stored by themselves (a moment after the instrument falls quiet, never while the sequencer plays or a computer records the FM-1's audio) | hold SAVE before switching off |
 | My pattern's changes are gone after switching off | a pattern is saved when you leave it or with SAVE held, not when it stops | hold SAVE before switching off |
-| I recorded over a track I liked | | REC held: the last recording, track clear or fill is taken back; GLO + SAVE held for a second: the pattern as last saved (with everything else as last saved) |
+| I recorded over a track I liked | | REC held: the last recording, track or pattern clear, or fill is taken back; GLO + SAVE held for a second: the pattern as last saved (with everything else as last saved) |
 | My old loops are gone | the sequencer does not play loops | they are in a backup made before installing it; restored onto a looper version, they come back |
 | `saves at stop` | SAVE was held while the sequencer played: nothing is written then | stop it: `saved` |
 | The bass came on by itself at power-on | it was on at your last save (since 0.18 it comes back) | tap BASS, hold SAVE |
@@ -2747,12 +2752,12 @@ is the exception: held again it switches between the chords' and the bass's PERF
 | ENV | BASS | bass on / off | BASS layer: SELECT behaviour · KNOB 1 Behaviour · 2 Register · 3 Sound · 4 Level · GLO: the keys play / pick. Held + EDIT: edit the bass sound. Held + SAVE: save it. Held + ARP: the Bass PERF layer |
 | LFO | LOCK (Classic chord keys: LATCH) | LOCK on / off; GLO held + LFO: LATCH (Classic: latch on / off) | the LOCK layer: KNOB 1 Type key Clears / Keeps · KNOB 2 Ext keys Toggle / Pushed (Classic: nothing) |
 | EDIT | EDIT | the sound editor; in it: leave | the engine picker: SELECT engine · KNOB 1 presets · KNOB 2 init · the keys play · OCT+ keep · OCT- cancel |
-| GLO | OPT | Options (SELECT setting · KNOB 1 value). In the KEY layer: its keys pick / play. In the editor: SHIFT latch | + **SAVE, both held 1 s: revert to the last save** · + PRESETS: engine · + ALGORITHM: bass engine (both wherever the knob alone is the sound: the main screen, the Options, the layers but the PATTERN menu; ALGORITHM in the sound editor too) · + KNOB 1: split point · + SELECT: click level · + SEQ: the metronome on / off · + a track key in the GRID: clear the track. In the editor: snap (held or latched); + EDIT: chord / bass sound. Held + a value knob anywhere: the value snaps |
+| GLO | OPT | Options (SELECT setting · KNOB 1 value). In the KEY layer: its keys pick / play. In the editor: SHIFT latch | + **SAVE, both held 1 s: revert to the last save** · + PRESETS: engine · + ALGORITHM: bass engine (both wherever the knob alone is the sound: the main screen, the Options, the layers but the PATTERN menu; ALGORITHM in the sound editor too) · + KNOB 1: split point · + SELECT: click level · + SEQ: the metronome on / off · + a track key in the GRID: clear the track · + REC, both held 1 s: clear the pattern. In the editor: snap (held or latched); + EDIT: chord / bass sound. Held + a value knob anywhere: the value snaps |
 | HOME | HOME | back; on the view: next view | 0.6 s: the view menu (SELECT view · KNOB 1 lock) |
 | SAVE | SAVE | the save menu: SELECT Overwrite / Save as new / Favorite / Favorites filter / Favorite type · KNOB 1 value · KNOB 2 filter · 3 type · 4 favorite · OCT+ saves · held 1 s: delete / reset | **the global save**: everything as it is now, and the pattern (`saved`). With GLO, both held 1 s: revert (`reverted`) |
 | ARP | PERF | performance on / off, both parts (in its layers too) | PERF layer (the chords): SELECT mode (Off first) · KNOB 1-4 its parameters. With BASS (ENV) held: the Bass PERF layer, the same for the bass (Off, Follow, the modes). Held again in a PERF layer: the other part's |
 | SEQ | SEQ | the GRID on / off: the white keys are the page's steps (tap: on / off; hold: play into it, KNOB 1 Note · 2 Length · 3 Velocity · 4 Chance, SELECT: 1 Ratchet · 2 Condition · 3 Voicing; ALGORITHM Voicing); the black keys T1 to T5, P1 to P4 (held: the track's end), MUTE, LANE. With GLO held: the metronome on / off | the drums' layer: PRESETS the click on / off (not on the Mix pages) · KNOB 1 Level · 2 Meter · 3 Kit · 4 the click · SELECT: Beat (Map X, Map Y, Density, Chaos; OCT+ fills T5), Kick, Snare, Hats (Tune, Decay, Character, Fill), Kick Mix, Snare Mix, Hats Mix (Chorus, Delay, Reverb, Level; PRESETS Drive, ALGORITHM Filter) · the keys play · a tap there: the click on / off |
-| PLAY | PLAY | play / stop the sequencer; with step entry on: the count-in, then record live | the PATTERN menu: the white keys or PRESETS the pattern · the black keys or ALGORITHM the track · SELECT page · Track: KNOB 1 Length · 2 Speed · 3 Swing · 4 Transpose · Transport: KNOB 1 Metronome · 2 Count-in · 3 Level |
+| PLAY | PLAY | play / stop the sequencer; with step entry on: the count-in, then record live | the PATTERN menu: the white keys or PRESETS the pattern (GLO + a white key: the open one copied there; OCT+ over one that holds steps) · the black keys or ALGORITHM the track · SELECT page · Track: KNOB 1 Length · 2 Speed · 3 Swing · 4 Transpose · Transport: KNOB 1 Metronome · 2 Count-in · 3 Level |
 | REC | REC | stopped: step entry on / off (OCT+ a rest, OCT- back); playing: record live on / off | undo (held again: redo) |
 | OCT- | octave down | roots down an octave (to -2). In layers, menus, dialogs: back / cancel (closes). In step entry: back a step | in the editor, + a knob: clear that parameter's modulation |
 | OCT+ | octave up | roots up an octave (to +2). In layers, menus, dialogs: confirm (keep, save, do it); where there is nothing to confirm it closes, as OCT-. In step entry: a rest | |

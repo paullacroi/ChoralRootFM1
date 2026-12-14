@@ -404,6 +404,14 @@ void cr_seq_keep(cr_seq_t *s, uint32_t t)
 int cr_seq_undo(cr_seq_t *s)                        /* the track and its copy swap: REC held again redoes */
 {
     sq_track_t tmp;
+    if (s->undo_t == SQ_UNDO_PAT && s->pundo) {     /* the pattern and its copy swap, byte by byte (no 1.9 KB on
+                                                     * the ISR's stack) */
+        uint8_t *a = (uint8_t *)&s->p, *b = (uint8_t *)s->pundo, x;
+        uint32_t i;
+        for (i = 0; i < sizeof s->p; i++) { x = a[i]; a[i] = b[i]; b[i] = x; }
+        cr_seq_changed(s);
+        return SQ_DID_UNDO;
+    }
     if (s->undo_t >= SQ_TRACKS) return SQ_DID_NOTHING;
     sq_copy(&tmp, &s->p.t[s->undo_t], sizeof tmp);
     sq_copy(&s->p.t[s->undo_t], &s->undo, sizeof tmp);
@@ -417,6 +425,18 @@ void cr_seq_clear(cr_seq_t *s, uint32_t t)
     if (t >= SQ_TRACKS) return;
     cr_seq_keep(s, t);
     sq_zero(s->p.t[t].s, sizeof s->p.t[t].s);
+    cr_seq_changed(s);
+}
+
+void cr_seq_clear_all(cr_seq_t *s)
+{
+    if (s->pundo) {
+        sq_copy(s->pundo, &s->p, sizeof s->p);
+        s->undo_t = SQ_UNDO_PAT;
+    } else {
+        s->undo_t = 0xFF;                            /* (a track's copy would not fit the empty pattern) */
+    }
+    cr_seq_pat_init(&s->p);
     cr_seq_changed(s);
 }
 

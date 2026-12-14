@@ -1,0 +1,94 @@
+# The PATTERN menu's copy and the pattern's clear (docs/SEQUENCER.md "The PATTERN menu"), on build/host/emu_seq.
+# A. The GRID: F3 and C4 on T1 (steps 1, 5).
+# B. PLAY held: the PATTERN menu; GLO held + G3: pattern 1 copied into pattern 2 (empty: at once). G3: pattern 2 opens,
+#    as copied.
+# C. OCT-, the GRID: D4 (step 6) on pattern 2. PLAY held, GLO held + F3: pattern 1 holds steps, so the copy asks for
+#    OCT+ (nothing written yet); OCT+: copied over it. F3: pattern 1 opens, as pattern 2 was.
+# D. GLO held + REC held 1.2 s: pattern 1 cleared. REC held: back. GLO + REC held 0.3 s: nothing cleared.
+# E. PLAY: playing. PLAY held, GLO held + A3: pattern 1 copied into pattern 3, kept for the stop (no flash write while
+#    playing). HOME, PLAY: stopped, pattern 3 written.
+wait 400
+btn SEQ
+wait 300
+btn F3
+wait 80
+btn C4
+wait 200
+dump                          # 1: pattern 1, T1 x...x
+btn PLAY down
+wait 800
+btn PLAY up
+wait 200
+btn GLO down
+wait 80
+btn G3
+wait 80
+btn GLO up
+wait 300
+dump                          # 2: copied into 2, pattern 1 still open, used 0003
+btn G3
+wait 400
+dump                          # 3: pattern 2 open, T1 x...x
+btn OCT-
+wait 300
+btn D4
+wait 200
+btn PLAY down
+wait 800
+btn PLAY up
+wait 200
+btn GLO down
+wait 80
+btn F3
+wait 80
+btn GLO up
+wait 300
+dump                          # 4: asked, nothing copied yet
+shot build/emu/test/seq_copy_ask.ppm          # the question in the PATTERN menu
+btn OCT+
+wait 300
+dump                          # 5: copied over pattern 1
+btn F3
+wait 400
+dump                          # 6: pattern 1 open, T1 x...xx
+btn HOME
+wait 300
+btn GLO down
+wait 80
+btn REC down
+wait 1200
+btn REC up
+wait 80
+btn GLO up
+wait 300
+dump                          # 7: pattern 1 cleared
+btn REC 700
+wait 300
+dump                          # 8: back (REC held)
+btn GLO down
+wait 80
+btn REC down
+wait 300
+btn REC up
+wait 80
+btn GLO up
+wait 1200
+dump                          # 9: not cleared (held 0.3 s)
+btn PLAY
+wait 400
+btn PLAY down
+wait 800
+btn PLAY up
+wait 200
+btn GLO down
+wait 80
+btn A3
+wait 80
+btn GLO up
+wait 300
+dump                          # 10: playing, the copy kept for the stop (pend 3)
+btn HOME
+wait 200
+btn PLAY
+wait 400
+dump                          # 11: stopped, pattern 3 written, used 0007

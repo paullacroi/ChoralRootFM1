@@ -8986,3 +8986,20 @@ Built on the fork's branch `feature/seq`, under `CR_SEQ` (= !BOARD_SMK37; the SM
   checked yet: the SMK-37 packages byte for byte.
 - Size (0.46-seq.0, Actions): XIP 566 636 of 573 440 (6.8 KB free), RAM 92 160 of 98 304, POOL 333 276 of 344 064,
   RAMTEXT 23 652 of 24 576, the resource regions unchanged.
+
+**The fork: copy and clear a pattern (0.46-seq.2).** The owner (2026-12-14), offered them after 0.46-seq.1: "Oui,
+ajoute-les". As docs/SEQUENCER.md designed them, with what "As built" says:
+- **Copy:** in the PATTERN menu, GLO held + a white key copies the open pattern into that one (`cu_sq_copy`), packed
+  into `cu_sq_pend` and written at once, or at the stop while playing (the pattern left while playing waits there the
+  same way). Into a pattern that holds steps it asks (`copy over P5? OCT+`, the foot `OCT+: copy over it · OCT-: no`);
+  OCT+ copies, OCT- or another key drops it.
+- **Clear:** GLO held + REC, both held a second (`cu_sq_clr_arm` / `cu_sq_clr_poll`, as the revert's GLO + SAVE),
+  wherever GLO + REC was the looper's next record mode: `cr_seq.c cr_seq_clear_all` empties the pattern and resets its
+  settings. Its undo is the whole pattern, kept in POOL (`cr_out.c csq_pundo`, 1,944 B; undo_t `SQ_UNDO_PAT`); REC held
+  swaps the two byte by byte (no pattern on the ISR's stack), so held again it clears again; another pattern taken
+  ends it.
+- Both refused while a pattern waits for the bar (`busy: one moment`).
+- Tests: `tests/cr_seq_test.c` (68 checks: the clear, its undo and redo, one level, no copy given) and
+  `tools/emu/scripts/seq_copy.txt` in `tools/emu/test_seq.sh` (the copy into an empty pattern, the question and OCT+,
+  the clear, its undo, a short hold, a copy while playing written at the stop). MANUAL.md "The PATTERN menu",
+  docs/manual/pattern-menu.png (its new foot).

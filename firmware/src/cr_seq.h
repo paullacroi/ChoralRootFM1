@@ -79,9 +79,11 @@ typedef struct {
     struct { uint32_t gid, t0; uint8_t used, k, t; } open[4];   /* (t: its track; k: live, the step it went to) */
     /* what was last played on each track (a tap on an empty step places it) */
     struct { uint8_t root, qx, vel; } last[SQ_TRACKS];
-    /* one undo: a track as it was before a recording run, a clear, a fill (undo_t 0xFF: none) */
+    /* one undo: a track as it was before a recording run, a clear, a fill (undo_t 0xFF: none); or, undo_t SQ_UNDO_PAT,
+     * the whole pattern before it was cleared, in *pundo (the caller's: 0, no undo for a pattern's clear) */
     sq_track_t undo;
     uint8_t undo_t;
+    sq_pat_t *pundo;
     uint32_t played;                           /* hits (diagnostics) */
 } cr_seq_t;
 
@@ -122,6 +124,8 @@ void cr_seq_drum(cr_seq_t *s, uint32_t lane, uint8_t vel);
  * empties (T5: the lane toggles in the step). Returns 1 when the step holds something after it */
 int  cr_seq_tap(cr_seq_t *s, uint32_t t, uint32_t k, uint32_t lane);
 void cr_seq_clear(cr_seq_t *s, uint32_t t);    /* a track's steps (undo keeps them) */
+#define SQ_UNDO_PAT 0xFEu
+void cr_seq_clear_all(cr_seq_t *s);            /* the open pattern emptied, its settings too (undo: *pundo keeps it) */
 void cr_seq_keep(cr_seq_t *s, uint32_t t);     /* the undo copy of track t, before an edit that replaces it (a fill) */
 void cr_seq_changed(cr_seq_t *s);              /* a step or a setting was edited in place: dirty, gen */
 

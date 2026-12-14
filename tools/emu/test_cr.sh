@@ -13,6 +13,9 @@
 # after every release, parts 0 and 1 silent within 2 s.
 # Screenshots: build/emu/test/cr_*.ppm (and the logs).
 set -u
+# the logs carry the firmware's raw bytes (glyph texts), not UTF-8: in a UTF-8 locale (GitHub's macOS runners) macOS
+# sed / grep / awk stop on them ("illegal byte sequence") and the checks read nothing; byte for byte, as C reads them
+export LC_ALL=C
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$ROOT"
 export SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy
@@ -53,6 +56,9 @@ has() { grep -q "$1" "$2"; }
 # noinstr LOG: the emulator counted no host instructions (a virtual machine, as GitHub's macOS runners, or
 # EMU_NO_INSTR=1: emu.c instr_now): its EMU_UI_LOG traces every frame, with no figure to measure
 noinstr() { grep -q '^cpu: no host instruction counter' "$1"; }
+# shared LOG P0 P1: core 1's stage time at least half of core 0's (the chord shared out); not measured without a counter
+shared() { noinstr "$1" || { [ "${2:-0}" -ge 1 ] && [ "$((2 * ${3:-0}))" -ge "${2:-0}" ]; }; }
+unmeasured() { noinstr "$1" && echo " (the times not measured: no instruction counter on this host)"; }
 last_busy() { grep 'parts busy' "$1" | tail -1 | sed -n 's/.*parts busy \([0-9]*\).*/\1/p'; }
 silent_end() {   # the last dump of a log: parts 0 / 1 have no voice left (2 s after the release)
     b=$(last_busy "$OUT/$1.log")
@@ -2853,8 +2859,8 @@ EMU_STAGES=1 "$EMU" --headless --script "$S/cr_va_eight.txt" --wav "${VA8}_inlin
 st=$(LC_ALL=C grep -a '^cpu: stages' "${VA8}_inline.log")
 p0=$(echo "$st" | sed -n 's/.* part0 \([0-9]*\) .*/\1/p'); p1=$(echo "$st" | sed -n 's/.* part1 \([0-9]*\) .*/\1/p')
 [ "$(vv "${VA8}_inline.log" 0)" = "0 8 8 8 0 " ] && [ "$(vv "${VA8}_inline.log" 1)" = "0 0 1 1 0 " ] &&
-    echo "$st" | grep -q 'c1 ok, jobs [1-9]' && [ "${p0:-0}" -ge 1 ] && [ "$((2 * ${p1:-0}))" -ge "${p0:-0}" ] &&
-    ok "two cores: eight VA voices and the bass; core 1's job (the bass and its share of the chord) averages $p1 us a half against core 0's $p0 (at least half of it: the chord is shared)" ||
+    echo "$st" | grep -q 'c1 ok, jobs [1-9]' && shared "${VA8}_inline.log" "${p0:-0}" "${p1:-0}" &&
+    ok "two cores: eight VA voices and the bass; core 1's job (the bass and its share of the chord) averages $p1 us a half against core 0's $p0 (at least half of it: the chord is shared)$(unmeasured "${VA8}_inline.log")" ||
     bad "the VA chord on two cores: the chord's voices $(vv "${VA8}_inline.log" 0)/ the bass's $(vv "${VA8}_inline.log" 1)/ part0 ${p0:-?} part1 ${p1:-?} ($st)"
 echo "$st" | cut -c6- | sed 's/^/      /'
 silent_end cr_va_eight_inline
@@ -2883,8 +2889,8 @@ st=$(LC_ALL=C grep -a '^cpu: stages' "${F8}_inline.log")
 p0=$(echo "$st" | sed -n 's/.* part0 \([0-9]*\) .*/\1/p'); p1=$(echo "$st" | sed -n 's/.* part1 \([0-9]*\) .*/\1/p')
 grep -aq '^  part 0: FM6 / TINE EP' "${F8}_inline.log" && grep -aq '^  part 1: VA / DEEP SUB' "${F8}_inline.log" &&
     [ "$(fv "${F8}_inline.log" 0)" = "0 8 8 8 0 " ] && [ "$(fv "${F8}_inline.log" 1)" = "0 0 1 1 0 " ] &&
-    echo "$st" | grep -q 'c1 ok, jobs [1-9]' && [ "${p0:-0}" -ge 1 ] && [ "$((2 * ${p1:-0}))" -ge "${p0:-0}" ] &&
-    ok "two cores: eight FM6 voices and the bass; core 1's job (the bass and its share of the chord) averages $p1 us a half against core 0's $p0 (at least half of it: the chord is shared)" ||
+    echo "$st" | grep -q 'c1 ok, jobs [1-9]' && shared "${F8}_inline.log" "${p0:-0}" "${p1:-0}" &&
+    ok "two cores: eight FM6 voices and the bass; core 1's job (the bass and its share of the chord) averages $p1 us a half against core 0's $p0 (at least half of it: the chord is shared)$(unmeasured "${F8}_inline.log")" ||
     bad "FM6's chord on two cores: the chord's voices $(fv "${F8}_inline.log" 0)/ the bass's $(fv "${F8}_inline.log" 1)/ part0 ${p0:-?} part1 ${p1:-?} ($st)"
 echo "$st" | cut -c6- | sed 's/^/      /'
 silent_end cr_fm6_eight_inline
@@ -2912,8 +2918,8 @@ p0=$(echo "$st" | sed -n 's/.* part0 \([0-9]*\) .*/\1/p'); p1=$(echo "$st" | sed
 grep -aq '^deep: part 0 page 13 AMP+ col 3 ROUTE 0 -> 1 (PRE) edited$' "${Q8}_inline.log" &&
     grep -aq '^param: part 0 ENV DRIVE 0 -> 127' "${Q8}_inline.log" && grep -aq '^  part 0: FM TONE / EP' "${Q8}_inline.log" &&
     [ "$(fv "${Q8}_inline.log" 0)" = "0 8 8 8 0 " ] && [ "$(fv "${Q8}_inline.log" 1)" = "0 0 1 1 0 " ] &&
-    echo "$st" | grep -q 'c1 ok, jobs [1-9]' && [ "${p0:-0}" -ge 1 ] && [ "$((2 * ${p1:-0}))" -ge "${p0:-0}" ] &&
-    ok "two cores: eight FM TONE voices driven before the filter and the bass; core 1's job averages $p1 us a half against core 0's $p0 (the chord is shared)" ||
+    echo "$st" | grep -q 'c1 ok, jobs [1-9]' && shared "${Q8}_inline.log" "${p0:-0}" "${p1:-0}" &&
+    ok "two cores: eight FM TONE voices driven before the filter and the bass; core 1's job averages $p1 us a half against core 0's $p0 (the chord is shared)$(unmeasured "${Q8}_inline.log")" ||
     bad "FM TONE's chord on two cores: the voices $(fv "${Q8}_inline.log" 0)/ the bass's $(fv "${Q8}_inline.log" 1)/ part0 ${p0:-?} part1 ${p1:-?} ($st)"
 echo "$st" | cut -c6- | sed 's/^/      /'
 silent_end cr_quad_eight_inline
@@ -3256,20 +3262,21 @@ g2v() { LC_ALL=C grep -a '^  cr: key' "$1" | sed -n "$2p" | sed -n 's/.* view \(
 cp "$DCOFF" "$OUT/cr_geek2_off_flash.bin"      # (0.22: a fresh unit is two cores; one core is the Off flash's)
 EMU_STAGES=1 EMU_UI_LOG=0 "$EMU" --headless --flash "$OUT/cr_geek2_off_flash.bin" --script "$S/cr_geek2.txt" >"$OUT/cr_geek2_one.log" 2>&1
 [ -s "$OUT/cr_geek2.ppm" ] && mv "$OUT/cr_geek2.ppm" "$OUT/cr_geek2_one.ppm"
-c=$(g2c "$OUT/cr_geek2_one.log" 1)
-echo "$c" | grep -q '^0.0:CORE 0=[1-9][0-9]*% 0.1:CORE 1=off 0.2:RAM=n/a 0.3:POOL=n/a$' &&
+c=$(g2c "$OUT/cr_geek2_one.log" 1); pc='[1-9][0-9]*'; noinstr "$OUT/cr_geek2_one.log" && pc='[0-9]*'   # (0 % without a counter)
+echo "$c" | grep -q "^0.0:CORE 0=$pc% 0.1:CORE 1=off 0.2:RAM=n/a 0.3:POOL=n/a\$" &&
     ok "one core (Dual Core Off): $c ($OUT/cr_geek2_one.ppm)" || bad "one core: ${c:-no cells}"
 dcflash
 export EMU_STAGES=1 EMU_UI_LOG=0
 run cr_geek2 --flash "$OUT/cr_dualcore_run_flash.bin"
 unset EMU_STAGES EMU_UI_LOG
 L="$OUT/cr_geek2.log"
-c=$(g2c "$L" 1)
-has '^view: Geek Out 2' "$L" && [ "$(g2v "$L" 1)" = 5 ] && echo "$c" | grep -q '^0.0:CORE 0=[1-9][0-9]*% 0.1:CORE 1=[1-9][0-9]*% 0.2:RAM=n/a 0.3:POOL=n/a$' &&
+c=$(g2c "$L" 1); pc='[1-9][0-9]*'; noinstr "$L" && pc='[0-9]*'
+has '^view: Geek Out 2' "$L" && [ "$(g2v "$L" 1)" = 5 ] && echo "$c" | grep -q "^0.0:CORE 0=$pc% 0.1:CORE 1=$pc% 0.2:RAM=n/a 0.3:POOL=n/a\$" &&
     ok "the view menu, B4 (the sixth white root): view: Geek Out 2, two cores: $c" || bad "Geek Out 2: view $(g2v "$L" 1), ${c:-no cells}"
 b=$(echo $(pixel "$OUT/cr_geek2.ppm" 30 202)); o=$(echo $(pixel "$OUT/cr_geek2.ppm" 90 203))
+if noinstr "$L"; then ok "the bars' colours: not checked (no instruction counter on this host: the bars stand at 0 %)"; else
 echo "$b" | awk '{ exit !($3 > 150 && $1 < 100) }' && echo "$o" | awk '{ exit !($1 > 200 && $2 > 80 && $2 < 160 && $3 < 80) }' &&
-    ok "CORE 0's bar blue ($b), CORE 1's orange ($o): $OUT/cr_geek2.ppm" || bad "the bars' colours: CORE 0 $b, CORE 1 $o"
+    ok "CORE 0's bar blue ($b), CORE 1's orange ($o): $OUT/cr_geek2.ppm" || bad "the bars' colours: CORE 0 $b, CORE 1 $o"; fi
 [ "$(g2v "$L" 2)" = 4 ] && [ "$(g2v "$L" 3)" = 5 ] && ok "HOME tapped: five taps Scope, the sixth Geek Out 2 again (six views)" ||
     bad "the HOME cycle: views $(g2v "$L" 2) / $(g2v "$L" 3)"
 

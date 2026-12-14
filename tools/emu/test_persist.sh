@@ -7,6 +7,9 @@
 #   run 1 also sets Play Style Advanced (Options); run 2: the engine plays Advanced (loaded by cr_ui_init)
 #   run 3 (no --flash): 120 BPM (headless runs use a fresh flash unless --flash is given)
 set -u
+# the logs carry the firmware's raw bytes (glyph texts), not UTF-8: in a UTF-8 locale (GitHub's macOS runners) macOS
+# sed / grep / awk stop on them ("illegal byte sequence") and the checks read nothing; byte for byte, as C reads them
+export LC_ALL=C
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$ROOT"
 export SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy

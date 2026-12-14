@@ -96,10 +96,14 @@ static void mix_block(int32_t *out, uint32_t n)        /* the audio ISR's block:
     CR_PROF_START();             /* the ISR's stages (cr_cpu1.h): the tick from here to fx.c's parts */
     cr_audio_block(n);
 #if CR_SEQ
+    if (csq.dstep) {                                   /* the drum machine's step (as choralroot.c's) */
+        crd_beat_step(csq.dstep - 1u);
+        csq.dstep = 0;
+    }
     if (csq.dhit) {                                    /* T5's hits (as choralroot.c's) */
         crd_hits(csq.dhit, csq.dacc);
         csq.dhit = csq.dacc = 0;
-    } else if (csq.state != SQ_PLAYING) {
+    } else if (csq.state != SQ_PLAYING && !csq.drums) {
         crd_now = 0;
     }
 #else

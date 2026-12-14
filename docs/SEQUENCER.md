@@ -53,10 +53,14 @@ Every track has its own:
 - **Length**, 1 to 64 steps (default 16).
 - **Speed**, the step's length in tempo ticks (96 per quarter note):
 
-  | speed | ×1/8 | ×1/4 | ×1/2 | ×3/4 | ×1 | ×3/2 | ×2 |
-  | --- | --- | --- | --- | --- | --- | --- | --- |
-  | a step is | 1/2 | 1/4 | 1/8 | 1/8T | 1/16 | 1/16T | 1/32 |
-  | ticks | 192 | 96 | 48 | 32 | 24 | 16 | 12 |
+  | speed | ×1 | ×2 | ×3 | ×4 | ×6 | ×8 | ×12 | ×16 | ×24 | ×32 |
+  | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+  | a step is | 1/1 (a bar of 4/4) | 1/2 | 1/2T | 1/4 | 1/4T | 1/8 | 1/8T | 1/16 | 1/16T | 1/32 |
+  | ticks | 384 | 192 | 128 | 96 | 64 | 48 | 32 | 24 | 16 | 12 |
+
+  The number is the steps in a bar of 4/4; a new track is ×16. (0.46-seq.1 and .2 counted from the sixteenth: ×1/8 ..
+  ×2, the 7 columns from 1/2 to 1/32. Changed after the owner's first test on the FM-1: "l'unité speed à 1 soit la
+  mesure". Their records, version 1, load with the same ticks: `cr_seq_unpack`.)
 
 - **Mute.**
 
@@ -76,8 +80,9 @@ These are the loop editor's step properties, with the same values and encodings 
 `CRL_CHANCE_PCT`).
 
 A pattern also has:
-- **Swing**, 50 to 75 %: every second step of a ×1 track is late by up to half a step. A track of another speed swings
-  its own second steps by the same share.
+- **Swing**, 50 to 75 %: every second step of a ×16 track is late by up to half a step. A track of another speed of
+  eighths or shorter (×8 and up) swings its own second steps by the same share; slower tracks are not swung (0.46-seq.3:
+  a chord a bar swung would land a fifth of a bar late).
 - **Transpose**, -12 to +12: it moves T1 to T4 when they play. Drums do not move. A progression's chord moves within
   -7 to +7, as in the loop editor.
 
@@ -174,8 +179,10 @@ on follows it again.
   - It replaces what the step held: on T5 the lane is added to the step's.
   - A chord held over the end of the track's cycle is cut there.
   - Each pass adds to the track (overdub) until REC is tapped again. REC held then takes the whole run back.
-- **Count-in:** one bar of clicks before a recording that starts from stopped (PATTERN menu page 2, On by default).
-- **Metronome:** GLO + SEQ toggles it, as before; PATTERN menu page 2 too. The click runs on the sequencer's grid.
+- **Count-in:** one bar of clicks before a recording that starts from stopped (PATTERN menu, Metronome page, On by
+  default).
+- **Metronome:** GLO + SEQ toggles the beat, as before; the PATTERN menu's Metronome page too (Off, Click, Drums).
+  The click and the drum machine run on the sequencer's grid.
 - **MIDI Clock** In and Out work as they did for the loop:
   - Out: Start, Stop and 24 pulses a beat;
   - In: Start, Continue and Stop drive PLAY, and the pulses lock the tempo ticks.
@@ -194,8 +201,12 @@ A layer like the others: hold to open, OCT-, HOME or PLAY held again to close.
 
   | | KNOB 1 | KNOB 2 | KNOB 3 | KNOB 4 |
   | --- | --- | --- | --- | --- |
-  | page 1: the track | **Length** (1-64 steps) | **Speed** (×1/8 .. ×2) | **Swing** (the pattern's) | **Transpose** (the pattern's) |
-  | page 2: the transport | **Metronome** (On / Off) | **Count-in** (On / Off) | **Level** (the sequencer's velocity, %) | — |
+  | the track's (`T1 Chords` ..) | **Length** (1-64 steps) | **Speed** (×1 .. ×32) | (empty: kept for the track's sound, not built, ["As built"](#as-built-046-seq1)) | **Mute** |
+  | Pattern | **Swing** | **Transpose** | **Level** (the sequencer's velocity, %) | — |
+  | Metronome | **Beat**: Off, Click, Drums | **Count-in** (On / Off) | **Click** (its level) | **Meter** |
+
+  (0.46-seq.1 and .2 had two pages, Track: Length, Speed, Swing, Transpose, and Transport: Metronome, Count-in,
+  Level. The owner, after the first test on the FM-1: the difference between them was not clear.)
 
 - **Copy:** GLO held + a white key copies the open pattern into that pattern. OCT+ confirms when that pattern holds
   steps. The copy is saved at once.
@@ -209,7 +220,12 @@ A layer like the others: hold to open, OCT-, HOME or PLAY held again to close.
   - KNOB 1-3: Grids' map X, Y and Density.
   - OCT+: **fill T5**. T5's steps are replaced by Grids' 32 steps at those settings, KICK, SNARE/CLAP and HAT/OPEN as
     the beat played them, and T5's length becomes 32. REC held undoes it.
-- **No beat runs by itself any more.** The drums play what T5 holds, and the metronome stays the metronome.
+- **The drum machine stays** (changed in 0.46-seq.3; 0.46-seq.1 and .2 had no beat running by itself). ALGORITHM on
+  the first page picks Metronome or Drums, as before the sequencer, and PRESETS (GLO + SEQ, the PATTERN menu's Beat)
+  starts and stops the beat: with Drums the map's beat plays by itself beside T5, on the click's grid (the pattern's
+  bar while it plays: `cr_seq.c` sq_tick1 sets `dstep`, `choralroot.c` mix_block plays it with `crd_beat_step`). The
+  owner, after the first test on the FM-1: "je ne parviens pas à passer de métronome à drum". The drum pages are
+  there whatever the preset: they are T5's sound too.
 
 ## The screens (design/choralroot-fm1-seq-screens.png)
 
@@ -283,8 +299,8 @@ A track is its 64 steps plus `len` (1-64), `speed` (0-6) and `flags` (bit 0 mute
 **The record** (little-endian, `cr_seq_pack` / `cr_seq_unpack`):
 
 ```
-0  "CRS1"   4 u8 version 1   5 u8 tracks (5)   6 u8 swing (50-75)   7 i8 transpose (-12..12)
-8  per track: u8 len (1-64), u8 speed (0-6), u8 flags, u8 0, u64 the steps used (bit k: step k), then each used step:
+0  "CRS1"   4 u8 version 2   5 u8 tracks (5)   6 u8 swing (50-75)   7 i8 transpose (-12..12)
+8  per track: u8 len (1-64), u8 speed (0-9; version 1: 0-6, read as the same ticks), u8 flags, u8 0, u64 the steps used (bit k: step k), then each used step:
      u8 root, u8 qx (T1-T3 only), u8 vel | 0x80 when st0 st1 follow, u8 len (T1-T4 only), [u8 st0, u8 st1]
 ```
 
@@ -362,11 +378,21 @@ What the build does differently from the design above, or does not do yet:
   the lane LANE picked; steps with other lanes are dim. The knob row shows only while a step is held: no five-lane
   overview at the bottom.
 - **Step entry** starts its cursor on step 1, not on the page shown.
-- **SEQ held** keeps the beat's layer as it was, its preset fixed on Drums (ALGORITHM does not change it on the
-  sequencer): the preset page (Level, Meter, Kit, the click), **Beat** (Map X, Map Y, Density, Chaos), Kick, Snare,
-  Hats and the three Mix pages. The fill is the Beat page's OCT+ (not a Grids page of its own); Chaos plays no part in
-  it. PRESETS, a tap of SEQ in the layer and GLO + SEQ switch the click (`metronome on`).
-- **The PATTERN menu** also takes PRESETS (the pattern) and ALGORITHM (the track).
+- **SEQ held** keeps the beat's layer as it was: the preset page (Level, Meter, Kit, the click), **Beat** (Map X, Map
+  Y, Density, Chaos), Kick, Snare, Hats and the three Mix pages. The fill is the Beat page's OCT+ (not a Grids page of
+  its own); Chaos plays no part in it. 0.46-seq.1 and .2 fixed the preset on Drums and ran no beat by itself; since
+  0.46-seq.3 ALGORITHM picks Metronome or Drums again and PRESETS, a tap of SEQ in the layer and GLO + SEQ start the
+  click or the drum machine's beat, which plays the map beside T5 (`cr_seq.c sq_tick1`'s `dstep`, `choralroot.c
+  mix_block`). The kit and the map stay loaded on the click too, for T5.
+- **The PATTERN menu** also takes PRESETS (the pattern) and ALGORITHM (the track). Its pages are the track's
+  (Length, Speed, Mute), Pattern (Swing, Transpose, Level) and Metronome (Beat, Count-in, Click, Meter) since
+  0.46-seq.3; 0.46-seq.1 and .2 had Track (Length, Speed, Swing, Transpose) and Transport (the metronome, the count-in,
+  the Level), the owner: "Je n'ai pas compris la diff entre track et transport".
+- **A sound per track is not built.** T1 to T3 play the chord sound, T4 the bass, as in the design's table. The owner
+  asked for one after 0.46-seq.2 ("je m'attends à pouvoir changer de son (moteur engine et preset) sur chaque
+  track"); a third or fourth synth part does not fit yet: a part's engine state is 6.9 KB (`engines.c eng_state`, FM6's
+  16 voices) plus the VA, QUAD and GRAIN pools sized for two parts, and 0.46-seq.2 left 652 B of POOL above
+  `tools/build.py`'s 8 KB floor and 6.1 KB of RAM. The track's page keeps its KNOB 3 empty for it.
 - **Fixed before 0.46-seq.1 was built** (found while writing the manual): at power-on the kit, the drums' knobs and
   Grids' map were not loaded (`cu_loop_conf` never called `cu_beat_post`), so T5 was silent and the fill empty until a
   beat setting was touched; GLO + SEQ said `drums on` for the click; ALGORITHM on the layer's first page could switch

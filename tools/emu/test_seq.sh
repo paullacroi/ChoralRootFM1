@@ -64,13 +64,39 @@ done
 run seq_beat
 L=$OUT/seq_beat.log
 [ "$(grep -c '^metro: on$' "$L")" = 1 ] && [ "$(grep -c '^metro: off$' "$L")" = 1 ] && ! grep -q '(drums)' "$L" &&
-    ok "GLO + SEQ: the click on, then off (not the drums: T5 plays them)" || bad "GLO + SEQ: $(grep '^metro:' "$L" | head -3)"
+    ok "GLO + SEQ after power-on (Metronome): the click on, then off" || bad "GLO + SEQ: $(grep '^metro:' "$L" | head -3)"
 ! grep -q '^metro: algorithm preset' "$L" && grep -q '^seq: T5 filled from the map' "$L" &&
-    ok "SEQ held: ALGORITHM keeps the Drums preset; the Beat page's OCT+ fills T5" || bad "the drums' layer: $(grep -E '^(metro|seq):' "$L" | head -5)"
+    ok "SEQ held: ALGORITHM left stays on Metronome; the Beat page's OCT+ fills T5" || bad "the drums' layer: $(grep -E '^(metro|seq):' "$L" | head -5)"
 a=$(T seq_beat 1 5)
 echo "$a" | grep -q '[^.]' && [ ${#a} = 32 ] && ! T seq_beat 2 5 | grep -q '[^.]' &&
     ok "the fill, straight after power-on: T5 holds the map's beat ($a); REC held takes it back" ||
     bad "the fill and its undo (the kit and map not in RAM at power-on?): $a / $(T seq_beat 2 5)"
+
+# ---- the drum machine: SEQ held, ALGORITHM picks Drums, PRESETS starts its beat: heard with T5 empty, nothing playing
+"$EMU" --headless --script "$S/seq_drums.txt" --wav "$OUT/seq_drums.wav" >"$OUT/seq_drums.log" 2>&1 || bad "seq_drums: exit status"
+L=$OUT/seq_drums.log
+pk=$(python3 -I -c '
+import sys, wave, array
+w = wave.open(sys.argv[1]); a = array.array("h", w.readframes(w.getnframes())); r = w.getframerate() * w.getnchannels()
+print(max((abs(x) for x in a[int(r * 1.0):int(r * 2.6)]), default=0))' "$OUT/seq_drums.wav" 2>/dev/null || echo 0)
+grep -q '^metro: algorithm preset drums$' "$L" && grep -q '^metro: on (drums)$' "$L" && [ "$(T seq_drums 1 5)" = "................" ] &&
+    [ "$(f "$(Q seq_drums 1)" state)" = 0 ] && [ "${pk:-0}" -gt 1000 ] &&
+    ok "SEQ held: ALGORITHM Drums, PRESETS on: the drum machine plays by itself, T5 empty (peak $pk)" ||
+    bad "the drum machine: peak ${pk:-?}, $(grep '^metro:' "$L" | tr '\n' '/')"
+grep -q '^metro: off (drums)$' "$L" && grep -q '^metro: algorithm preset metronome$' "$L" && grep -q '^metro: on$' "$L" &&
+    ok "PRESETS off, ALGORITHM back to Metronome: PRESETS starts the click" || bad "back to the click: $(grep '^metro:' "$L" | tr '\n' '/')"
+[ -s "$OUT/seq_drums.ppm" ] || bad "screenshot seq_drums.ppm missing"
+
+# ---- the PATTERN menu's pages: the track's (Mute), Pattern (Swing), Metronome (Beat: Off / Click / Drums, Meter)
+run seq_menu
+L=$OUT/seq_menu.log
+[ "$(grep "^  seqT1:" "$L" | sed -n 1p | awk '{print $7}')" = 1 ] && grep -q '^seq: track 1 muted$' "$L" &&
+    ok "PATTERN menu, the track's page: KNOB 4 mutes T1" || bad "the menu's Mute: $(grep '^  seqT1:' "$L" | head -1)"
+[ "$(f "$(Q seq_menu 2)" swing)" = 55 ] && ok "Pattern page: KNOB 1 +5, swing 55 %" || bad "the menu's Swing: $(Q seq_menu 2)"
+[ "$(grep '^seq: beat ' "$L" | tr '\n' '/')" = "seq: beat click/seq: beat drums/seq: beat click/seq: beat off/" ] &&
+    [ "$(f "$(Q seq_menu 3)" metro)" = 0 ] &&
+    ok "Metronome page: KNOB 1 steps Off, Click, Drums and back" || bad "the menu's Beat: $(grep '^seq: beat ' "$L" | tr '\n' '/')"
+for p in track pattern metro; do [ -s "$OUT/seq_menu_$p.ppm" ] || bad "screenshot seq_menu_$p.ppm missing"; done
 
 # ---- the PATTERN menu's copy (GLO + a white key; OCT+ over a pattern that holds steps) and the clear (GLO + REC held)
 run seq_copy

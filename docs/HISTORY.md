@@ -9003,3 +9003,29 @@ ajoute-les". As docs/SEQUENCER.md designed them, with what "As built" says:
   `tools/emu/scripts/seq_copy.txt` in `tools/emu/test_seq.sh` (the copy into an empty pattern, the question and OCT+,
   the clear, its undo, a short hold, a copy while playing written at the stop). MANUAL.md "The PATTERN menu",
   docs/manual/pattern-menu.png (its new foot).
+
+**The fork: the owner's first test of the sequencer (0.46-seq.3).** After 0.46-seq.2 on the FM-1 the owner wrote:
+"lorsque je suis dans le menu seq je ne parviens pas à passer de métronome à drum. Je n'ai pas compris la diff entre
+track et transport...", then "Je voudrais aussi que l'unité speed à 1 soit la mesure et non pas la double croche".
+Asked, they chose the drum machine by itself beside T5 and three pages in the PATTERN menu.
+- **The drum machine again:** SEQ held, ALGORITHM picks Metronome or Drums as on the looper, and PRESETS (or GLO + SEQ,
+  or the Metronome page's Beat) starts the click or the map's beat, which now plays by itself beside T5 (`cr_seq.c
+  sq_tick1` posts `dstep`, `choralroot.c mix_block` and the emulator's copy call `crd_beat_step`; `cr_out.c`
+  `SQC_DRUMS`). The kit and the map are loaded at power-on on either preset, for T5 (`cr_ui.c cu_beat_post`); the
+  drums' Level and Kit cells show on the Metronome preset too (`CU_DR_ALL`). 0.46-seq.1 and .2 fixed the preset on
+  Drums and ran no beat.
+- **The PATTERN menu's pages:** the track's (`T1 Chords` ..: Length, Speed, Mute), Pattern (Swing, Transpose, Level)
+  and Metronome (Beat Off / Click / Drums, Count-in, Click level, Meter), in place of Track and Transport
+  (`cr_ui_seq.c cu_sq_menu_knob`, `CU_SQ_NMPG`). Mute on the menu is the GRID's MUTE (`cu_sq_mute`).
+- **The speeds count steps in a bar of 4/4:** x1 (a bar), x2, x3, x4, x6, x8, x12, x16 (a sixteenth, a new track's),
+  x24, x32 (`cr_seq.c SQ_ST`, `SQ_NSPEED` 10, `SQ_SPEED_DEF`); the step's and the ratchet's tick counts are 16-bit now
+  (384 ticks a bar step). The pattern record is version 2; version 1's speeds (x1/8 .. x2 of a sixteenth) load with
+  the same ticks (`SQ_SPEED_V1`; web/fm1backup.js `PAT_SPEED_V1`). Swing moves only tracks of eighths or shorter.
+- **Not done: a sound per track.** The owner also wrote "je m'attends à pouvoir changer de son (moteur engine et
+  preset) sur chaque track". T2 and T3 on parts 2 and 3 need a part's engine state each (6.9 KB, `engines.c
+  eng_state`) and the VA, QUAD and GRAIN pools for them; 0.46-seq.2 left 652 B of POOL above the 8 KB floor and 6.1 KB
+  of RAM. Left for the owner to choose what gives way (docs/SEQUENCER.md "As built").
+- Tests: `tests/cr_seq_test.c` (the speeds, x1 not swung, version 1 records), `tools/emu/scripts/seq_drums.txt` and
+  `seq_menu.txt` in `tools/emu/test_seq.sh` (the drum machine heard in the WAV with T5 empty, Metronome back, the
+  three pages), web/test_backup.mjs (both record versions) and web/test_manager.mjs. docs/manual/pattern-menu.png and
+  seq-beat.png re-shot.

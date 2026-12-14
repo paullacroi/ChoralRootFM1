@@ -10,7 +10,9 @@
  * tick, where every track restarts. The clock is cr_loop.c's (cr_loop_tick, cr_loop_ext_pulse, cr_loop_clock_*) */
 #include "cr_seq.h"
 
-static const uint8_t SQ_ST[SQ_NSPEED] = {192, 96, 48, 32, 24, 16, 12};
+static const uint16_t SQ_ST[SQ_NSPEED] = {384, 192, 128, 96, 64, 48, 32, 24, 16, 12};
+static const uint8_t SQ_SPEED_V1[7] = {1, 3, 5, 6, 7, 8, 9};   /* record version 1's speeds (x1/8 .. x2 of a
+                                                                 * sixteenth) as these: the same ticks */
 
 static void sq_zero(void *p, uint32_t n)
 {
@@ -30,7 +32,7 @@ static uint32_t sq_xs(uint32_t x)                  /* xorshift32 (cr_engine.c cr
     return x;
 }
 
-uint32_t cr_seq_step_ticks(uint32_t speed) { return SQ_ST[speed < SQ_NSPEED ? speed : SQ_SPEED_1]; }
+uint32_t cr_seq_step_ticks(uint32_t speed) { return SQ_ST[speed < SQ_NSPEED ? speed : SQ_SPEED_DEF]; }
 static uint32_t sq_bar(const cr_seq_t *s) { return s->sig == CRL_SIG_44 ? 4u * SQ_PPQN : 3u * SQ_PPQN; }
 static uint32_t sq_beat(const cr_seq_t *s) { return s->sig == CRL_SIG_68 ? SQ_PPQN / 2u : SQ_PPQN; }
 
@@ -40,7 +42,7 @@ void cr_seq_pat_init(sq_pat_t *p)
     sq_zero(p, sizeof *p);
     for (t = 0; t < SQ_TRACKS; t++) {
         p->t[t].len = 16;
-        p->t[t].speed = SQ_SPEED_1;
+        p->t[t].speed = SQ_SPEED_DEF;
     }
     p->swing = SQ_SWING_MIN;
 }
@@ -167,14 +169,16 @@ static void sq_tr(uint8_t *root, uint8_t *qx, int tr)
     }
 }
 
-/* track t's step k is due at this tick (an odd step: the swing's share later) */
+/* track t's step k is due at this tick (an odd step: the swing's share later, on tracks of eighths or shorter: a
+ * slower track's every other step is not swung) */
 static void sq_fire(cr_seq_t *s, cr_t *c, uint32_t t)
 {
     const sq_track_t *tr = &s->p.t[t];
     const sq_step_t *e;
     uint32_t k = s->ts[t].k, st = cr_seq_step_ticks(tr->speed), at = 0, a, b, n, sl, vel, dur, g;
     int lv, best = -1;
-    if ((k & 1u) && s->p.swing > SQ_SWING_MIN) at = (uint32_t)(s->p.swing - SQ_SWING_MIN) * 2u * st / 100u;
+    if ((k & 1u) && s->p.swing > SQ_SWING_MIN && st <= CRL_PPQN / 2u)
+        at = (uint32_t)(s->p.swing - SQ_SWING_MIN) * 2u * st / 100u;
     if (s->ts[t].tk != at) return;
     if (s->ts[t].skip == k + 1u) {                   /* written live just before: heard as played */
         s->ts[t].skip = 0;
@@ -194,7 +198,7 @@ static void sq_fire(cr_seq_t *s, cr_t *c, uint32_t t)
         s->dhit |= (uint8_t)(e->root & 31u);
         if (e->vel >= SQ_ACCENT) s->dacc |= (uint8_t)(e->root & 31u);
         s->dr.hits = (uint8_t)n;
-        s->dr.slice = (uint8_t)sl;
+        s->dr.slice = (uint16_t)sl;
         s->dr.next = s->rt + sl;
         s->dr.lanes = (uint8_t)(e->root & 31u);
         s->dr.acc = (uint8_t)(e->vel >= SQ_ACCENT ? e->root & 31u : 0u);
@@ -213,13 +217,13 @@ static void sq_fire(cr_seq_t *s, cr_t *c, uint32_t t)
     s->pv[best].voic = (int8_t)(t < SQ_T_BASS && (b & 31u) && (b & 31u) < CRL_NVOIC ? (int)(b & 31u) - 13
                                                                                       : CR_VOIC_FOLLOW);
     s->pv[best].hits = (uint8_t)n;
-    s->pv[best].slice = (uint8_t)sl;
+    s->pv[best].slice = (uint16_t)sl;
     dur = (uint32_t)e->len * st / 4u;
     if (!dur) dur = 1;
     if (n) {                                         /* the hits before the last: <= a slice; the last: the rest */
         g = dur >= st ? sl : sl * dur / st;
         if (!g) g = 1;
-        s->pv[best].gate = (uint8_t)g;
+        s->pv[best].gate = (uint16_t)g;
         dur = dur > st ? dur - n * sl : g;
     }
     s->pv[best].last = (uint16_t)dur;
@@ -309,6 +313,10 @@ static void sq_tick1(cr_seq_t *s, cr_t *c, int adv)
         if (s->state != SQ_PLAYING) s->bpos = (uint8_t)((rel % bar) / beat + 1u);
     }
     if (!on && s->state != SQ_PLAYING) s->bpos = 0;
+    if (s->drums) {                                  /* the drum machine: a 32nd's step of the bar, on the click's grid */
+        rel = s->state == SQ_PLAYING ? s->bt : s->state == SQ_COUNTIN ? s->rt - s->cin0 : s->rt - s->met0;
+        if (rel % (CRL_PPQN / 8u) == 0u) s->dstep = (uint8_t)((rel % bar) / (CRL_PPQN / 8u) + 1u);
+    }
 }
 
 /* ----------------------------------------------------------- the clock --- */
@@ -725,13 +733,14 @@ void cr_seq_where(const cr_seq_t *s, uint32_t *bar, uint32_t *beat)
 }
 
 /* -------------------------------------------------------------- record --- */
-/* "CRS1", version, tracks, swing, transpose; per track: len, speed, flags, 0, the steps used (u64, bit k: step k),
+/* "CRS1", version (2; 1: 0.46-seq.1 and .2, their speeds read as SQ_SPEED_V1 says), tracks, swing, transpose; per
+ * track: len, speed, flags, 0, the steps used (u64, bit k: step k),
  * then each used step: root, qx (T1-T3), vel | 0x80 when st0 st1 follow, len (T1-T4), [st0, st1] */
 uint32_t cr_seq_pack(const sq_pat_t *p, uint8_t *o)
 {
     uint32_t n = 8, t, k, i;
     o[0] = 'C'; o[1] = 'R'; o[2] = 'S'; o[3] = '1';
-    o[4] = 1;
+    o[4] = 2;
     o[5] = SQ_TRACKS;
     o[6] = p->swing;
     o[7] = (uint8_t)p->transpose;
@@ -765,7 +774,7 @@ uint32_t cr_seq_pack(const sq_pat_t *p, uint8_t *o)
 int cr_seq_unpack(sq_pat_t *p, const uint8_t *in, uint32_t n)
 {
     uint32_t i = 8, t, k, b;
-    if (n < 8u || in[0] != 'C' || in[1] != 'R' || in[2] != 'S' || in[3] != '1' || in[4] != 1u || in[5] != SQ_TRACKS ||
+    if (n < 8u || in[0] != 'C' || in[1] != 'R' || in[2] != 'S' || in[3] != '1' || !in[4] || in[4] > 2u || in[5] != SQ_TRACKS ||
         in[6] < SQ_SWING_MIN || in[6] > SQ_SWING_MAX || (int8_t)in[7] < -12 || (int8_t)in[7] > 12)
         return 0;
     cr_seq_pat_init(p);
@@ -774,11 +783,11 @@ int cr_seq_unpack(sq_pat_t *p, const uint8_t *in, uint32_t n)
     for (t = 0; t < SQ_TRACKS; t++) {
         sq_track_t *tr = &p->t[t];
         uint64_t used = 0;
-        if (i + 12u > n || !in[i] || in[i] > SQ_STEPS || in[i + 1u] >= SQ_NSPEED || (in[i + 2u] & ~SQ_TF_MUTE) ||
-            in[i + 3u])
+        if (i + 12u > n || !in[i] || in[i] > SQ_STEPS || in[i + 1u] >= (in[4] == 1u ? 7u : SQ_NSPEED) ||
+            (in[i + 2u] & ~SQ_TF_MUTE) || in[i + 3u])
             return 0;
         tr->len = in[i];
-        tr->speed = in[i + 1u];
+        tr->speed = in[4] == 1u ? SQ_SPEED_V1[in[i + 1u]] : in[i + 1u];
         tr->flags = in[i + 2u];
         for (b = 0; b < 8u; b++) used |= (uint64_t)in[i + 4u + b] << (8u * b);
         i += 12u;

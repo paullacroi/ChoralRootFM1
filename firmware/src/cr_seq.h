@@ -27,8 +27,10 @@
 #define SQ_IS_CHORD(t) ((t) < SQ_T_BASS)
 #define SQ_STEPS 64u
 #define SQ_PATTERNS 16u
-#define SQ_NSPEED 7u            /* x1/8 x1/4 x1/2 x3/4 x1 x3/2 x2: a step is 192 96 48 32 24 16 12 ticks */
-#define SQ_SPEED_1 4u
+#define SQ_NSPEED 10u           /* x1 x2 x3 x4 x6 x8 x12 x16 x24 x32, steps a whole note (x1: a step is a bar of 4/4;
+                                 * the owner, after the first test on the FM-1): 384 192 128 96 64 48 32 24 16 12 ticks.
+                                 * (0.46-seq.1 and .2: x1/8 .. x2 of a sixteenth, record version 1: cr_seq_unpack) */
+#define SQ_SPEED_DEF 7u         /* x16: a sixteenth, a new track's */
 #define SQ_NLANE 5u
 enum { SQ_KICK, SQ_SNARE, SQ_CLAP, SQ_HAT, SQ_OPEN };   /* T5's lanes: bit n of a drum step's root */
 #define SQ_ACCENT 100u          /* a drum step's velocity from here: the hard hit (the drum's B setting) */
@@ -53,6 +55,8 @@ typedef struct {
     uint8_t state, rec, sel;                   /* SQ_STOPPED ..; SQ_REC_*; the selected track (what REC records) */
     uint8_t sig, metro, count_in, level;       /* CRL_SIG_*; the click; a bar of clicks before a take; velocity % */
     uint8_t metro_vol;                         /* the click's level 0..100 (cr_out.c cr_click_mix) */
+    uint8_t drums;                             /* the drum machine's beat (the SEQ layer's Drums): the map plays by
+                                                * itself on the click's grid, beside T5 (cr_drum.c crd_beat_step) */
     uint8_t dirty;                             /* the pattern changed since it was loaded or saved */
     uint8_t loads;                             /* + 1 whenever a pattern is taken (set, or queued and reached) */
     uint16_t gen;                              /* + 1 whenever the steps change (the UI's redraw) */
@@ -64,14 +68,15 @@ typedef struct {
     /* each track: the step it is on, the ticks into it, its pass (mod 12, the A:B conditions; pass_n 0 on the
      * first), a step not to play this pass + 1 (written live just ahead of the playhead: it was heard as played),
      * its chance word (new each pass) */
-    struct { uint8_t k, tk, pass12, pass_n, skip; uint32_t rnd; } ts[SQ_TRACKS];
+    struct { uint16_t tk; uint8_t k, pass12, pass_n, skip; uint32_t rnd; } ts[SQ_TRACKS];
     /* the loop voices (cr_loop_event_v, CR_MAX_LOOPV): used 1 sounding (off: its end), 2 a ratchet waiting for its
      * next hit (off: when); hits still to come, slice apart, each gate long but the last, `last` long */
-    struct { uint32_t off; uint16_t last; uint8_t used, hits, slice, gate, root, qx, vel; int8_t voic; } pv[CR_MAX_LOOPV];
-    struct { uint32_t next; uint8_t hits, slice, lanes, acc; } dr;   /* T5's ratchet: the hits to come */
+    struct { uint32_t off; uint16_t last, slice, gate; uint8_t used, hits, root, qx, vel; int8_t voic; } pv[CR_MAX_LOOPV];
+    struct { uint32_t next; uint16_t slice; uint8_t hits, lanes, acc; } dr;   /* T5's ratchet: the hits to come */
     /* out: the drums due (lanes, and the accented ones), taken and cleared by the audio block (choralroot.c
-     * mix_block: cr_drum.c crd_hits); the click (1 beat, 2 the bar's first); the beat it is on + 1 */
-    uint8_t dhit, dacc, click, bpos;
+     * mix_block: cr_drum.c crd_hits); the click (1 beat, 2 the bar's first); the beat it is on + 1; the drum
+     * machine's step due + 1 (0..31: 32nds of the bar; crd_beat_step) */
+    uint8_t dhit, dacc, click, bpos, dstep;
     /* recording: the step-entry cursor (and a chord written at it since the keys were last all up); the held steps
      * of the selected track (the GRID: what is played goes into them); the gestures open while recording live */
     uint8_t cur, cur_w;

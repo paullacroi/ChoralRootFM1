@@ -570,7 +570,7 @@ enum { SQ_OP_PLAY, SQ_OP_REC, SQ_OP_UNDO, SQ_OP_STEP, SQ_OP_SET, SQ_OP_QUEUE, SQ
        SQ_OP_HELD, SQ_OP_SEL, SQ_OP_DRUM, SQ_OP_STEPSET, SQ_OP_TRACK, SQ_OP_FILL, SQ_OP_CUR, SQ_OP_SAVED, SQ_OP_CLRPAT };
 enum { SQS_ROOT, SQS_QX, SQS_VEL, SQS_LEN, SQS_ST0, SQS_ST1 };
 enum { SQT_LEN, SQT_SPEED, SQT_FLAGS };
-enum { SQC_METRO, SQC_COUNTIN, SQC_LEVEL, SQC_SIG, SQC_VOL, SQC_SWING, SQC_TRANSPOSE };
+enum { SQC_METRO, SQC_COUNTIN, SQC_LEVEL, SQC_SIG, SQC_VOL, SQC_SWING, SQC_TRANSPOSE, SQC_DRUMS };
 /* the looper's operations that cr_ui.c still posts, as the sequencer's (the same meaning) */
 #define LP_PLAY SQ_OP_PLAY
 #define LP_UNDO SQ_OP_UNDO
@@ -704,6 +704,7 @@ static void cr_loop_op(const cr_ev_in_t *e)       /* (CRE_LOOP: the sequencer's)
     case SQ_OP_CONF:
         switch (e->b) {
         case SQC_METRO: csq.metro = (uint8_t)(e->v != 0); csq.met0 = csq.rt; break;
+        case SQC_DRUMS: csq.drums = (uint8_t)(e->v != 0); csq.met0 = csq.rt; break;   /* (the grid from now, stopped) */
         case SQC_COUNTIN: csq.count_in = (uint8_t)(e->v != 0); break;
         case SQC_LEVEL: csq.level = (uint8_t)(e->v < 0 ? 0 : e->v > 100 ? 100 : e->v); break;
         case SQC_SIG: csq.sig = (uint8_t)(e->v >= 0 && e->v < CRL_NSIG ? e->v : 0); break;

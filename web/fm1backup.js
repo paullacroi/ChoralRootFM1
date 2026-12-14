@@ -304,11 +304,13 @@ export function loopHeader(bytes) {
 
 // ---- the step sequencer's patterns (objects 64..71, docs/SEQUENCER.md "Data"; firmware cr_ui_seq.c, cr_seq.c
 // cr_seq_pack): an object is la u16, lb u16, then pattern 2k+1's record (la bytes; 0: never saved) and 2k+2's (lb).
-// A record: "CRS1", version 1, the tracks (5), swing (50..75), transpose (-12..12); per track its length (1..64 steps),
-// speed (0..6: x1/8 x1/4 x1/2 x3/4 x1 x3/2 x2), flags (1: muted), 0, the steps used (u64, bit k = step k + 1), then each
+// A record: "CRS1", version 2, the tracks (5), swing (50..75), transpose (-12..12); per track its length (1..64 steps),
+// speed (0..9: x1 x2 x3 x4 x6 x8 x12 x16 x24 x32 steps a bar of 4/4; version 1, 0.46-seq.1 and .2: 0..6, x1/8 .. x2 of
+// a sixteenth, read as PAT_SPEED_V1 says), flags (1: muted), 0, the steps used (u64, bit k = step k + 1), then each
 // used step: root, qx (T1-T3), velocity | 0x80 when two property bytes follow, length (T1-T4), [st0, st1].
 export const PAT_MAGIC = "CRS1", PAT_TRACKS = 5, PAT_STEPS = 64, PAT_PACK_MAX = 1796;
-export const PAT_SPEEDS = ["x1/8", "x1/4", "x1/2", "x3/4", "x1", "x3/2", "x2"], PAT_TRACK_NAMES = ["T1", "T2", "T3", "T4", "T5"];
+export const PAT_SPEEDS = ["x1", "x2", "x3", "x4", "x6", "x8", "x12", "x16", "x24", "x32"], PAT_TRACK_NAMES = ["T1", "T2", "T3", "T4", "T5"];
+export const PAT_SPEED_DEF = 7, PAT_SPEED_V1 = [1, 3, 5, 6, 7, 8, 9];   // (x16, a new track's; version 1's speeds as these)
 // an object -> {a, b}: each pattern's record (Uint8Array, null when empty), or null when the object is malformed
 export function patternParts(bytes) {
   if (!bytes || !bytes.length) return { a: null, b: null };
@@ -332,13 +334,14 @@ export function patternObject(a, b) {
 export function patternHeader(rec) {
   if (!rec || !rec.length) return null;
   const bad = { valid: false, size: rec.length };
-  if (rec.length < 8 || String.fromCharCode(rec[0], rec[1], rec[2], rec[3]) !== PAT_MAGIC || rec[4] !== 1 || rec[5] !== PAT_TRACKS ||
+  if (rec.length < 8 || String.fromCharCode(rec[0], rec[1], rec[2], rec[3]) !== PAT_MAGIC || !rec[4] || rec[4] > 2 || rec[5] !== PAT_TRACKS ||
       rec[6] < 50 || rec[6] > 75 || ((rec[7] << 24) >> 24) < -12 || ((rec[7] << 24) >> 24) > 12) return bad;
   const tracks = [];
   let i = 8, steps = 0;
   for (let t = 0; t < PAT_TRACKS; t++) {
-    if (i + 12 > rec.length || !rec[i] || rec[i] > PAT_STEPS || rec[i + 1] >= PAT_SPEEDS.length || (rec[i + 2] & ~1) || rec[i + 3]) return bad;
-    const tr = { len: rec[i], speed: rec[i + 1], muted: !!(rec[i + 2] & 1), steps: 0 };
+    if (i + 12 > rec.length || !rec[i] || rec[i] > PAT_STEPS || rec[i + 1] >= (rec[4] === 1 ? PAT_SPEED_V1 : PAT_SPEEDS).length ||
+        (rec[i + 2] & ~1) || rec[i + 3]) return bad;
+    const tr = { len: rec[i], speed: rec[4] === 1 ? PAT_SPEED_V1[rec[i + 1]] : rec[i + 1], muted: !!(rec[i + 2] & 1), steps: 0 };
     const used = rec.slice(i + 4, i + 12);
     i += 12;
     for (let k = 0; k < PAT_STEPS; k++) {
@@ -359,14 +362,14 @@ export function patternHeader(rec) {
   if (i !== rec.length) return bad;
   return { valid: true, swing: rec[6], transpose: (rec[7] << 24) >> 24, tracks, steps, size: rec.length };
 }
-// a pattern -> its record, as the firmware packs it (cr_seq_pack): spec {swing 50, transpose 0, tracks: [{len 16, speed 4,
+// a pattern -> its record, as the firmware packs it (cr_seq_pack): spec {swing 50, transpose 0, tracks: [{len 16, speed 7,
 // muted, steps: [{k (0..63), root, qx (T1-T3), vel, len (T1-T4), st0, st1}]}] (5 tracks; missing ones: 16 steps, empty)}
 export function patternRecord(spec = {}) {
-  const o = [0x43, 0x52, 0x53, 0x31, 1, PAT_TRACKS, spec.swing ?? 50, (spec.transpose ?? 0) & 255];
+  const o = [0x43, 0x52, 0x53, 0x31, 2, PAT_TRACKS, spec.swing ?? 50, (spec.transpose ?? 0) & 255];
   for (let t = 0; t < PAT_TRACKS; t++) {
     const tr = (spec.tracks || [])[t] || {}, steps = [...(tr.steps || [])].sort((a, b) => a.k - b.k), used = new Uint8Array(8);
     for (const s of steps) used[s.k >> 3] |= 1 << (s.k & 7);
-    o.push(tr.len ?? 16, tr.speed ?? 4, tr.muted ? 1 : 0, 0, ...used);
+    o.push(tr.len ?? 16, tr.speed ?? PAT_SPEED_DEF, tr.muted ? 1 : 0, 0, ...used);
     for (const s of steps) {
       const f = s.st0 || s.st1 ? 0x80 : 0;
       o.push(s.root);

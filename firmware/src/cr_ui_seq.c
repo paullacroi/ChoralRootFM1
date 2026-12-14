@@ -39,8 +39,9 @@ static const uint8_t CU_SQ_BK[SQB_N] = {1, 3, 5, 8, 10, 13, 15, 17, 20, 22, 25};
 static const uint8_t CU_SQ_DK[SQ_NLANE] = {7, 9, 11, 12, 14};   /* T5: C4 D4 E4 F4 G4 (and an octave up) */
 static const char *const CU_SQ_LANE[SQ_NLANE] = {"KICK", "SNARE", "CLAP", "HAT", "OPEN"};
 static const char *const CU_SQ_TRK[SQ_TRACKS] = {"T1 Chords", "T2 Chords", "T3 Chords", "T4 Bass", "T5 Drums"};
-static const char *const CU_SQ_SPEED[SQ_NSPEED] = {"x1/8", "x1/4", "x1/2", "x3/4", "x1", "x3/2", "x2"};
-static const char *const CU_SQ_MPG[2] = {"Track", "Transport"};
+static const char *const CU_SQ_SPEED[SQ_NSPEED] = {"x1", "x2", "x3", "x4", "x6", "x8", "x12", "x16", "x24", "x32"};
+#define CU_SQ_NMPG 3u                               /* the PATTERN menu's pages: the track (named), Pattern, Metronome */
+enum { CU_SQ_MP_TRACK, CU_SQ_MP_PAT, CU_SQ_MP_METRO };
 
 static uint8_t cu_sq_pend[SQ_PACK_MAX] __attribute__((section(".pool"), aligned(4)));   /* a pattern left while
                                                     * playing, packed: written at the stop (no flash erase while
@@ -371,7 +372,6 @@ static void cu_sq_clr_poll(uint32_t now)           /* (cr_ui_input) */
 /* ------------------------------------------------------------ the transport --- */
 static void cu_loop_conf(void)                     /* the session's settings -> the ISR (power-on, a revert) */
 {
-    cs.beat_preset = 1u;                           /* (the drums' pages and kit: T5 plays them; no beat by itself) */
     if (cs.loop_slot >= SQ_PATTERNS)
         cs.loop_slot = 0;
     cr_post(CRE_LOOP, SQ_OP_CONF, SQC_COUNTIN, cs.loop_count_in);
@@ -433,6 +433,13 @@ static void cu_sq_held_end(void)                   /* the step held let go (or f
     cu_sq.hk = 0;
     cr_post(CRE_LOOP, SQ_OP_HELD, 0, 0);
 }
+static void cu_sq_mute(uint32_t t)                 /* the track muted or back (the GRID's MUTE, the PATTERN menu's Mute) */
+{
+    uint32_t f = csq.p.t[t].flags ^ SQ_TF_MUTE;
+    cr_post(CRE_LOOP, SQ_OP_TRACK, t, (int32_t)(SQT_FLAGS << 8 | f));
+    cu_message(f & SQ_TF_MUTE ? "muted" : "unmuted", CR_COL_WHITE);
+    cu_trace("seq: track %u %s\n", (unsigned)t + 1u, f & SQ_TF_MUTE ? "muted" : "unmuted");
+}
 /* the GRID's keys: 1 when key k was the GRID's (consumed); 0: it plays (a step held: every other key) */
 static int cu_sq_grid_press(uint32_t k)
 {
@@ -465,9 +472,7 @@ static int cu_sq_grid_press(uint32_t k)
         cu_sq.pk = (uint8_t)(k + 1u);
         cu_sq.pk_t = cu_now();
     } else if (b == SQB_MUTE) {
-        uint32_t f = csq.p.t[t].flags ^ SQ_TF_MUTE;
-        cr_post(CRE_LOOP, SQ_OP_TRACK, t, (int32_t)(SQT_FLAGS << 8 | f));
-        cu_message(f & SQ_TF_MUTE ? "muted" : "unmuted", CR_COL_WHITE);
+        cu_sq_mute(t);
     } else if (b == SQB_LANE && t == SQ_T_DRUM) {
         cu_sq.lane = (uint8_t)((cu_sq.lane + 1u) % SQ_NLANE);
         cu_message(CU_SQ_LANE[cu_sq.lane], CR_COL_WHITE);
@@ -585,14 +590,31 @@ static void cu_sq_menu_knob(uint32_t knob, int32_t s)   /* the PATTERN menu: KNO
     const sq_track_t *tr = &csq.p.t[t];
     int32_t v;
     cu_hot_set(L_LOOP, knob);
-    if (cu_sq.mpage) {
-        if (knob == 0u) {
-            cs.metro = (uint8_t)(s > 0);
+    if (cu_sq.mpage == CU_SQ_MP_METRO) {
+        if (knob == 0u) {                          /* the beat: Off, Click, Drums (the SEQ layer's preset and on / off) */
+            v = cu_sq_clamp((int32_t)(cs.metro ? 1u + (cs.beat_preset == 1u) : 0u) + (s > 0 ? 1 : -1), 0, 2);
+            if (v)
+                cs.beat_preset = (uint8_t)(v - 1);
+            cs.metro = (uint8_t)(v != 0);
             cu_beat_post(0);
+            cu_trace("seq: beat %s\n", v == 2 ? "drums" : v ? "click" : "off");
         } else if (knob == 1u) {
             cs.loop_count_in = (uint8_t)(s > 0);
             cr_post(CRE_LOOP, SQ_OP_CONF, SQC_COUNTIN, cs.loop_count_in);
         } else if (knob == 2u) {
+            cs.metro_vol = (uint8_t)cu_sq_clamp((int32_t)cs.metro_vol + s * 5, 0, 100);
+            cr_post(CRE_LOOP, SQ_OP_CONF, SQC_VOL, cs.metro_vol);
+        } else {
+            cu_layer_pick(L_METRO, cu_sq_clamp((int32_t)cs.metro_sig + (s > 0 ? 1 : -1), 0, CRL_NSIG - 1));
+        }
+        return;
+    }
+    if (cu_sq.mpage == CU_SQ_MP_PAT) {
+        if (knob == 0u)
+            cr_post(CRE_LOOP, SQ_OP_CONF, SQC_SWING, cu_sq_clamp((int32_t)csq.p.swing + s, SQ_SWING_MIN, SQ_SWING_MAX));
+        else if (knob == 1u)
+            cr_post(CRE_LOOP, SQ_OP_CONF, SQC_TRANSPOSE, cu_sq_clamp((int32_t)csq.p.transpose + s, -12, 12));
+        else if (knob == 2u) {
             cs.loop_level = (uint8_t)cu_sq_clamp((int32_t)cs.loop_level + s * 5, 0, 100);
             cr_post(CRE_LOOP, SQ_OP_CONF, SQC_LEVEL, cs.loop_level);
         }
@@ -607,11 +629,11 @@ static void cu_sq_menu_knob(uint32_t knob, int32_t s)   /* the PATTERN menu: KNO
         cr_post(CRE_LOOP, SQ_OP_TRACK, t,
                 (int32_t)(SQT_SPEED << 8 | (uint32_t)cu_sq_clamp((int32_t)tr->speed + s, 0, SQ_NSPEED - 1)));
         break;
-    case 2:
-        cr_post(CRE_LOOP, SQ_OP_CONF, SQC_SWING, cu_sq_clamp((int32_t)csq.p.swing + s, SQ_SWING_MIN, SQ_SWING_MAX));
+    case 3:                                        /* mute: right on, left off (as the GRID's MUTE key) */
+        if ((s > 0) != ((tr->flags & SQ_TF_MUTE) != 0u))
+            cu_sq_mute(t);
         break;
     default:
-        cr_post(CRE_LOOP, SQ_OP_CONF, SQC_TRANSPOSE, cu_sq_clamp((int32_t)csq.p.transpose + s, -12, 12));
         break;
     }
 }
@@ -622,7 +644,7 @@ static int cu_sq_knob(uint32_t role, int32_t s)
                   : role == EN_ALGO ? 4u : 5u;
     if (cu_layer() == L_LOOP) {
         if (role == EN_SELECT)
-            cu_sq.mpage ^= 1u;
+            cu_sq.mpage = (uint8_t)cu_sq_clamp((int32_t)cu_sq.mpage + (s > 0 ? 1 : -1), 0, CU_SQ_NMPG - 1);
         else if (role == EN_PRESET) {              /* the pattern, a detent each */
             int32_t k = cu_sq_clamp((int32_t)cs.loop_slot + (s > 0 ? 1 : -1), 0, SQ_PATTERNS - 1);
             cu_loop_load((uint32_t)k, 0);
@@ -861,29 +883,36 @@ static void cu_sq_grid_screen(cr_screen_t *s, uint32_t now)   /* the GRID (no la
 }
 static void cu_sq_menu(cr_screen_t *s, uint32_t now)   /* the PATTERN menu (L_LOOP) */
 {
-    static const char *const LB[2][4] = {{"Length", "Speed", "Swing", "Transpose"}, {"Metronome", "Count-in", "Level", ""}};
+    static const char *const LB[CU_SQ_NMPG][4] = {{"Length", "Speed", "", "Mute"}, {"Swing", "Transpose", "Level", ""},
+                                                  {"Beat", "Count-in", "Click", "Meter"}};
+    static const char *const BEAT[3] = {"Off", "Click", "Drums"};
     uint32_t t = cu_sq_t();
     const sq_track_t *tr = &csq.p.t[t];
     cr_cell_t *c = s->cell[0];
-    cu_picker(s, CU_SQ_MPG, 2, cu_sq.mpage, CR_COL_WHITE, "", "");
+    const char *pg[CU_SQ_NMPG] = {CU_SQ_TRK[t], "Pattern", "Metronome"};
+    cu_picker(s, pg, CU_SQ_NMPG, cu_sq.mpage % CU_SQ_NMPG, CR_COL_WHITE, "", "");
     s->kind = CR_K_LOOPMENU;
     s->orient = 1;
     cu_sq_strip(s, SQ_PATTERNS);
     cu_sq_steps(s, t, now);
     s->lm_lane[2] = 0;
     cu_cpy(s->sub, CU_SQ_TRK[t], sizeof s->sub);
-    cu_sq_cells(s, LB[cu_sq.mpage], L_LOOP);
-    if (cu_sq.mpage) {
-        cu_cpy(c[0].value, cs.metro ? "On" : "Off", sizeof c[0].value);
+    cu_sq_cells(s, LB[cu_sq.mpage % CU_SQ_NMPG], L_LOOP);
+    if (cu_sq.mpage == CU_SQ_MP_METRO) {
+        cu_cpy(c[0].value, BEAT[cs.metro ? 1u + (cs.beat_preset == 1u) : 0u], sizeof c[0].value);
         cu_cpy(c[1].value, cs.loop_count_in ? "On" : "Off", sizeof c[1].value);
+        cu_int(c[2].value, cs.metro_vol, 0, sizeof c[2].value);
+        cu_cpy(c[3].value, CU_SIG[cs.metro_sig % CRL_NSIG], sizeof c[3].value);
+    } else if (cu_sq.mpage == CU_SQ_MP_PAT) {
+        cu_int(c[0].value, csq.p.swing, 0, sizeof c[0].value);
+        cu_cat(c[0].value, "%", sizeof c[0].value);
+        cu_int(c[1].value, csq.p.transpose, csq.p.transpose != 0, sizeof c[1].value);
         cu_int(c[2].value, cs.loop_level, 0, sizeof c[2].value);
         cu_cat(c[2].value, "%", sizeof c[2].value);
     } else {
         cu_int(c[0].value, tr->len, 0, sizeof c[0].value);
         cu_cpy(c[1].value, CU_SQ_SPEED[tr->speed % SQ_NSPEED], sizeof c[1].value);
-        cu_int(c[2].value, csq.p.swing, 0, sizeof c[2].value);
-        cu_cat(c[2].value, "%", sizeof c[2].value);
-        cu_int(c[3].value, csq.p.transpose, csq.p.transpose != 0, sizeof c[3].value);
+        cu_cpy(c[3].value, tr->flags & SQ_TF_MUTE ? "On" : "Off", sizeof c[3].value);
     }
     cu_cpy(s->foot, cu_sq.cpy ? "OCT+: copy over it \267 OCT-: no" : "keys: pattern, track \267 GLO + key: copy",
            sizeof s->foot);
@@ -970,7 +999,7 @@ static void cu_sq_fill(void)
     }
     memset(&csq_tstage, 0, sizeof csq_tstage);
     csq_tstage.len = 32;
-    csq_tstage.speed = SQ_SPEED_1;
+    csq_tstage.speed = SQ_SPEED_DEF;
     for (st = 0; st < 32u; st++) {
         uint32_t lanes = 0, acc = 0, h;
         if ((a = crd_beat_at(0, st)) != 0)

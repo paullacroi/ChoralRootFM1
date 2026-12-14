@@ -122,9 +122,9 @@ int main(void)
 
     /* ---- an empty pattern */
     reset();
-    ok(S.p.t[0].len == 16 && S.p.t[4].speed == SQ_SPEED_1 && S.p.swing == 50, "init: 16 steps a track at x1, swing 50");
-    ok(cr_seq_step_ticks(SQ_SPEED_1) == 24 && cr_seq_step_ticks(0) == 192 && cr_seq_step_ticks(6) == 12,
-       "speeds: x1 a 16th (24 ticks), x1/8 a half (192), x2 a 32nd (12)");
+    ok(S.p.t[0].len == 16 && S.p.t[4].speed == SQ_SPEED_DEF && S.p.swing == 50, "init: 16 steps a track at x16, swing 50");
+    ok(cr_seq_step_ticks(SQ_SPEED_DEF) == 24 && cr_seq_step_ticks(0) == 384 && cr_seq_step_ticks(1) == 192 &&
+       cr_seq_step_ticks(9) == 12, "speeds: x16 a 16th (24 ticks), x1 a bar of 4/4 (384), x2 a half (192), x32 a 32nd (12)");
 
     /* ---- four chords on T1: steps 1, 5, 9, 13 at x1 = every quarter */
     reset();
@@ -155,14 +155,24 @@ int main(void)
     ok(S.ts[0].pass12 == 4 && S.ts[1].pass12 == 3, "each track counts its own passes");
     cr_seq_stop(&S, &C);
 
-    /* ---- speed x2: a 32nd a step */
+    /* ---- speed x32: a 32nd a step; x1: a bar a step, swing not moving it */
     reset();
     put(0, 1, 60, CR_Q_MAJ, 100, 1);
-    S.p.t[0].speed = 6;
+    S.p.t[0].speed = 9;
     t0 = S.rt;
     cr_seq_play(&S, &C);
     to_tick(t0 + 30);
-    ok(hits(CR_STREAM_MAIN, t0 + 11, t0 + 13) == 1, "x2: step 2 at tick 12");
+    ok(hits(CR_STREAM_MAIN, t0 + 11, t0 + 13) == 1, "x32: step 2 at tick 12");
+    cr_seq_stop(&S, &C);
+    reset();
+    put(0, 1, 60, CR_Q_MAJ, 100, 4);
+    S.p.t[0].speed = 0;
+    S.p.swing = 75;
+    t0 = S.rt;
+    cr_seq_play(&S, &C);
+    to_tick(t0 + 384 + 30);
+    ok(hits(CR_STREAM_MAIN, t0 + 383, t0 + 385) == 1 && hits(CR_STREAM_MAIN, t0 + 1, t0 + 380) == 0,
+       "x1: step 2 a bar after step 1 (384 ticks), not swung");
     cr_seq_stop(&S, &C);
 
     /* ---- swing 75: step 2 half a step late */
@@ -422,7 +432,7 @@ int main(void)
                 e->st0 = (uint8_t)(k % 48u);
                 e->st1 = (uint8_t)((k % 26u) | (k & 7u) << 5);
             }
-        a.t[1].len = 12; a.t[2].speed = 6; a.t[3].flags = SQ_TF_MUTE;
+        a.t[1].len = 12; a.t[2].speed = 9; a.t[4].speed = 0; a.t[3].flags = SQ_TF_MUTE;
         a.swing = 66; a.transpose = -5;
         a.t[0].s[0].st0 = a.t[0].s[0].st1 = 0;
         len = cr_seq_pack(&a, buf);
@@ -432,6 +442,15 @@ int main(void)
         len = cr_seq_pack(&a, buf);
         ok(len == 8u + 12u * SQ_TRACKS, "an empty pattern: 68 bytes");
         ok(cr_seq_unpack(&b, buf, len) == (int)len, "an empty one unpacks");
+        buf[4] = 1;                                  /* version 1 (0.46-seq.1, .2): its speeds 0..6, x1/8 .. x2 of a 16th */
+        buf[8 + 1] = 4; buf[8 + 12 + 1] = 0; buf[8 + 24 + 1] = 6; buf[8 + 36 + 1] = buf[8 + 48 + 1] = 4;
+        ok(cr_seq_unpack(&b, buf, len) == (int)len && b.t[0].speed == SQ_SPEED_DEF && b.t[1].speed == 1 &&
+           b.t[2].speed == 9, "a version 1 record: its x1 (a 16th) read as x16, x1/8 as x2, x2 as x32");
+        buf[8 + 1] = 7;
+        ok(cr_seq_unpack(&b, buf, len) == 0, "a version 1 speed past x2: refused");
+        buf[4] = 3;
+        buf[8 + 1] = 4;
+        ok(cr_seq_unpack(&b, buf, len) == 0, "version 3: refused");
         a.t[0].s[3].root = 60; a.t[0].s[3].vel = 100; a.t[0].s[3].len = 4;
         len = cr_seq_pack(&a, buf);
         buf[1] = 'X';

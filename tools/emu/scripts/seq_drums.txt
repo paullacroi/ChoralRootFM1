@@ -1,0 +1,23 @@
+# The drum machine beside the sequencer (CR_SEQ, docs/MANUAL.md "The drums (T5)"), on build/host/emu_seq.
+# A. SEQ held: the drums' layer, on Metronome after power-on. ALGORITHM +1: Drums ("Drums"). PRESETS +1: the beat on
+#    ("drums on"): the map plays by itself with T5 empty and nothing playing (the WAV's peak from 1.0 s). Shot.
+# B. PRESETS -1: the beat off. ALGORITHM -1: Metronome; PRESETS +1: the click on ("metronome on"), then off.
+wait 400
+btn SEQ 600
+wait 300
+knob ALGORITHM +1
+wait 200
+knob PRESETS +1
+wait 1800
+shot build/emu/test/seq_drums.ppm
+dump                          # 1: T5 still empty, the sequencer stopped
+knob PRESETS -1
+wait 200
+knob ALGORITHM -1
+wait 200
+knob PRESETS +1
+wait 200
+knob PRESETS -1
+wait 200
+btn OCT-
+wait 200

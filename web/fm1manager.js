@@ -8,7 +8,7 @@
 // No DOM: the page (manager.html) draws, this decides. Every name here is unique across fm1backup.js / fm1sounds.js /
 // fm1prog.js: make_site.py inlines them (and fm1dnsnd.js) into one script. The progressions (object 24, issue 64) are
 // read and written here like the other objects; fm1prog.js encodes, decodes and edits them.
-import { BACKUP_CMD, bkU32, bkR32, bkPack, bkUnpack, bkCrc, bkManifest, objectName, readBackup, CR_LOOP_IDS, CR_BACKUP_IDS, loopHeader, LOOP_PPQN, LOOP_SIGS, CR_PAT_IDS, patternParts, patternObject, patternHeader, patternRecord, PAT_SPEEDS, PAT_TRACK_NAMES, PAT_PACK_MAX } from "./fm1backup.js";
+import { BACKUP_CMD, bkU32, bkR32, bkPack, bkUnpack, bkCrc, bkManifest, objectName, readBackup, CR_LOOP_IDS, CR_BACKUP_IDS, loopHeader, LOOP_PPQN, LOOP_SIGS, CR_PAT_IDS, patternParts, patternObject, patternHeader, patternRecord, PAT_SPEEDS, PAT_SPEED_DEF, PAT_TRACK_NAMES, PAT_PACK_MAX } from "./fm1backup.js";
 import { nameValid, SOUND_IDS, POOL_IDS, ENGINE_NAMES, FACTORY_PRESETS, FACTORY_FIRST, FACTORY_IDS, SOUND_TEMPLATES, SOUND_FORMAT, PATCH_SIZE, poolOf, engineRetired, patchKindOf, parseSoundObjects, exportSound, readSoundFile, renameSound, deleteSound, writeSounds, placeSound, bindSound, swapSounds, firstFreeSlot, rawBindings, recordValid, slotLabel, isPool, parseSyx, syxCount, soundFromSyx, soundFromDnsnd, quadV6Of, vaV6Of, JU06_ENGINE, hasJu06, factoryOf } from "./fm1sounds.js";
 import { parseDnsnd, parseDnSyx, isDnSyx } from "./fm1dnsnd.js";
 import { isJunoSyx, parseJunoSyx, soundFromJuno } from "./fm1juno.js";
@@ -520,7 +520,7 @@ export function managerPatterns(objs) {
 }
 export const patternSummary = (h) => (!h || (h.valid && !h.steps) ? "empty" : !h.valid ? "unreadable record" :
   `${h.steps} step${h.steps === 1 ? "" : "s"} · ` + h.tracks.map((t, i) => (t.steps ? `${PAT_TRACK_NAMES[i]} ${t.steps}${t.len !== 16 ? `/${t.len}` : ""}` +
-  `${t.speed !== 4 ? ` ${PAT_SPEEDS[t.speed]}` : ""}${t.muted ? " muted" : ""}` : "")).filter(Boolean).join(" · ") +
+  `${t.speed !== PAT_SPEED_DEF ? ` ${PAT_SPEEDS[t.speed]}` : ""}${t.muted ? " muted" : ""}` : "")).filter(Boolean).join(" · ") +
   (h.swing !== 50 ? ` · swing ${h.swing}%` : "") + (h.transpose ? ` · transpose ${h.transpose > 0 ? "+" : ""}${h.transpose}` : ""));
 export function keepPattern(objs, slot, { firmware = null, created } = {}) {
   const { parts, rec } = mgPatGet(objs, mgPatN(slot)), h = patternHeader(rec);
@@ -1011,14 +1011,14 @@ export function pickUnit(units, { remembered = null, ask = () => null } = {}) {
 export const SIM_POOL_IDS = [...CR_BACKUP_IDS.filter((id) => !SOUND_IDS.includes(id)), ...POOL_IDS];
 // the step sequencer's firmware (0.46-seq): the pool's, the pattern objects in the loop slots' place
 export const SIM_SEQ_IDS = [...SIM_POOL_IDS.filter((id) => !CR_LOOP_IDS.includes(id)), ...CR_PAT_IDS];
-// the simulated sequencer's patterns: 1 (chords on T1, a bass), 2 (drums), 6 (a 12-step T2 at x3/2); no loop
+// the simulated sequencer's patterns: 1 (chords on T1, a bass), 2 (drums), 6 (a 12-step T2 at x24); no loop
 export function simPatterns(objs) {
   const m = new Map(objs);
   for (const id of CR_LOOP_IDS) m.delete(id);
   const p1 = patternRecord({ tracks: [{ steps: [0, 4, 8, 12].map((k) => ({ k, root: 60 + k, vel: 100, len: 4 })) }, {}, {},
     { steps: [2, 6, 10, 14].map((k) => ({ k, root: 36, vel: 90, len: 2 })) }] });
   const p2 = patternRecord({ swing: 58, tracks: [{}, {}, {}, {}, { steps: Array.from({ length: 16 }, (_, k) => ({ k, root: k % 4 ? 8 : 1 | (k % 8 === 4 ? 2 : 0), vel: 100 })) }] });
-  const p6 = patternRecord({ transpose: 2, tracks: [{}, { len: 12, speed: 5, steps: [{ k: 0, root: 62, vel: 90, len: 6 }, { k: 6, root: 65, vel: 80, len: 6, st0: 1 }] }] });
+  const p6 = patternRecord({ transpose: 2, tracks: [{}, { len: 12, speed: 8, steps: [{ k: 0, root: 62, vel: 90, len: 6 }, { k: 6, root: 65, vel: 80, len: 6, st0: 1 }] }] });
   m.set(64, patternObject(p1, p2)); m.set(66, patternObject(null, p6));
   for (const id of CR_PAT_IDS) if (!m.has(id)) m.set(id, mgEmpty());
   return m;

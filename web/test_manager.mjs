@@ -937,7 +937,7 @@ ok(["view-tabs", "view-prog", "prog-view", "pg-slots", "pg-meter", "pg-bytes", "
   ok(patternsListed(s) && slotKind(s) === "pattern" && !s.listed.some((id) => id >= 40 && id <= 49) && rows.length === 16 &&
      rows.filter((r) => r.used).map((r) => r.slot).join() === "1,2,6", "patterns: a sequencer FM-1: 16 patterns read, 1, 2 and 6 hold steps, no loop slot");
   ok(patternSummary(rows[0].header) === "8 steps · T1 4 · T4 4" && /T5 16/.test(patternSummary(rows[1].header)) && /swing 58%/.test(patternSummary(rows[1].header)) &&
-     patternSummary(rows[5].header) === "2 steps · T2 2/12 x3/2 · transpose +2" && patternSummary(rows[2].header) === "empty",
+     patternSummary(rows[5].header) === "2 steps · T2 2/12 x24 · transpose +2" && patternSummary(rows[2].header) === "empty",
      "patterns: the summaries (steps per track, length, speed, swing, transpose; empty)");
   const f1 = keepPattern(s.objs, 1, { firmware: SEQV, created: "2026-12-14T10:00:00Z" });
   ok(f1.format === PATTERN_FORMAT && f1.slot === 1 && f1.steps === 8 && patternFileName(1, new Date("2026-12-14T10:00:00Z")) === "choralroot-pattern-1-20261214.json" &&

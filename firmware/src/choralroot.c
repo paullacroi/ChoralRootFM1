@@ -266,10 +266,14 @@ static void mix_block(int32_t *out, uint32_t n)   /* the audio ISR's block: the 
     CR_PROF_START();             /* the ISR's stages (cr_cpu1.h): the tick from here to fx.c's parts */
     cr_audio_block(n);
 #if CR_DRUMS && CR_SEQ
+    if (csq.dstep) {             /* the drum machine's step due in this block (cr_seq.c sq_tick1: the click's grid) */
+        crd_beat_step(csq.dstep - 1u);
+        csq.dstep = 0;
+    }
     if (csq.dhit) {              /* T5's hits due in this block (cr_seq.c: its steps, a drum key) */
         crd_hits(csq.dhit, csq.dacc);
         csq.dhit = csq.dacc = 0;
-    } else if (csq.state != SQ_PLAYING) {
+    } else if (csq.state != SQ_PLAYING && !csq.drums) {
         crd_now = 0;             /* (stopped: no step on the screens) */
     }
 #elif CR_DRUMS

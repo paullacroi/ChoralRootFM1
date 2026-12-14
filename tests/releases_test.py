@@ -8,7 +8,8 @@ Every version has its notes in docs/releases/, a date, a tag, 4 to 12 bullets an
 newest first without doubles; nothing older than the minimum (0.16: the boot stub) is offered; every version but
 the newest says what going back to it means; a version with a single-core package (sha256_1core, optional: 0.16 ..
 0.21 have none) lists a well-formed sha256 of its own for it; the firmware's own version (firmware/src/choralroot.c) is in the list
-once it is tagged. A package found in build/scratch/packages (or CR_PACKAGES_DIR) must have the listed sha256.
+once it is tagged. A package found in build/scratch/packages (or CR_PACKAGES_DIR) must have the listed sha256. A fork's
+build (X.Y-nameN.M, e.g. 0.46-ju06.5: after X.Y, before the next version) names the repository of its release (repo).
 web/releases-smk37.json, the SMK-37 test builds (SMK37.md): X.Y[-suffix]-smk37 newest first, each on a version of
 web/releases.json (its base), tag vVERSION, the three models' packages with a sha256 (and the single-core one's)
 each of their own; every SMK tag in it; a package found in build/release-smk37 (or CR_SMK_PACKAGES_DIR) must have the
@@ -34,11 +35,16 @@ def ok(cond, what):
     return cond
 
 
+VERSION = r"\d+\.\d+(\.\d+)?(-beta\d+|-(?!beta)[a-z]+\d+(\.\d+)*)?"   # X.Y[.Z], X.Y-betaN, a fork's X.Y-nameN[.M]
+
+
 def num(v):
-    """the order of versions: X.Y-betaN comes after X.(Y-1) and before X.Y (docs/HANDOFF.md, 'A beta release')"""
-    m = re.fullmatch(r"(\d+(?:\.\d+)*)(?:-beta(\d+))?", v)
+    """the order of versions: X.Y-betaN comes after X.(Y-1) and before X.Y (docs/HANDOFF.md, 'A beta release'); a
+    fork's build X.Y-nameN.M after X.Y and before the next version (0.46 < 0.46-ju06.4 < 0.46-ju06.5 < 0.47)"""
+    m = re.fullmatch(r"(\d+(?:\.\d+)*)(?:-beta(\d+)|-[a-z]+(\d+(?:\.\d+)*))?", v)
     base = tuple(int(x) for x in m.group(1).split("."))
-    return (base + (0,) * (3 - len(base)), int(m.group(2)) if m.group(2) else float("inf"))
+    fork = tuple(int(x) for x in m.group(3).split(".")) if m.group(3) else ()
+    return (base + (0,) * (3 - len(base)), int(m.group(2)) if m.group(2) else float("inf"), fork)
 
 
 def fetch_check():
@@ -129,7 +135,9 @@ def main():
     data = json.loads(Path(os.environ.get("CR_RELEASES_JSON") or ROOT / "web" / "releases.json").read_text(encoding="utf-8"))
     rel = data["releases"]
     vers = [r["version"] for r in rel]
-    ok(len(rel) >= 1 and all(re.fullmatch(r"\d+\.\d+(\.\d+)?(-beta\d+)?", v) for v in vers), f"versions: {', '.join(vers)}")
+    ok(len(rel) >= 1 and all(re.fullmatch(VERSION, v) for v in vers), f"versions: {', '.join(vers)}")
+    ok(num("0.46") < num("0.46-ju06.4") < num("0.46-ju06.5") < num("0.46.1") < num("0.47-beta1") < num("0.47"),
+       "the order: 0.46 < 0.46-ju06.4 < 0.46-ju06.5 < 0.46.1 < 0.47-beta1 < 0.47")
     ok(all(r.get("beta", False) is ("-beta" in r["version"]) for r in rel), 'a beta (X.Y-betaN) says "beta": true, no other entry does')
     ok(any(not r.get("beta") for r in rel), "at least one stable release (the installer's default)")
     ok(len(set(vers)) == len(vers) and vers == sorted(vers, key=num, reverse=True), "newest first, none twice")
@@ -190,8 +198,11 @@ def main():
                 ok(hashlib.sha256(f.read_bytes()).hexdigest() == r[key], f"{r['version']}: {f.relative_to(ROOT) if ROOT in f.parents else f} has the listed {key}")
             else:
                 print(f"skipped: {f.name} not in {pk}: its sha256 is not compared (python3 tools/fetch_packages.py)")
-    ok(all(set(r) <= {"version", "date", "tag", "sha256", "sha256_1core", "title", "bullets", "notes", "going_back", "beta"} for r in rel),
-       "no entry has a key the site does not know (sha256_1core: optional)")
+    ok(all(set(r) <= {"version", "date", "tag", "repo", "sha256", "sha256_1core", "title", "bullets", "notes", "going_back", "beta"} for r in rel),
+       "no entry has a key the site does not know (sha256_1core, repo: optional)")
+    ok(all(re.fullmatch(r"https://github\.com/[\w-]+/[\w-]+", r["repo"]) for r in rel if "repo" in r) and
+       all("repo" in r for r in rel if re.fullmatch(r"[\d.]+-(?!beta)[a-z]+[\d.]+", r["version"])),
+       "a fork's build names the repository of its release (repo)")
     ok(not any("smk" in v.lower() for v in vers), "the FM-1's list names no SMK-37 build")
     smk_check(vers, smk_tags)
     fetch_check()

@@ -786,15 +786,20 @@ const MONTHS = ["January", "February", "March", "April", "May", "June", "July", 
 const dateText = (iso) => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(iso || ""); return m ? `${Number(m[3])} ${MONTHS[Number(m[2]) - 1]} ${m[1]}` : ""; };
 const fileOf = (r) => String(r.pkg || "").split("/").pop();
 const unitVersion = () => { const m = unit && !unit.loader && /^ChoralRoot\s+(\S+)/i.exec(unit.version || ""); return m ? m[1] : null; };
-// "0.21" < "0.22-beta1" < "0.22-beta2" < "0.22": a suffixed version comes before the same version without one
+// "0.21" < "0.22-beta1" < "0.22-beta2" < "0.22" < "0.22-ju06.5" < "0.22.1": a beta (alpha, rc) comes before the same
+// version without a suffix, a fork's build (X.Y-nameN.M, releases.json's repo) after it
 const verNum = (v) => {
-  const m = /^(\d+(?:\.\d+)*)(?:-[A-Za-z]*(\d*))?/.exec(String(v)) || ["", "0"];
-  return { n: m[1].split(".").map(Number), pre: m[2] === undefined ? Infinity : Number(m[2] || 0) };
+  const m = /^(\d+(?:\.\d+)*)(?:-([A-Za-z]*)([\d.]*))?/.exec(String(v)) || ["", "0"];
+  const pre = m[2] !== undefined && (m[2] === "" || /^(alpha|beta|rc)$/i.test(m[2]));
+  const k = (m[3] || "").split(".").filter(Boolean).map(Number);
+  return { n: m[1].split(".").map(Number), pre: pre ? k[0] || 0 : Infinity, fork: pre ? [] : k };
 };
 const verCmp = (a, b) => {
   const x = verNum(a), y = verNum(b);
   for (let i = 0; i < Math.max(x.n.length, y.n.length); i++) { const d = (x.n[i] || 0) - (y.n[i] || 0); if (d) return d; }
-  return x.pre === y.pre ? 0 : x.pre < y.pre ? -1 : 1;
+  if (x.pre !== y.pre) return x.pre < y.pre ? -1 : 1;
+  for (let i = 0; i < Math.max(x.fork.length, y.fork.length); i++) { const d = (x.fork[i] ?? -1) - (y.fork[i] ?? -1); if (d) return d; }
+  return 0;
 };
 // 0.21's 32 sounds (outside the sound pool) were moved into the pool by 0.22 .. 0.29.2 at their first start; later
 // firmware no longer does that (HISTORY 3y231): an FM-1 on ChoralRoot 0.21 or older goes through POOL_VIA first.
@@ -804,11 +809,11 @@ const needsPoolStep = (unitV, rel) => !!unitV && verCmp(unitV, "0.22-beta1") < 0
 const ready = (meta) => say(`ChoralRoot ${meta.version} · ${meta.product}`);
 const bullets = (list, cls = "news") => (list && list.length ? `<ul class="${cls}">${list.map((b) => `<li>${esc(b)}</li>`).join("")}</ul>` : "");
 const linksOf = (r) => {
-  const out = [];
-  if (r.tag && meta.repo) out.push(`<a href="${esc(meta.repo)}/blob/main/docs/releases/${esc(r.version)}.md" target="_blank" rel="noopener">${t("chNotes")}</a>`);
+  const out = [], repo = r.repo || meta.repo;     // (r.repo: a fork's build, its release and notes in the fork)
+  if (r.tag && repo) out.push(`<a href="${esc(repo)}/blob/main/docs/releases/${esc(r.version)}.md" target="_blank" rel="noopener">${t("chNotes")}</a>`);
   out.push(`<a href="${esc(r.pkg)}" download>${esc(tv("chFile", { file: fileOf(r) }))}</a>`);
   if (hasOne(r)) out.push(`<a href="${esc(r.pkg_1core)}" download>${esc(tv("chFile", { file: fileOf({ pkg: r.pkg_1core }) }))}</a>`);
-  if (r.tag && meta.repo) out.push(`<a href="${esc(meta.repo)}/tree/${esc(r.tag)}" target="_blank" rel="noopener">${esc(tv("chSource", { tag: r.tag }))}</a>`);
+  if (r.tag && repo) out.push(`<a href="${esc(repo)}/tree/${esc(r.tag)}" target="_blank" rel="noopener">${esc(tv("chSource", { tag: r.tag }))}</a>`);
   return out.join(" · ");
 };
 const goingBack = (r) => {                       // the note applies when r is older than what runs (or nothing is known)

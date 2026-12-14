@@ -241,6 +241,9 @@ static sq_track_t csq_tstage;                    /* a track made by the UI (Grid
 static volatile uint8_t csq_stage_busy;          /* 1: posted, 2: queued for the bar; 0: the UI's again */
 #define CR_CLICK csq.click
 #define CR_METRO_VOL csq.metro_vol
+#define CR_BPOS csq.bpos
+#define CR_STAGE_BUSY csq_stage_busy
+#define CR_EXT_ON csq.ext_on
 #define CR_SEQ_PLAYING (csq.state == SQ_PLAYING)
 #else
 static cr_loop_t crl;                            /* the looper (cr_loop.c; the audio ISR's too) */
@@ -248,6 +251,9 @@ static crl_data_t crl_stage;                     /* a slot loaded by the UI, wai
 static volatile uint8_t crl_stage_busy;          /* 1: posted, 2: queued for the cycle's end; 0: the UI's again */
 #define CR_CLICK crl.click
 #define CR_METRO_VOL crl.metro_vol
+#define CR_BPOS crl.bpos
+#define CR_STAGE_BUSY crl_stage_busy
+#define CR_EXT_ON crl.ext_on
 #define CR_SEQ_PLAYING (crl.state == CRL_PLAYING)
 #endif
 static volatile uint8_t crl_did;                 /* the last transport result (CRL_DID_*) .. */
@@ -547,21 +553,31 @@ enum {
     CRE_PROGHUM,      /* v: Humanize 0..100 % (cr_set_prog_humanize) */
     CRE_PROGTR        /* v: the progression's own Transpose -24..24 (cr_set_prog_transpose) */
 };
+#if !CR_SEQ
 /* CRE_LOOP's operations */
 enum { LP_REC, LP_PLAY, LP_UNDO, LP_CLEAR, LP_SET, LP_QUEUE, LP_CONF, LP_METRO,
        LP_STEP, LP_PREVIEW, LP_DRUMS };                         /* LP_SET / QUEUE: b 1 = empty; LP_STEP: v CRL_STEP_*;
                                                                  * LP_PREVIEW: the loop editor's cursor step heard;
                                                                  * LP_DRUMS: the drums on / off (cr_drum.c) */
 enum { LC_SYNC, LC_QUANT, LC_COUNTIN, LC_LEVEL, LC_SIG, LC_VOL, LC_MODE, LC_RATE };   /* LP_CONF: b, v */
-#if CR_SEQ
-/* .. the step sequencer's (CR_SEQ: CRE_LOOP's a). A step or a track as b = track << 6 | step: SQ_OP_TAP (v the
- * lane), SQ_OP_STEPSET (v = field << 8 | value: SQS_*), SQ_OP_HELD (v: the step held + 1, 0 none); SQ_OP_TRACK (b the
- * track, v = field << 8 | value: SQT_*); SQ_OP_CONF (b SQC_*, v) */
+#else
+/* .. the step sequencer's (CR_SEQ: CRE_LOOP's a). b the step: SQ_OP_TAP (v = track << 8 | lane), SQ_OP_STEPSET
+ * (v = track << 12 | field << 8 | value: SQS_*); SQ_OP_HELD (v: the step held + 1, 0 none); b the track: SQ_OP_TRACK
+ * (v = field << 8 | value: SQT_*), SQ_OP_CLEAR, SQ_OP_FILL; SQ_OP_CONF (b SQC_*, v) */
 enum { SQ_OP_PLAY, SQ_OP_REC, SQ_OP_UNDO, SQ_OP_STEP, SQ_OP_SET, SQ_OP_QUEUE, SQ_OP_CONF, SQ_OP_TAP, SQ_OP_CLEAR,
        SQ_OP_HELD, SQ_OP_SEL, SQ_OP_DRUM, SQ_OP_STEPSET, SQ_OP_TRACK, SQ_OP_FILL, SQ_OP_CUR, SQ_OP_SAVED };
 enum { SQS_ROOT, SQS_QX, SQS_VEL, SQS_LEN, SQS_ST0, SQS_ST1 };
 enum { SQT_LEN, SQT_SPEED, SQT_FLAGS };
 enum { SQC_METRO, SQC_COUNTIN, SQC_LEVEL, SQC_SIG, SQC_VOL, SQC_SWING, SQC_TRANSPOSE };
+/* the looper's operations that cr_ui.c still posts, as the sequencer's (the same meaning) */
+#define LP_PLAY SQ_OP_PLAY
+#define LP_UNDO SQ_OP_UNDO
+#define LP_STEP SQ_OP_STEP
+#define LP_CONF SQ_OP_CONF
+#define LC_SIG SQC_SIG
+#define LC_VOL SQC_VOL
+_Static_assert(CRL_STEP_KEYSUP == SQ_STEP_KEYSUP && CRL_STEP_REST == SQ_STEP_REST && CRL_STEP_BACK == SQ_STEP_BACK,
+               "step entry: the looper's ops are the sequencer's");
 #endif
 typedef struct { uint8_t op, a, b, rsv; int16_t v; } cr_ev_in_t;
 #define CR_EVQ 128u                              /* a power of two */
@@ -638,7 +654,7 @@ static void cr_loop_did(int r)
 #if CR_SEQ
 static void cr_loop_op(const cr_ev_in_t *e)       /* (CRE_LOOP: the sequencer's) */
 {
-    uint32_t t = (uint32_t)e->b >> 6, k = e->b & 63u, f = (uint32_t)e->v >> 8, v = (uint32_t)e->v & 0xFFu;
+    uint32_t k = e->b & 63u, t = ((uint32_t)e->v >> 12) & 7u, f = ((uint32_t)e->v >> 8) & 15u, v = (uint32_t)e->v & 0xFFu;
     switch (e->a) {
     case SQ_OP_PLAY: cr_loop_did(cr_seq_play(&csq, &cr)); break;
     case SQ_OP_REC: cr_loop_did(cr_seq_rec(&csq, &cr)); break;
@@ -652,11 +668,11 @@ static void cr_loop_op(const cr_ev_in_t *e)       /* (CRE_LOOP: the sequencer's)
         cr_seq_queue(&csq, &cr, e->b ? 0 : &csq_stage);
         csq_stage_busy = csq.next_on ? 2u : 0u;    /* (the block frees it once the pattern is taken) */
         break;
-    case SQ_OP_TAP: cr_seq_tap(&csq, t, k, (uint32_t)e->v); break;
-    case SQ_OP_CLEAR: cr_seq_clear(&csq, e->b); break;
+    case SQ_OP_TAP: cr_seq_tap(&csq, ((uint32_t)e->v >> 8) & 7u, k, v); break;
+    case SQ_OP_CLEAR: if (e->b < SQ_TRACKS) cr_seq_clear(&csq, e->b); break;
     case SQ_OP_HELD: csq.held = e->v > 0 && e->v <= (int)SQ_STEPS ? (uint64_t)1 << (e->v - 1) : 0u; break;
     case SQ_OP_SEL: if (e->v >= 0 && e->v < (int)SQ_TRACKS) csq.sel = (uint8_t)e->v; break;
-    case SQ_OP_DRUM: cr_seq_drum(&csq, e->b, (uint8_t)e->v); break;
+    case SQ_OP_DRUM: cr_seq_drum(&csq, e->b, (uint8_t)e->v); break;   /* (b the lane, v the velocity) */
     case SQ_OP_STEPSET:                          /* a field of a step (the GRID's knobs; the editor checks the value) */
         if (t < SQ_TRACKS && f <= SQS_ST1 && csq.p.t[t].s[k].vel) {
             ((uint8_t *)&csq.p.t[t].s[k])[f] = (uint8_t)(f == SQS_VEL && !v ? 1u : v);
@@ -1213,9 +1229,10 @@ typedef struct {
     int voices, pending;
     uint8_t sound[128];              /* bit s: stream s sounds note n (registry) */
 #if CR_SEQ
-    /* the sequencer: lstate SQ_STOPPED .., lcap its SQ_REC_*; each track's step; the step-entry cursor; the selected
-     * track; the steps' generation (the UI rereads csq.p, IRQ off, when it changes) */
-    uint8_t sq_k[SQ_TRACKS], sq_cur, sq_sel, sq_click;
+    /* the sequencer (its state also as the looper's below, so the dial, the LEDs and the top line read it as they
+     * read a loop: lstate CRL_STOPPED / CRL_PLAYING, lcap CRL_CAP_COUNTIN / OD (live) / STEP): each track's step
+     * (0: stopped), the step-entry cursor, the selected track, the patterns taken so far (csq.loads) */
+    uint8_t sq_k[SQ_TRACKS], sq_cur, sq_sel, sq_loads;
 #endif
     /* the looper */
     uint8_t lstate, lcap, lnlayers, lfull, lnext, ldirty, lsig;
@@ -1264,8 +1281,9 @@ static void cr_snapshot(void)
     for (n = 0; n < 128u; n++)
         cr_snap.sound[n] = (uint8_t)((cr.reg[0][n] ? 1u : 0u) | (cr.reg[1][n] ? 2u : 0u) | (cr.reg[2][n] ? 4u : 0u));
 #if CR_SEQ
-    cr_snap.lstate = csq.state;
-    cr_snap.lcap = csq.rec;
+    cr_snap.lstate = csq.state == SQ_PLAYING ? CRL_PLAYING : CRL_STOPPED;
+    cr_snap.lcap = csq.state == SQ_COUNTIN ? CRL_CAP_COUNTIN : csq.rec == SQ_REC_LIVE ? CRL_CAP_OD
+                 : csq.rec == SQ_REC_STEP ? CRL_CAP_STEP : CRL_CAP_NONE;
     cr_snap.lnext = csq.next_on;
     cr_snap.ldirty = csq.dirty;
     cr_snap.lsig = csq.sig;
@@ -1274,8 +1292,11 @@ static void cr_snapshot(void)
     cr_snap.lgen = csq.gen;
     for (n = 0; n < SQ_TRACKS; n++)
         cr_snap.sq_k[n] = (uint8_t)cr_seq_pos(&csq, n);
+    n = csq.p.t[csq.sel % SQ_TRACKS].len;          /* the dial: the selected track's cycle */
+    cr_snap.lring = (uint16_t)(csq.state == SQ_PLAYING && n ? (cr_snap.sq_k[csq.sel % SQ_TRACKS] % n) * 256u / n : 0u);
     cr_snap.sq_cur = csq.cur;
     cr_snap.sq_sel = csq.sel;
+    cr_snap.sq_loads = csq.loads;
 #else
     cr_snap.lstate = crl.state;
     cr_snap.lcap = crl.cap;

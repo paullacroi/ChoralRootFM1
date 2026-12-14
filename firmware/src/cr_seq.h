@@ -54,6 +54,7 @@ typedef struct {
     uint8_t sig, metro, count_in, level;       /* CRL_SIG_*; the click; a bar of clicks before a take; velocity % */
     uint8_t metro_vol;                         /* the click's level 0..100 (cr_out.c cr_click_mix) */
     uint8_t dirty;                             /* the pattern changed since it was loaded or saved */
+    uint8_t loads;                             /* + 1 whenever a pattern is taken (set, or queued and reached) */
     uint16_t gen;                              /* + 1 whenever the steps change (the UI's redraw) */
     /* the clock (cr_loop.c's): rt, tempo ticks; MIDI Clock In's lock */
     uint32_t rt, acc, last_ms, ext_rt, ext_ms;

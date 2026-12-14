@@ -258,6 +258,7 @@ static void sq_take_next(cr_seq_t *s)
     s->next = 0;
     s->next_on = 0;
     s->dirty = 0;
+    s->loads++;
     s->undo_t = 0xFF;                                /* (another pattern's track) */
     s->gen++;
 }

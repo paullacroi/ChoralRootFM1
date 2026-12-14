@@ -247,7 +247,7 @@ static int crb_current(uint32_t id, st_hdr_t *h)    /* storage.c st_current's ch
 /* a flash erase now would cut a loop: it plays, records, or a slot load is on its way */
 static int crb_busy(void)
 {
-    return cr_snap.lstate == CRL_PLAYING || cr_snap.lcap != CRL_CAP_NONE || crl_stage_busy;
+    return cr_snap.lstate == CRL_PLAYING || cr_snap.lcap != CRL_CAP_NONE || CR_STAGE_BUSY;
 }
 
 /* ------------------------------------------------------------------ LIST / GET --- */
@@ -531,6 +531,17 @@ static uint32_t crb_commit(void)
         return 0;
     } else if (crb_is_loop(id)) {
         uint32_t k = id - CRB_LOOP0;
+#if CR_SEQ                                           /* (the sequencer: two patterns an object, cr_ui_seq.c) */
+        int used;
+        if (csq_stage_busy)
+            return 3;
+        if (k >= CU_SQ_OBJS || (len && (used = cu_sq_rec_used(raw, len)) < 0))
+            return 2;
+        if (len ? crl_fl_save(k, raw, len) : crl_fl_delete(k))
+            return 4;
+        cs.loop_used = (uint16_t)((cs.loop_used & ~(3u << (2u * k))) | (len ? (uint32_t)used << (2u * k) : 0u));
+        return 0;
+#else
         if (crl_stage_busy)
             return 3;
         if (len && !cr_loop_unpack(raw, len, &crl_stage))   /* (crl_stage: free while not busy, as cu_loop_scan) */
@@ -542,6 +553,7 @@ static uint32_t crb_commit(void)
         else
             cs.loop_used &= (uint16_t)~(1u << k);
         return 0;
+#endif
     } else {
         return 1;
     }
@@ -1067,7 +1079,7 @@ static uint32_t crb_stub(uint32_t op)
         return 127;
     if (op != 1u && op != 2u)
         return 1;
-    if (cu.page == PG_EDIT || cu.page == PG_SAVE || cr_snap.lcap != CRL_CAP_NONE || crl_stage_busy)
+    if (cu.page == PG_EDIT || cu.page == PG_SAVE || cr_snap.lcap != CRL_CAP_NONE || CR_STAGE_BUSY)
         return 3;
     crb_reboot_ask(op == 1u ? CRB_STUB_REQ_TEST : CRB_STUB_REQ_RESCUE);
     return 0;

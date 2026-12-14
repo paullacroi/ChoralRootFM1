@@ -344,6 +344,9 @@ typedef struct {
                                      * are struck (grey, a red x), on a dark band */
     uint16_t lm_used;               /* slots holding a loop, bit k (0..9) */
     uint8_t lm_slot, lm_jump;       /* the selected slot 0..9; Advance's target + 1 (0: none): the hop arrow */
+#if defined(CR_SEQ) && CR_SEQ
+    uint8_t lm_nslot;               /* the strip's cells (0: the ten loop slots; the sequencer: 5 tracks, 16 patterns) */
+#endif
     uint8_t lm_mid;                 /* CR_LM_TEXT, CR_LM_TIMELINE, CR_LM_STEPS */
     uint8_t lm_bars, lm_beats, lm_free;   /* timeline: bars shown 1..8, beats a bar (0: 4), free = the bars appear as they
                                      * pass (a bar 1/4 of the strip, the current one up to the playhead); steps: the

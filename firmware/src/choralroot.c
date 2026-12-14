@@ -95,8 +95,8 @@
                                   * unit draws on it (Felucca's graph strip took 124: 1920 B of POOL) */
 #endif
 #ifndef CR_SEQ
-#define CR_SEQ 0              /* 1: the step sequencer (cr_seq.c, docs/SEQUENCER.md) in the looper's place; the FM-1's
-                                  * (the SMK-37 keeps the looper) */
+#define CR_SEQ (!BOARD_SMK37) /* 1: the step sequencer (cr_seq.c, docs/SEQUENCER.md) in the looper's place: the FM-1's
+                                  * (the SMK-37 keeps the looper; the emulator too unless EMU_SEQ=1, emu_firmware.h) */
 #endif
 #if CR_SEQ && BOARD_SMK37
 #error "CR_SEQ: the step sequencer's GRID is the FM-1's keys (docs/SEQUENCER.md)"

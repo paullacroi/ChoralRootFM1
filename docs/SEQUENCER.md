@@ -102,7 +102,7 @@ The **selected track** (T1 when the FM-1 starts) decides what the keys play:
 | selected | the keys |
 | --- | --- |
 | T1, T2, T3 | play chords, exactly as ChoralRoot always did: the chord block, LOCK, LATCH, Key Mode, progressions |
-| T4 | every root key plays a bass note on the bass part (a bass-side note, whatever Single says) |
+| T4 | the keys play as ever; a step takes the root of what is played, and plays it on the bass part (a bass-side note, whatever Single says) |
 | T5 | C4 D4 E4 F4 G4 play KICK SNARE CLAP HAT OPEN (and C5 D5 E5 F5 G5 the same); the other keys nothing |
 
 The top line names the track whenever it is not T1, so you can always see why the keys play drums.
@@ -126,11 +126,12 @@ white   1     2     3     4     5     6     7     8     9     10    11    12    
     T4, the last lane played on T5. Before anything was played: C major on T1-T3, C2 on T4, KICK on T5.
   - **Tap a step that holds something:** it empties.
   - On T5 a tap toggles the **lane shown** (F#5 below) in that step; the step's other lanes stay.
-- **Hold a step, and the keyboard is a keyboard again.** Every key but the ones held plays as on the selected track,
-  and what you play goes **into the held step**: a chord on T1-T3, a note on T4, lanes on T5 (each key toggles its
-  lane). This works with any number of steps held, and a chord then goes into all of them. To put Dm7 on step 5:
-  hold C4 (step 5), hold MIN and m7 on the chord block, press D (D4 or D5).
-- **Hold a step and turn a knob:** it sets that step (all held steps), and the screen shows the knob row:
+- **Hold a step, and the keyboard is a keyboard again.** One step at a time: while it is held, every other key plays
+  as on the selected track (the white keys too), and what you play goes **into the held step**: a chord on T1-T3, its
+  root on T4, lanes on T5 (each key toggles its lane). Letting the step go after playing into it is not a tap: the
+  step keeps what went in. To put Dm7 on step 5: hold C4 (step 5), hold MIN and m7 on the chord block, press D (D4 or
+  D5).
+- **Hold a step and turn a knob:** it sets that step, and the screen shows the knob row:
 
   | | KNOB 1 (blue) | KNOB 2 (orange) | KNOB 3 (white) | KNOB 4 (green) |
   | --- | --- | --- | --- | --- |
@@ -219,7 +220,7 @@ A layer like the others: hold to open, OCT-, HOME or PLAY held again to close.
 - **The page:** 16 cells in a row, one per white key, in the knob colours.
   - A filled cell is lit; its height is the velocity.
   - A tick under a cell marks a chance, a condition or a ratchet.
-  - The playhead is a red frame, and the held steps are white frames.
+  - The playhead is a red frame, and the held step a white frame.
 - **The overview:** the four pages as four thin rows of 16 under it, as the loop's step grid was (`cr_draw.c
   cr_lm_steps`), with the page shown bright.
 - **The name line:**

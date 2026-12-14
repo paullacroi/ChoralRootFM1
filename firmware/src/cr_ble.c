@@ -234,7 +234,7 @@ static int crbl_flash_read(void *ctx, uint32_t off, uint8_t *dst, uint32_t n)
 }
 static int crbl_quiet(void)                       /* nothing sounds, no loop runs: an IRQ hold or an erase is safe */
 {
-    return !cr_parts_busy() && cr_snap.lstate != CRL_PLAYING && cr_snap.lcap == CRL_CAP_NONE && !crl_stage_busy;
+    return !cr_parts_busy() && cr_snap.lstate != CRL_PLAYING && cr_snap.lcap == CRL_CAP_NONE && !CR_STAGE_BUSY;
 }
 static void crbl_start(void)                      /* the radio, once a power-on: interrupts held while it starts */
 {

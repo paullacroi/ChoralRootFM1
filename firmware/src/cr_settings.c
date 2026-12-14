@@ -135,7 +135,11 @@ void cr_settings_factory(cr_settings_t *s)
 {
     uint8_t slot = s->loop_slot;
     cr_settings_defaults(s);
+#if CR_SEQ
+    if (slot <= 15u)                               /* (the open pattern) */
+#else
     if (slot <= 9u)
+#endif
         s->loop_slot = slot;
     cr_settings_seal(s);
 }
@@ -250,7 +254,11 @@ static void crs_sanitize(cr_settings_t *s)
     CRS_FIX(metro_on, 0, 1);
     CRS_FIX(metro_sig, 0, 2);
     CRS_FIX(metro_vol, 0, 100);
+#if CR_SEQ
+    CRS_FIX(loop_slot, 0, 15);                    /* (the sequencer: the open pattern, 16) */
+#else
     CRS_FIX(loop_slot, 0, 9);
+#endif
     CRS_FIX(pick_roots, 0, 255);                   /* (bits 5..7: Velocity Curve, CRS_VCURVE) */
     if (((s->pick_roots >> 5) & 7u) == 4u)         /* -4: not a curve: -3 */
         s->pick_roots = (uint8_t)((s->pick_roots & 0x1Fu) | (5u << 5));                    /* (bit 1: Output Classic, CRS_OUT_CLASSIC; bit 2: USB Rate, CRS_USB_48K;

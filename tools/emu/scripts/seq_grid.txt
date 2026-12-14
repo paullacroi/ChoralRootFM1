@@ -1,0 +1,71 @@
+# The step sequencer's GRID (CR_SEQ, docs/SEQUENCER.md "Playing: KEYS and GRID"), on build/host/emu_seq.
+# A. SEQ tapped: the GRID (shot). F3 and C4 tapped: steps 1 and 5 take C major (nothing played yet).
+# B. G3 held (step 2), MIN (G#3) + D4 played into it: step 2 is Dm; G3 let go: no tap (something went in).
+# C. F3 held (step 1), KNOB 3 -10: its velocity down (shot: the knob row); F3 let go: no tap.
+# D. C4 tapped again: step 5 empties.
+# E. T5 (D#4): F3 tapped: KICK on step 1; LANE (F#5): SNARE; A3 tapped: SNARE on step 3 (shot: the lanes).
+# F. PLAY: the pattern plays (shot), PLAY: stop.
+# G. PLAY held: the PATTERN menu (shot); G3: pattern 2 (pattern 1 saved, it changed); F3: pattern 1 again, its steps.
+# H. HOME (the PATTERN menu still open): the menu and the GRID close, home.
+wait 400
+btn SEQ
+wait 300
+shot build/emu/test/seq_grid_a.ppm             # A: the GRID, T1, page 1
+btn F3
+wait 80
+btn C4
+wait 200
+dump                          # 1: T1 steps 1 and 5
+btn G3 down
+wait 60
+btn G#3 down
+wait 40
+btn D4 down
+wait 120
+btn D4 up
+btn G#3 up
+wait 60
+btn G3 up
+wait 200
+dump                          # 2: T1 steps 1 2 5, step 2 Dm
+btn F3 down
+wait 100
+knob KNOB3 -10
+wait 100
+shot build/emu/test/seq_grid_c.ppm             # C: step 1 held, the knob row
+btn F3 up
+wait 200
+dump                          # 3: step 1's velocity down, still 3 steps
+btn C4
+wait 200
+dump                          # 4: T1 steps 1 2
+btn D#4
+wait 200
+btn F3
+wait 80
+btn F#5
+wait 80
+btn A3
+wait 200
+shot build/emu/test/seq_grid_e.ppm             # E: T5, SNARE shown
+dump                          # 5: T5 steps 1 (KICK) 3 (SNARE)
+btn PLAY
+wait 1500
+shot build/emu/test/seq_grid_f.ppm             # F: playing
+dump                          # 6: playing
+btn PLAY
+wait 300
+btn PLAY down
+wait 800
+shot build/emu/test/seq_grid_g.ppm             # G: the PATTERN menu
+btn PLAY up
+wait 200
+btn G3
+wait 400
+dump                          # 7: pattern 2, empty; pattern 1 used
+btn F3
+wait 400
+dump                          # 8: pattern 1 again, its steps back
+btn HOME
+wait 300
+dump                          # 9: HOME: the PATTERN menu and the GRID closed

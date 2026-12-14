@@ -2844,15 +2844,20 @@ static int32_t cr_lm_st_x(int32_t per, int32_t c)
  * the cells from lm_slot to it */
 static void cr_lm_slots(const cr_screen_t *s, uint16_t col)
 {
+#if defined(CR_SEQ) && CR_SEQ
+    const int32_t n = s->lm_nslot ? s->lm_nslot : 10;   /* (the sequencer: 5 tracks or 16 patterns) */
+#else
+    const int32_t n = 10;
+#endif
     int32_t sel = s->lm_jump ? s->lm_jump - 1 : s->lm_slot, i, bot = 50;
     if (!cr_in_strip(28, 56)) return;
-    for (i = 0; i < 10; i++) {
+    for (i = 0; i < n; i++) {
         int on = i == sel, full = (s->lm_used >> i) & 1u;
-        int32_t x16 = 96 + i * 3696 / 10, w16 = 321, top = on ? 29 : 34, cx = x16 * 16 + w16 * 8;   /* cx: Q8 */
+        int32_t x16 = 96 + i * 3696 / n, w16 = 3696 / n - 48, top = on ? 29 : 34, cx = x16 * 16 + w16 * 8;   /* cx: Q8 */
         uint32_t npx = on ? 13u : 10u;
         char nb[3];
-        nb[0] = (char)(i == 9 ? '1' : '1' + i);
-        nb[1] = (char)(i == 9 ? '0' : 0);
+        nb[0] = (char)(i >= 9 ? '1' : '1' + i);
+        nb[1] = (char)(i >= 9 ? '0' + (i - 9) : 0);
         nb[2] = 0;
         if (full) {
             int32_t x0 = (x16 + 8) >> 4, x1 = (x16 + w16 + 8) >> 4;
@@ -2865,8 +2870,9 @@ static void cr_lm_slots(const cr_screen_t *s, uint16_t col)
         if (s->lm_dirty == i + 1)                    /* not saved yet: a 3 px square in the cell's top right corner */
             cr_frect((((x16 + w16 + 8) >> 4) - 6) * 16, (top + 3) * 16, 48, 48, full ? T_BG : on ? col : T_DIM);
     }
-    if (s->lm_jump && s->lm_jump - 1 != s->lm_slot && s->lm_slot < 10u) {   /* the hop: down, along, up into the target */
-        int32_t a = (96 + (int32_t)s->lm_slot * 3696 / 10) + 160, b = (96 + sel * 3696 / 10) + 160, y = bot * 16 + 40;
+    if (s->lm_jump && s->lm_jump - 1 != s->lm_slot && s->lm_slot < n) {   /* the hop: down, along, up into the target */
+        int32_t a = (96 + (int32_t)s->lm_slot * 3696 / n) + (3696 / n - 48) / 2, b = (96 + sel * 3696 / n) + (3696 / n - 48) / 2;
+        int32_t y = bot * 16 + 40;
         int32_t l = a < b ? a : b, r = a < b ? b : a;
         cr_frect(a - 16, bot * 16 + 8, 32, 48, col);
         cr_frect(l - 16, y - 16, r - l + 32, 32, col);

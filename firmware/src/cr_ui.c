@@ -717,6 +717,9 @@ static void cu_post_single(void)
     cr_post(CRE_SINGLE, cs.single, 0, cs.split);
 }
 static void cu_beat_post(int force);              /* (the beat, below) */
+#if CR_SEQ
+static void cu_loop_conf(void);                   /* (cr_ui_seq.c) */
+#else
 static void cu_loop_conf(void)                    /* the looper's settings -> the ISR */
 {
     cr_post(CRE_LOOP, LP_CONF, LC_SYNC, cs.loop_len);
@@ -729,6 +732,7 @@ static void cu_loop_conf(void)                    /* the looper's settings -> th
     cr_post(CRE_LOOP, LP_CONF, LC_MODE, cs.loop_mode);
     cr_post(CRE_LOOP, LP_CONF, LC_RATE, cs.loop_rate);
 }
+#endif
 static void cu_set_tempo(int32_t bpm)
 {
     cs.bpm = (uint16_t)(bpm < 20 ? 20 : bpm > 300 ? 300 : bpm);
@@ -2622,13 +2626,19 @@ _Static_assert(2u * CRL_SLOTS <= ST_SMK_LOOP_SECTORS, "SMK: the loop slots outgr
 #else
 #define CRL_FL_BASE 0xC8000u
 #endif
+#if CR_SEQ
+#define CRL_FL_TYPE 0x5130u                        /* the sequencer's pattern objects ("Q0" + k: two patterns each,
+                                                    * cr_ui_seq.c): a loop slot's record (0x4C30 + k) is not one */
+#else
 #define CRL_FL_TYPE 0x4C30u
+#endif
 /* a packed record; also cr_backup.c's staging, where a sound pool bank (ST_PAYLOAD_MAX, 3840 bytes) is the largest */
 #define CU_LOOP_BUF (CRL_REC_MAX > 3840u ? CRL_REC_MAX : 3840u)
 static uint8_t cu_loop_buf[CU_LOOP_BUF] __attribute__((aligned(4)));
-static void cu_ledit_close(void);
 static uint8_t cu_loop_gen;                        /* + 1 whenever cu_loop_buf is written here (cr_backup.c stages a
                                                     * restore in it between requests: a change ends that restore) */
+#if !CR_SEQ
+static void cu_ledit_close(void);
 /* the loop being left, packed for its own slot (cu_loop_keep): written at once when stopped; while a loop plays (no
  * flash erase then) it waits here for the stop. A buffer of its own: cu_loop_buf carries the slot being loaded */
 static uint8_t cu_loop_pend[CRL_REC_MAX] __attribute__((section(".pool"), aligned(4)));
@@ -2643,6 +2653,7 @@ static struct {
     char adv_txt[32];                              /* "slot 3 saved \267 next: slot 4" (the menu, armed) .. */
     uint8_t adv_armed;                             /* .. while the take it armed waits */
 } cu_lp;
+#endif /* !CR_SEQ */
 #if FELUCCA_FLASH
 static uint32_t crl_fl_sector(uint32_t k, uint32_t copy) { return CRL_FL_BASE + (2u * k + copy) * ST_SECTOR; }
 static int crl_fl_head(uint32_t k, uint32_t copy, st_hdr_t *h)   /* 0: a valid commit record */
@@ -2734,6 +2745,7 @@ static int crl_fl_save(uint32_t k, const uint8_t *src, uint32_t len) { (void)k; 
 static int crl_fl_delete(uint32_t k) { (void)k; return -1; }
 #endif
 
+#if !CR_SEQ
 static void cu_loop_scan(void)                     /* which slots hold a loop */
 {
     uint32_t k;
@@ -2951,6 +2963,7 @@ static void cu_rec(void)
     }
     cr_post(CRE_LOOP, LP_REC, 0, 0);
 }
+#endif /* !CR_SEQ */
 /* ------------------------------------------------------------------ the loop editor --- */
 /* EDIT in the PLAY menu (the owner, 2026-10-11; a step sequencer since 2026-10-12: docs/LOOPER.md "The loop editor"):
  * the loop in RAM as a pattern of sixteenth-note steps (cr_loop.c cr_loop_ed_*: the steps are read from the events,
@@ -2968,6 +2981,7 @@ static void cu_rec(void)
  * The view: cu_le, rebuilt from the ISR's loop (IRQ off: two passes over <= 512 events) only when its events change
  * (crl.gen) or the cursor moves; the map (cu_le_map: the page's 64 steps, 104 bytes) is the editor's only buffer. A
  * page is the whole bars that fit 64 steps (cu_le_page): a loop longer than that (a long take) is paged by the cursor */
+#if !CR_SEQ
 static crl_edmap_t cu_le_map __attribute__((section(".pool")));
 static struct {
     uint16_t gen, c0, nstep;                       /* crl.gen then; the cursor's step; steps */
@@ -2976,6 +2990,7 @@ static struct {
     uint8_t ch;                                    /* .. one of its events is a chord (a voicing applies to it) */
     int8_t rat, cond, voic, chance;                /* the step's properties (cr_loop_ed_prop; -1: it has none) */
 } cu_le;
+#endif
 /* a loop event's chord name (its root and qx bytes): a progression's reference (cr_loop.h CRL_Q_PROG0) by its notes as
  * the progression has them now (an empty key: "-"), any other by cr_chord_name */
 static void cu_ev_name(uint32_t root, uint32_t qx, char r[4], char q[5], char sup[CR_SUP_MAX])
@@ -3006,15 +3021,17 @@ static const char *const CU_LE_COND[CRL_NCOND] = {"Always", "1:2", "2:2", "1:3",
                                                   "1st", "not 1st"};
 static const char *const CU_LE_RAT[CRL_NRATCH] = {"Off", "x2", "x3", "x4"};
 static const char *const CU_LE_FRAC[4] = {"", "1/4", "1/2", "3/4"};
-static void cu_le_voic_txt(char *d, uint32_t n)    /* the step's voicing: "Follow", "0", "+3", "-2"; none: "-" */
+static void cu_voic_txt(char *d, int32_t v, uint32_t n)   /* a step's voicing: "Follow", "0", "+3", "-2"; none: "-" */
 {
-    if (cu_le.voic < 0)
+    if (v < 0)
         cu_cpy(d, "-", n);
-    else if (!cu_le.voic)
+    else if (!v)
         cu_cpy(d, "Follow", n);
     else
-        cu_int(d, (int32_t)cu_le.voic - 13, cu_le.voic != 13, n);
+        cu_int(d, v - 13, v != 13, n);
 }
+#if !CR_SEQ
+static void cu_le_voic_txt(char *d, uint32_t n) { cu_voic_txt(d, cu_le.voic, n); }
 static uint32_t cu_le_per(void)                    /* steps a bar (a row of the grid): 16, 12 in 3/4 and 6/8 */
 {
     return (cr_snap.lsig % CRL_NSIG == CRL_SIG_44 ? 384u : 288u) / CRL_STEP;
@@ -3115,6 +3132,7 @@ static void cu_ledit_close(void)
  * view (however the menu was entered; EDIT is the menu's way into the editor). The METRO layer (SEQ held): its own
  * button, the click on / off as before. Every other layer, the Options, the naming page: nothing (the sound editor:
  * its MOD group, cu_tap) */
+#endif /* !CR_SEQ */
 static void cu_layer_close(void);
 static void cu_layer_pick(uint32_t l, int32_t i);
 static void cu_picker(cr_screen_t *s, const char *const *items, uint32_t n, uint32_t sel, uint32_t col,
@@ -3187,12 +3205,19 @@ static void cu_beat_post(int force)
     drums = 0;
 #endif
     cu_drums_ok = (uint8_t)drums;
+#if CR_SEQ                                        /* (the sequencer: the click alone; the drums play T5) */
+    on[0] = cs.metro;
+    on[1] = 0;
+    if (force || on[0] != cu_beat_sent[0])
+        cr_post(CRE_LOOP, SQ_OP_CONF, SQC_METRO, (int32_t)on[0]);
+#else
     on[0] = cs.metro && !drums;
     on[1] = cs.metro && drums;
     if (force || on[0] != cu_beat_sent[0])
         cr_post(CRE_LOOP, LP_METRO, 0, (int32_t)on[0]);
     if (force || on[1] != cu_beat_sent[1])
         cr_post(CRE_LOOP, LP_DRUMS, 0, (int32_t)on[1]);
+#endif
     cu_beat_sent[0] = (uint8_t)on[0];
     cu_beat_sent[1] = (uint8_t)on[1];
 }
@@ -3224,7 +3249,7 @@ static void cu_beat_chip(cr_screen_t *s, uint32_t now)
     cu_beat_track(now);
     s->beat_on = cu_drums_ok ? 2u : 1u;
     s->beat_n = (uint8_t)(cs.metro_sig == CRL_SIG_44 ? 4u : cs.metro_sig == CRL_SIG_34 ? 3u : 6u);
-    s->beat_pos = crl.bpos <= s->beat_n ? crl.bpos : 0u;
+    s->beat_pos = CR_BPOS <= s->beat_n ? CR_BPOS : 0u;
     if (cu_drums_ok) {
         s->beat_pulse = (uint8_t)cu_beat_pulse(0, now, 120u);
         s->beat_flash = (uint8_t)(cu_beat_pulse(1, now, 100u) != 0u);
@@ -3486,6 +3511,9 @@ static void cu_drum_screen(cr_screen_t *s)
     cu_hot_row(s, L_METRO);
     cu_row_trace(s, "metro", seen, sizeof seen);
 }
+#if CR_SEQ
+#include "cr_ui_seq.c"                       /* the step sequencer's GRID, PATTERN menu and patterns (docs/SEQUENCER.md) */
+#else
 static void cu_seq_tap(void)
 {
     if (cu.lock == L_METRO) {
@@ -3746,6 +3774,7 @@ static void cu_ledit_cells(cr_screen_t *s)
     cu_hot_row(s, L_LOOP);
 }
 
+#endif /* CR_SEQ */
 static int cu_loop_write(void);
 /* THE GLOBAL SAVE (SAVE held past the hold time, alone; the owner, 2026-10-11: "Hold Save button to manually do a
  * global save, instead of trying to auto-save settings at runtime. So if you power cycle without global saving it will
@@ -3785,6 +3814,7 @@ static void cu_gsave(void)
     }
     cu_gsave_now();
 }
+#if !CR_SEQ
 /* the transport's results (the ISR's CRL_DID_*) as messages; a deferred save once the loop stops */
 static uint32_t cu_did_seen;
 /* The loop in RAM -> its own slot, if it changed since it was loaded or saved (crl.dirty): the GLOBAL SAVE's part for
@@ -3900,6 +3930,7 @@ static void cu_loop_frame(void)
     if (cu.gsave_pend && !cu_playing() && cr_snap.lcap == CRL_CAP_NONE)
         cu_gsave_now();                            /* SAVE held while it played: now that it stopped */
 }
+#endif /* !CR_SEQ */
 
 /* -------------------------------------------------------------- actions --- */
 static void cu_unlatch(void);
@@ -3982,6 +4013,18 @@ static void cu_revert(void)
     cr_post(CRE_STICKY, 0, 0, cs.sticky);         /* (after cu_quiet's queued "off": LATCH as saved) */
     cu_loop_conf();                               /* the looper's settings and the metronome -> the ISR */
     cu_loop_flush("before a revert");             /* (a switch's staged save: written, it is not the revert's) */
+#if CR_SEQ
+    cu_sq_held_end();
+    fm1_irq_off();                                /* the sequencer: stopped now, its changes dropped, a pattern on its
+                                                   * way cancelled; the open pattern read from flash again */
+    cr_seq_stop(&csq, &cr);
+    csq.dirty = 0;
+    csq_stage_busy = 0;
+    fm1_irq_on();
+    cr_snap.lstate = CRL_STOPPED;
+    cr_snap.ldirty = 0;
+    cu_sq.q = 0;
+#else
     fm1_irq_off();                                /* the loop: stopped now (the PANIC is still queued), what it holds
                                                    * dropped, a switch on its way cancelled */
     cr_loop_stop(&crl, &cr);
@@ -3990,6 +4033,7 @@ static void cu_revert(void)
     fm1_irq_on();
     cr_snap.lstate = crl.state;
     cu_lp.q = cu_lp.want = cu_lp.adv_armed = 0;
+#endif
     cu_loop_load(cs.loop_slot, 1);
     cu_message("reverted", CR_COL_WHITE);
     cu_trace("save: reverted\n");
@@ -4191,6 +4235,13 @@ static void cu_home_tap(void)
         cu_save_close();
         return;
     }
+#if CR_SEQ
+    if (cu_sq.grid) {                             /* the GRID closes too: one HOME is home (docs/SEQUENCER.md) */
+        cu_sq_grid(0);
+        if (!cu.lock && !cu.opt_open && !cu.page)
+            return;                               /* (the view stays) */
+    }
+#endif
     if (cu.lock || cu.opt_open || cu.page)
         cu_close_all();
     else if (!cs.view_lock)                       /* home already: the next view, unless the view is locked */
@@ -4330,6 +4381,12 @@ static void cu_oct_tap(uint32_t b)
         cu_trace("loopedit: octave %d\n", (int)cu.octave);
         return;
     }
+#if CR_SEQ
+    if (b == B_OCTUP && cu_layer() == L_METRO && cu.mpage == 1u) {   /* the drums' Beat page: OCT+ fills T5 */
+        cu_sq_fill();
+        return;
+    }
+#endif
     if (cr_snap.lcap == CRL_CAP_STEP && (!cu_layer() || cu_layer() == L_LOOP) && !cu.opt_open && cu.page == PG_NONE) {
         cr_post(CRE_LOOP, LP_STEP, 0, b == B_OCTUP ? CRL_STEP_REST : CRL_STEP_BACK);   /* step entry: a rest / back */
         cu_trace("loop: step %s\n", b == B_OCTUP ? "rest" : "back");
@@ -4862,6 +4919,7 @@ static void cu_layer_pick(uint32_t l, int32_t i)   /* a white root / SELECT: the
             cu_engine_pick((uint32_t)i);
         }
         break;
+#if !CR_SEQ
     case L_LOOP:                                   /* KNOB 1: the length (the next take's) */
         if (i < (int32_t)CRL_NSYNC) {
             cs.loop_len = (uint8_t)i;
@@ -4875,6 +4933,7 @@ static void cu_layer_pick(uint32_t l, int32_t i)   /* a white root / SELECT: the
             }
         }
         break;
+#endif
     case L_METRO:                                  /* the time signature */
         if (i < (int32_t)CRL_NSIG) {
             cs.metro_sig = (uint8_t)i;
@@ -5239,6 +5298,7 @@ static void cu_layer_knob(uint32_t l, uint32_t knob, int32_t s)   /* KNOB 1..4 (
                                                     * and not be able to immediately play them": they always play, SELECT
                                                     * steps the engines) */
         break;
+#if !CR_SEQ
     case L_LOOP:                                   /* the PLAY menu. Page 1: LENGTH RATE QUANTIZE COUNT-IN; page 2
                                                     * (SELECT): LEVEL METRONOME. The loop editor: STEP, its LENGTH, the loop's
                                                     * STEPS, the step's VELOCITY */
@@ -5284,6 +5344,7 @@ static void cu_layer_knob(uint32_t l, uint32_t knob, int32_t s)   /* KNOB 1..4 (
         }
         cu_hot_set(L_LOOP, knob);                 /* (no popup: the cell turns hot) */
         break;
+#endif
     case L_METRO:                                  /* the SEQ layer: the preset page, the drums' pages (cu_drum_knob) */
         cu_drum_knob(knob, s);                    /* (no popup: the cell turns hot) */
         break;
@@ -5885,6 +5946,10 @@ static void cu_key_press(uint32_t k)
         cu.b3_pend = 0;
         cu_lock_tap();
     }
+#if CR_SEQ
+    if (cu_sq_key_press(k))                        /* the GRID, the PATTERN menu, T5's drum keys */
+        return;
+#endif
     if (k >= 25u && cu_fshort() && !cu_key_pick()) {   /* Full K Shorts: F#5 the chord keys, G5 chords on every key */
         cu_fsc_press(k - 25u);
         cu.key_note[k] = 0xFFu;
@@ -5977,6 +6042,10 @@ static void cu_key_release(uint32_t k)
 {
     cu.kheld &= ~(1u << k);
     cr_sense_land[k] = 0;
+#if CR_SEQ
+    if (cu_sq_key_release(k))                      /* the GRID's step held (a tap), a page key */
+        return;
+#endif
     if (cu_rt.key == k + 1u)                       /* the Routing page's held block (whatever page shows now) */
         cu_rt_release();
     if (k >= 25u && cu.fsc_t0[k - 25u]) {          /* Full K Shorts' switch let go */
@@ -6426,6 +6495,10 @@ static void cu_knob(uint32_t role, int32_t s)
     if (role == EN_ALGO && cu_bass_level_hold(s))  /* BASS held + ALGORITHM: the bass level */
         return;
     cu_activity();
+#if CR_SEQ
+    if (cu_sq_knob(role, s))                       /* a step held in the GRID, the PATTERN menu */
+        return;
+#endif
     if (cu.armed != NB && cu.hclosed) {            /* the button held again CLOSED its layer and is still down (the
                                                     * owner: "sometimes in the play menu turning the preset knob ends
                                                     * up changing the preset": LOOP held + PRESETS with the menu
@@ -6690,7 +6763,7 @@ static void cu_knob(uint32_t role, int32_t s)
         cu_trace("sound: part 1 pos %u %s\n", (unsigned)cs.bass_sound, cs.bass_sound ? psnd[1].name : "off");
         break;
     case EN_SELECT:
-        if (cr_route.clock_in && crl.ext_on) {    /* (GitHub issue 39) the clock's tempo, shown, not changed: a turn
+        if (cr_route.clock_in && CR_EXT_ON) {    /* (GitHub issue 39) the clock's tempo, shown, not changed: a turn
                                                    * here made it jump to 119 / 121 and back with the next pulse */
             cu_popup_num(cs.bpm, 0, "bpm", "clock in", CR_COL_WHITE, 20, 300, 14);
             break;
@@ -7679,6 +7752,7 @@ static void cr_ui_input(void)
     for (b = 0; b < NE; b++)
         if ((s = panel_enc(b)) != 0)
             cu_knob(b, s);
+#if !CR_SEQ
     if (cu.clear_t0) {                             /* D#4 held 1 s in the loop layer: CLEAR */
         if (!((cu.kheld >> 10) & 1u) || cu_layer() != L_LOOP || !cs.loop_keys)
             cu.clear_t0 = 0;
@@ -7687,6 +7761,7 @@ static void cr_ui_input(void)
             cr_post(CRE_LOOP, LP_CLEAR, 0, 0);
         }
     }
+#endif
 }
 
 /* ------------------------------------------------------------- the LEDs --- */
@@ -7849,7 +7924,11 @@ static void cr_leds(void)
     cu_led(nl, panel.btn[BT_EDIT], (cu.page == PG_EDIT || (cu.ledit && l == L_LOOP)) && blink);   /* blinks while the
                                                                        * editor is open (the sound's, the loop's) */
     cu_led(nl, panel.btn[BT_SAVE], cu.page == PG_SAVE);
-    cu_led(nl, panel.btn[BT_METRO], l == L_LOOP && (!cu.ledit || blink));   /* SEQ's cycle: blinking with EDIT in the
+#if CR_SEQ
+    cu_led(nl, panel.btn[BT_METRO], cu_sq.grid && !l);   /* SEQ: the GRID open */
+#else
+    cu_led(nl, panel.btn[BT_METRO], l == L_LOOP && (!cu.ledit || blink));
+#endif   /* SEQ's cycle: blinking with EDIT in the
                                                                        * loop editor, lit in the PLAY menu (one more
                                                                        * tap: the view), dark on the view. The click:
                                                                        * the PLAY menu's cell */
@@ -7924,6 +8003,11 @@ static void cr_leds(void)
         cu_led(cu.full_all ? nl : nf, CU_LK(26u), 1);
     }
     /* the roots: a layer's map, or the voiced notes where they sound */
+#if CR_SEQ
+    if (cu_sq_leds(nl, nd, own, blink))            /* the GRID's steps and tracks, the PATTERN menu's patterns */
+        ;
+    else
+#endif
     if (l == L_LOOP && cs.loop_keys && !cu.ledit) {   /* the slots: lit = a loop, blinking = the one selected (the
                                                     * PLAY menu with Keys = Play, the loop editor: the keys as on
                                                     * the view) */
@@ -8231,6 +8315,11 @@ static void cu_header(cr_screen_t *s)
                                                    * keyboard: no LOCK there, the latch waits; FM-1's LOCK is on LFO) */
         cu_cpy(s->right, "lock", sizeof s->right);
     /* the looper owns the top line while it runs: "Rec 2.3", "Rec" (the count-in), "Loop 1" */
+#if CR_SEQ
+    if (sn->lcap != CRL_CAP_NONE || sn->lstate == CRL_PLAYING || cu_sq.grid || cu_sq_t() || cu_sq.q)
+        cu_sq_header(s);                           /* (the sequencer: "P3 \267 T5" and the transport) */
+    else
+#endif
     if (sn->lcap != CRL_CAP_NONE || sn->lstate == CRL_PLAYING) {
         char b[8];
         s->mid_col = s->right_col = CR_COL_RED;
@@ -8680,6 +8769,7 @@ static void cu_key_cells(cr_screen_t *s)
            sizeof s->cell[0][3].value);
     cu_hot_row(s, L_KEY);
 }
+#if !CR_SEQ
 /* the PLAY menu's knob row (docs/LOOPER-MODES.md), two pages (SELECT). Page 1: Length (the next take's: Free, 1 .. 16
  * bars), Rate (x1/16 .. x4), Quantize (echoes), Count-in (gate: full on, narrow off); page 2: Level (bar), Metronome
  * (gate, On / Off), KNOB 3 / 4 free. Until 0.17: Quantize Count-in Level Keys, the length on SELECT; Keys is GLO's alone now */
@@ -9014,6 +9104,7 @@ static void cu_loopmenu(cr_screen_t *s, uint32_t now)
             cu_cpy(s->sub, "the first chord starts the take", sizeof s->sub);
     }
 }
+#endif /* !CR_SEQ */
 
 static int cu_arp_layer(uint32_t now);
 static void cu_layer_screen(cr_screen_t *s, uint32_t l)
@@ -9189,7 +9280,11 @@ static void cu_layer_screen(cr_screen_t *s, uint32_t l)
         s->star = (uint8_t)cu_fav_part(ce.part);   /* a favourite (KNOB 4 here): the star before its name */
         break;
     case L_LOOP:                                   /* the PLAY menu (no ring: a loop running shows the dial) */
+#if CR_SEQ
+        cu_sq_menu(s, cu_now());                   /* (the sequencer: the PATTERN menu) */
+#else
         cu_loopmenu(s, cu_now());
+#endif
         break;
     case L_METRO:                                  /* the SEQ layer: the beat's preset, the drums' pages */
         cu_drum_screen(s);
@@ -9877,6 +9972,13 @@ static void cr_build_screen(cr_screen_t *s, uint32_t now)
         cu_dial(s, now);
         return;
     }
+#if CR_SEQ
+    if (cu_sq.grid && !cu.opt_open) {              /* the GRID */
+        cu_sq_grid_screen(s, now);
+        cu_dial(s, now);
+        return;
+    }
+#endif
     if (cu.opt_open) {
         cu_options_screen(s);
         return;

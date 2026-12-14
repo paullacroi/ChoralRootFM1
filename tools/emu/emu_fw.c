@@ -22,6 +22,15 @@ const int8_t emu_keymap[6][EMU_NCOL] = {
 };
 
 #include "emu_firmware.h"
+#if CR_SEQ                                     /* (the state dump's beat line: the sequencer's click, no beat of its own) */
+#define EMU_LMETRO csq.metro
+#define EMU_LDRUMS 0u
+#define EMU_LRUN (csq.state == SQ_PLAYING)
+#else
+#define EMU_LMETRO crl.metro
+#define EMU_LDRUMS crl.drums
+#define EMU_LRUN crl.drum_run
+#endif
 #ifdef FM1_HOST_TK
 static void cmv_init(void);                       /* the Move takeover (cr_move.c, included at the end) */
 static void cmv_frame(void);
@@ -660,6 +669,52 @@ void emu_fw_dump(void)
     printf("  parts busy %u  octave %d master_q12 %u cpu %u%%  midi in %u out %u\n", (unsigned)cr_parts_busy(),
            (int)cu.octave, (unsigned)song.master_q12, (unsigned)(song.cpu_q8 * 100u / 256u),
            (unsigned)(mi_w - mi_r), (unsigned)(mo_w - mo_r));
+#if CR_SEQ
+    {
+        /* the step sequencer (CR_SEQ, cr_seq.c / cr_ui_seq.c): the transport, the open pattern, the GRID; then each
+         * track's steps as a line ('.' empty, 'x' a step, T5: its lanes, bit 0 KICK .. 4 OPEN, as a base-32 digit), cut at its length */
+        unsigned t, k, n[SQ_TRACKS];
+        for (t = 0; t < SQ_TRACKS; t++)
+            for (n[t] = 0, k = 0; k < SQ_STEPS; k++)
+                n[t] += csq.p.t[t].s[k].vel != 0;
+        printf("  seq: state %u rec %u sel %u pattern %u used %04X dirty %u next %u queued %u grid %u page %u lane %u "
+               "held %u cur %u bar %u beat %u steps %u/%u/%u/%u/%u swing %u transpose %d metro %u count-in %u loads %u "
+               "save-pending %u pend %u busy %u\n",
+               (unsigned)csq.state, (unsigned)csq.rec, (unsigned)csq.sel + 1u, (unsigned)cs.loop_slot + 1u,
+               (unsigned)cs.loop_used, (unsigned)csq.dirty, (unsigned)csq.next_on, (unsigned)cu_sq.q, (unsigned)cu_sq.grid,
+               (unsigned)cu_sq.page + 1u, (unsigned)cu_sq.lane, (unsigned)(cu_sq.hk ? cu_sq.hstep + 1u : 0u),
+               (unsigned)csq.cur + 1u, (unsigned)cr_snap.lbar, (unsigned)cr_snap.lbeat, n[0], n[1], n[2], n[3], n[4],
+               (unsigned)csq.p.swing, (int)csq.p.transpose, (unsigned)csq.metro, (unsigned)csq.count_in,
+               (unsigned)csq.loads, (unsigned)cu.gsave_pend, (unsigned)cu_sq.pend, (unsigned)csq_stage_busy);
+        for (t = 0; t < SQ_TRACKS; t++) {
+            const sq_track_t *tr = &csq.p.t[t];
+            printf("  seqT%u: len %u speed %u flags %u pos %u ", t + 1u, (unsigned)tr->len, (unsigned)tr->speed,
+                   (unsigned)tr->flags, (unsigned)cr_seq_pos(&csq, t));
+            for (k = 0; k < tr->len && k < SQ_STEPS; k++)
+                putchar(!tr->s[k].vel ? '.' : t == SQ_T_DRUM ? "0123456789ABCDEFGHIJKLMNOPQRSTUV"[tr->s[k].root & 31u] : 'x');
+            putchar('\n');
+        }
+        /* the beat (the SEQ layer, cr_drum.c): the preset, the beat on, the drums on in the looper and running, the
+         * kit, the layer's page, the step playing + 1, the hits so far (kick snare hats), the Beat page's knobs, the
+         * level, each drum's Chorus/Delay/Reverb sends and Level (kick snare hats, 3y303), Filter and Drive (3y304), the chip's beat */
+        printf("  drums: preset %u beat %u click %u drums %u ok %u run %u kit %u page %u now %u hits %u %u %u "
+               "x %u y %u density %u chaos %u level %u sends %u/%u/%u %u/%u/%u %u/%u/%u levels %u %u %u filters %u %u %u drives %u %u %u kick %u/%u/%u/%u snare %u/%u/%u/%u hats %u/%u/%u/%u bpos %u\n",
+               (unsigned)cs.beat_preset, (unsigned)cs.metro, (unsigned)EMU_LMETRO, (unsigned)EMU_LDRUMS,
+               (unsigned)cu_drums_ok, (unsigned)EMU_LRUN, (unsigned)cs.dr_kit, (unsigned)cu.mpage + 1u,
+               (unsigned)crd_now, (unsigned)crd_hitn[0], (unsigned)crd_hitn[1], (unsigned)crd_hitn[2],
+               (unsigned)cs.dr_x, (unsigned)cs.dr_y, (unsigned)cs.dr_dens, (unsigned)cs.dr_chaos, (unsigned)cs.dr_level,
+               (unsigned)cs.dr_fx[0][0], (unsigned)cs.dr_fx[0][1], (unsigned)cs.dr_fx[0][2],
+               (unsigned)cs.dr_fx[1][0], (unsigned)cs.dr_fx[1][1], (unsigned)cs.dr_fx[1][2],
+               (unsigned)cs.dr_fx[2][0], (unsigned)cs.dr_fx[2][1], (unsigned)cs.dr_fx[2][2],
+               (unsigned)cs.dr_lvl[0], (unsigned)cs.dr_lvl[1], (unsigned)cs.dr_lvl[2],
+               (unsigned)cs.dr_flt[0], (unsigned)cs.dr_flt[1], (unsigned)cs.dr_flt[2],
+               (unsigned)cs.dr_drv[0], (unsigned)cs.dr_drv[1], (unsigned)cs.dr_drv[2],
+               (unsigned)cs.dr[0][0], (unsigned)cs.dr[0][1], (unsigned)cs.dr[0][2], (unsigned)cs.dr[0][3],
+               (unsigned)cs.dr[1][0], (unsigned)cs.dr[1][1], (unsigned)cs.dr[1][2], (unsigned)cs.dr[1][3],
+               (unsigned)cs.dr[2][0], (unsigned)cs.dr[2][1], (unsigned)cs.dr[2][2], (unsigned)cs.dr[2][3],
+               (unsigned)CR_BPOS);
+    }
+#else
     {
         unsigned hid = 0, k;
         for (k = 0; k < crl.d.nev; k++)
@@ -684,8 +739,8 @@ void emu_fw_dump(void)
          * level, each drum's Chorus/Delay/Reverb sends and Level (kick snare hats, 3y303), Filter and Drive (3y304), the chip's beat */
         printf("  drums: preset %u beat %u click %u drums %u ok %u run %u kit %u page %u now %u hits %u %u %u "
                "x %u y %u density %u chaos %u level %u sends %u/%u/%u %u/%u/%u %u/%u/%u levels %u %u %u filters %u %u %u drives %u %u %u kick %u/%u/%u/%u snare %u/%u/%u/%u hats %u/%u/%u/%u bpos %u\n",
-               (unsigned)cs.beat_preset, (unsigned)cs.metro, (unsigned)crl.metro, (unsigned)crl.drums,
-               (unsigned)cu_drums_ok, (unsigned)crl.drum_run, (unsigned)cs.dr_kit, (unsigned)cu.mpage + 1u,
+               (unsigned)cs.beat_preset, (unsigned)cs.metro, (unsigned)EMU_LMETRO, (unsigned)EMU_LDRUMS,
+               (unsigned)cu_drums_ok, (unsigned)EMU_LRUN, (unsigned)cs.dr_kit, (unsigned)cu.mpage + 1u,
                (unsigned)crd_now, (unsigned)crd_hitn[0], (unsigned)crd_hitn[1], (unsigned)crd_hitn[2],
                (unsigned)cs.dr_x, (unsigned)cs.dr_y, (unsigned)cs.dr_dens, (unsigned)cs.dr_chaos, (unsigned)cs.dr_level,
                (unsigned)cs.dr_fx[0][0], (unsigned)cs.dr_fx[0][1], (unsigned)cs.dr_fx[0][2],
@@ -697,7 +752,7 @@ void emu_fw_dump(void)
                (unsigned)cs.dr[0][0], (unsigned)cs.dr[0][1], (unsigned)cs.dr[0][2], (unsigned)cs.dr[0][3],
                (unsigned)cs.dr[1][0], (unsigned)cs.dr[1][1], (unsigned)cs.dr[1][2], (unsigned)cs.dr[1][3],
                (unsigned)cs.dr[2][0], (unsigned)cs.dr[2][1], (unsigned)cs.dr[2][2], (unsigned)cs.dr[2][3],
-               (unsigned)crl.bpos);
+               (unsigned)CR_BPOS);
         /* 0.18: the loop editor's page and its cursor step's properties (-1: none), its notes' part of a step
          * (quarters; 0: whole steps); the pass of the loop (mod 12); the steps that have a property; the loop voices
          * in use (sounding or a ratchet between two hits) */
@@ -732,6 +787,7 @@ void emu_fw_dump(void)
                 printf(" hit -\n");
         }
     }
+#endif
     {   /* the loop's parts (0.18): its voices sounding by part (a recorded Split Bass bass-side note: the bass part),
          * its live events of the bass side, the notes on the engine's main / bass streams (looped and played) */
         unsigned k, lc = 0, lb = 0, be = 0, sm = 0, sb = 0;
@@ -742,8 +798,10 @@ void emu_fw_dump(void)
             else if (v->used)
                 lc++;
         }
+#if !CR_SEQ
         for (k = 0; k < crl.d.nev; k++)
             be += !(crl.d.ev[k].layer & CRL_HID) && CRL_EV_BASS(&crl.d.ev[k]);
+#endif
         for (k = 0; k < 128u; k++) {
             sm += cr_sounding(&cr, CR_STREAM_MAIN, (uint8_t)k) != 0;
             sb += cr_sounding(&cr, CR_STREAM_BASS, (uint8_t)k) != 0;

@@ -43,6 +43,8 @@ fi
 # not: with it the picker would show twelve engines, one more than the settings record has places for), linked with
 # v0.29.2's own emulator objects (its tools/emu/build.sh); its generated headers from ITS OWN generators
 if [ ! -f "$OLD/firmware/src/eng_phase.c" ]; then
+    git rev-parse -q --verify "$REF^{commit}" >/dev/null ||
+        { echo "$REF: not in this clone (a shallow one? fetch the tags: git fetch --tags)"; exit 1; }
     mkdir -p "$OLD" && git archive "$REF" | tar -x -C "$OLD" || { echo "$REF: git archive failed"; exit 1; }
 fi
 export DYLD_FALLBACK_LIBRARY_PATH="${DYLD_FALLBACK_LIBRARY_PATH:-/opt/homebrew/lib}"   # (Pillow's Raqm; /bin/sh drops it)

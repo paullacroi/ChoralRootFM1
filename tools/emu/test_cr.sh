@@ -3332,7 +3332,8 @@ done
 [ "$(grep -c 'parts busy' "$GL")" -ge 3 ] && [ "$(last_busy "$GL")" = 0 ] && ok "cr_grain: every part silent 2 s after the release" ||
     bad "cr_grain: $(last_busy "$GL") voices still sounding 2 s after the release"
 
-sh tools/emu/test_retired.sh >"$OUT/test_retired.log" 2>&1 || fail=1
+sh tools/emu/test_retired.sh >"$OUT/test_retired.log" 2>&1 ||
+    bad "test_retired.sh: $(LC_ALL=C grep -av '^  ok' "$OUT/test_retired.log" | tail -1) ($OUT/test_retired.log)"
 LC_ALL=C grep -a '^retired\|^  ok\|^  FAIL' "$OUT/test_retired.log"
 
 echo "determinism"

@@ -195,7 +195,8 @@ const crObjs = [[1, per(S5, PER5, 7)], [6, rnd(3080, 8)], [8, rnd(3612, 9)], [9,
 // version 2 (0.46-seq.3: the speeds x1 .. x32 steps a bar; nothing else changed): PAT_EMPTY2_HEX, PAT_FULL2_HEX; and in
 // version 3 (0.46-seq.4: four tracks, the empty T3 left out, T4 and T5 now T3 and T4): PAT_EMPTY3_HEX, PAT_FULL3_HEX;
 // and in version 4 (0.46-seq.5: T3 holds T1's bass line, flags 2; a new pattern's T1-T3 a bar a step, its T4 1/16):
-// PAT_EMPTY4_HEX, PAT_FULL4_HEX
+// PAT_EMPTY4_HEX, PAT_FULL4_HEX; and in version 5 (0.46-seq.7: each track's swing, the full one's 66 58 50 75):
+// PAT_EMPTY5_HEX, PAT_FULL5_HEX
 const PAT_EMPTY_HEX = "43525331010532001004000000000000000000001004000000000000000000001004000000000000000000001004000000000000000000001004000000000000" +
   "00000000";
 const PAT_FULL_HEX = "43525331010542fb1004000011110000000000003c0064043c0064043c0064043c0064040c050100000800000000000040d2d0080d4310040000000000000000" +
@@ -214,32 +215,39 @@ const PAT_EMPTY4_HEX = "43525331040432001000000000000000000000001000000000000000
 const PAT_FULL4_HEX = "43525331040442fb1000000011110000000000003c0064043c0064043c0064043c0064040c080100000800000000000040d2d0080d4310000200444400000000" +
   "0000245a02245a02245a02245a024007000055555555555555550164086408640864016408640864086401640864086408640164086408640864016408640864" +
   "0864016408640864086401640864086408640164086408640864";
+const PAT_EMPTY5_HEX = "4352533105043200100000320000000000000000100000320000000000000000100000320000000000000000100700320000000000000000";
+const PAT_FULL5_HEX = "43525331050442fb1000004211110000000000003c0064043c0064043c0064043c0064040c08013a000800000000000040d2d0080d4310000232444400000000" +
+  "0000245a02245a02245a02245a024007004b55555555555555550164086408640864016408640864086401640864086408640164086408640864016408640864" +
+  "0864016408640864086401640864086408640164086408640864";
 {
   const hex = (h) => Uint8Array.from(h.match(/../g).map((x) => parseInt(x, 16)));
   for (const [v, eh, fh] of [[1, PAT_EMPTY_HEX, PAT_FULL_HEX], [2, PAT_EMPTY2_HEX, PAT_FULL2_HEX], [3, PAT_EMPTY3_HEX, PAT_FULL3_HEX],
-                             [4, PAT_EMPTY4_HEX, PAT_FULL4_HEX]]) {
+                             [4, PAT_EMPTY4_HEX, PAT_FULL4_HEX], [5, PAT_EMPTY5_HEX, PAT_FULL5_HEX]]) {
     const e = patternHeader(hex(eh)), f = patternHeader(hex(fh)), sp = v < 4 ? "1/16,1/16,1/16,1/16" : "1,1,1,1/16";
     ok(e && e.valid && e.steps === 0 && e.swing === 50 && e.tracks.length === 4 && e.version === v &&
-       e.tracks.every((t) => t.len === 16 && !t.muted && !t.src) && e.tracks.map((t) => PAT_SPEEDS[t.speed]).join() === sp,
+       e.tracks.every((t) => t.len === 16 && !t.muted && !t.src && t.swing === 50) && e.tracks.map((t) => PAT_SPEEDS[t.speed]).join() === sp,
        `patterns: an empty record (version ${v}) reads (16 steps a track at ${sp}, swing 50, no step)`);
     ok(f && f.valid && f.steps === 41 && f.swing === 66 && f.transpose === -5 && f.tracks.map((t) => t.steps).join() === "4,1,4,32" &&
        f.tracks[1].len === 12 && PAT_SPEEDS[f.tracks[1].speed] === "1/24" && f.tracks[1].muted && f.tracks[3].len === 64 &&
-       f.tracks[2].src === (v < 4 ? 0 : 1),
-       `patterns: the full record (version ${v}) reads as the firmware packed it (steps per track, lengths, speed, mute, swing, transpose${v < 4 ? "" : ", T3 T1's line"})`);
+       f.tracks[2].src === (v < 4 ? 0 : 1) && f.tracks.map((t) => t.swing).join() === (v < 5 ? "66,66,66,66" : "66,58,50,75"),
+       `patterns: the full record (version ${v}) reads as the firmware packed it (steps per track, lengths, speed, mute, swing, transpose${v < 4 ? "" : ", T3 T1's line"}${v < 5 ? ", the pattern's swing on each track" : ", each track's swing"})`);
   }
   ok(!patternHeader(Uint8Array.from(hex(PAT_EMPTY_HEX), (b, i) => (i === 9 ? 7 : b))).valid &&
      patternHeader(Uint8Array.from(hex(PAT_EMPTY2_HEX), (b, i) => (i === 9 ? 9 : b))).valid &&
      !patternHeader(Uint8Array.from(hex(PAT_EMPTY2_HEX), (b, i) => (i === 9 ? 10 : b))).valid &&
      !patternHeader(Uint8Array.from(hex(PAT_EMPTY2_HEX), (b, i) => (i === 4 ? 3 : b))).valid &&
-     !patternHeader(Uint8Array.from(hex(PAT_EMPTY4_HEX), (b, i) => (i === 4 ? 5 : b))).valid &&
+     !patternHeader(Uint8Array.from(hex(PAT_EMPTY5_HEX), (b, i) => (i === 4 ? 6 : b))).valid &&
+     !patternHeader(Uint8Array.from(hex(PAT_EMPTY5_HEX), (b, i) => (i === 8 + 3 ? 76 : b))).valid &&
+     !patternHeader(Uint8Array.from(hex(PAT_EMPTY5_HEX), (b, i) => (i === 8 + 3 ? 0 : b))).valid &&
+     !patternHeader(Uint8Array.from(hex(PAT_EMPTY4_HEX), (b, i) => (i === 8 + 3 ? 50 : b))).valid &&
      !patternHeader(Uint8Array.from(hex(PAT_EMPTY3_HEX), (b, i) => (i === 4 ? 2 : b))).valid,
-     "patterns: a version 1 speed past 6, a version 2 speed past 9, version 3 of five tracks, version 5, version 2 of four: not valid");
+     "patterns: a version 1 speed past 6, a version 2 speed past 9, version 3 of five tracks, version 6, a version 5 track swing of 76 or 0, a version 4 track swing byte, version 2 of four: not valid");
   ok(patternHeader(Uint8Array.from(hex(PAT_EMPTY4_HEX), (b, i) => (i === 8 + 24 + 2 ? 4 : b))).tracks[2].src === 2 &&
      !patternHeader(Uint8Array.from(hex(PAT_EMPTY4_HEX), (b, i) => (i === 8 + 2 ? 2 : b))).valid &&
      !patternHeader(Uint8Array.from(hex(PAT_EMPTY4_HEX), (b, i) => (i === 8 + 24 + 2 ? 6 : b))).valid &&
      !patternHeader(Uint8Array.from(hex(PAT_EMPTY3_HEX), (b, i) => (i === 8 + 24 + 2 ? 2 : b))).valid,
      "patterns: T3's source (version 4) read; a source on T1, past T2, or in a version 3 record: not valid");
-  const full = hex(PAT_FULL4_HEX);
+  const full = hex(PAT_FULL5_HEX);
   ok(!patternHeader(full.slice(0, -1)).valid && !patternHeader(Uint8Array.from([...full, 0])).valid &&
      !patternHeader(Uint8Array.from(full, (b, i) => (i === 3 ? 0x32 : b))).valid && patternHeader(new Uint8Array(0)) === null,
      "patterns: a byte short, a byte too many, another magic: not valid; no bytes: empty");
@@ -249,12 +257,12 @@ const PAT_FULL4_HEX = "43525331040442fb1000000011110000000000003c0064043c0064043
      "patterns: an object of one pattern and its parts; two empty: no bytes; lengths that do not add up: null");
   const spec = { swing: 66, transpose: -5, tracks: [
     { steps: [0, 4, 8, 12].map((k) => ({ k, root: 60, vel: 100, len: 4 })) },
-    { len: 12, speed: 8, muted: true, steps: [{ k: 11, root: 64, qx: 0xD2, vel: 80, len: 8, st0: 1 | 3 << 2, st1: 3 | 2 << 5 }] },
-    { src: 1, steps: [2, 6, 10, 14].map((k) => ({ k, root: 36, vel: 90, len: 2 })) },
-    { len: 64, steps: Array.from({ length: 32 }, (_, i) => ({ k: 2 * i, root: (2 * i) % 8 ? 8 : 1, vel: 100 })) }] };
+    { len: 12, speed: 8, muted: true, swing: 58, steps: [{ k: 11, root: 64, qx: 0xD2, vel: 80, len: 8, st0: 1 | 3 << 2, st1: 3 | 2 << 5 }] },
+    { src: 1, swing: 50, steps: [2, 6, 10, 14].map((k) => ({ k, root: 36, vel: 90, len: 2 })) },
+    { len: 64, swing: 75, steps: Array.from({ length: 32 }, (_, i) => ({ k: 2 * i, root: (2 * i) % 8 ? 8 : 1, vel: 100 })) }] };
   const enc = patternRecord(spec);
-  ok(enc.length === full.length && enc.every((b, i) => b === full[i]) && patternRecord().every((b, i) => b === hex(PAT_EMPTY4_HEX)[i]),
-     "patterns: patternRecord packs byte for byte as the firmware (the full and the empty record, version 4)");
+  ok(enc.length === full.length && enc.every((b, i) => b === full[i]) && patternRecord().every((b, i) => b === hex(PAT_EMPTY5_HEX)[i]),
+     "patterns: patternRecord packs byte for byte as the firmware (the full and the empty record, version 5)");
   ok(objectName(64) === "patterns 1-2" && objectName(71) === "patterns 15-16" && CR_SEQ_BACKUP_IDS.includes(64) &&
      !CR_SEQ_BACKUP_IDS.includes(40) && CR_SEQ_BACKUP_IDS.length === CR_BACKUP_IDS.length - 2, "patterns: names, the sequencer's ids (64..71, no 40..49)");
   // a looper archive onto the sequencer's firmware: its loops skipped and never sent, the rest restored; the

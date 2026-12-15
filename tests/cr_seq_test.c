@@ -168,8 +168,9 @@ int main(void)
         sq_pat_t f;
         cr_seq_pat_init(&f);
         ok(f.t[0].len == 16 && f.t[0].speed == SQ_SPEED_BAR && f.t[1].speed == SQ_SPEED_BAR &&
-           f.t[SQ_T_BASS].speed == SQ_SPEED_BAR && f.t[SQ_T_DRUM].speed == SQ_SPEED_16 && f.swing == 50,
-           "init: 16 steps a track, T1-T3 a bar a step, T4 1/16, swing 50");
+           f.t[SQ_T_BASS].speed == SQ_SPEED_BAR && f.t[SQ_T_DRUM].speed == SQ_SPEED_16 && f.swing == 50 &&
+           f.t[0].swing == 50 && f.t[SQ_T_DRUM].swing == 50,
+           "init: 16 steps a track, T1-T3 a bar a step, T4 1/16, swing 50 (the pattern's, each track's)");
     }
     ok(cr_seq_step_ticks(SQ_SPEED_16) == 24 && cr_seq_step_ticks(0) == 384 && cr_seq_step_ticks(1) == 192 &&
        cr_seq_step_ticks(9) == 12, "speeds: 1/16 a 16th (24 ticks), 1 a bar of 4/4 (384), 1/2 a half (192), 1/32 (12)");
@@ -227,7 +228,7 @@ int main(void)
     reset();
     put(0, 1, 60, CR_Q_MAJ, 100, 4);
     S.p.t[0].speed = 0;
-    S.p.swing = 75;
+    S.p.t[0].swing = 75;
     t0 = S.rt;
     cr_seq_play(&S, &C);
     to_tick(t0 + 384 + 30);
@@ -239,12 +240,26 @@ int main(void)
     reset();
     put(0, 1, 60, CR_Q_MAJ, 100, 1);
     put(0, 2, 60, CR_Q_MAJ, 100, 1);
-    S.p.swing = 75;
+    S.p.t[0].swing = 75;
     t0 = S.rt;
     cr_seq_play(&S, &C);
     to_tick(t0 + 60);
     ok(hits(CR_STREAM_MAIN, t0 + 35, t0 + 37) == 1 && hits(CR_STREAM_MAIN, t0 + 23, t0 + 25) == 0, "swing 75: step 2 at 36");
     ok(hits(CR_STREAM_MAIN, t0 + 47, t0 + 49) == 1, "swing: step 3 on the grid");
+    cr_seq_stop(&S, &C);
+
+    /* ---- each track its own swing (0.46-seq.7): T1 straight, T3 at 75, both 1/16 */
+    reset();
+    put(0, 1, 60, CR_Q_MAJ, 100, 1);
+    put(SQ_T_BASS, 1, 36, 0, 100, 1);
+    S.p.swing = 75;                                  /* (the pattern's byte: what the Pattern page set last, not played) */
+    S.p.t[SQ_T_BASS].swing = 75;
+    t0 = S.rt;
+    cr_seq_play(&S, &C);
+    to_tick(t0 + 60);
+    ok(hits(CR_STREAM_MAIN, t0 + 23, t0 + 25) == 1 && hits(CR_STREAM_MAIN, t0 + 35, t0 + 37) == 0 &&
+       first_note(CR_STREAM_BASS, t0 + 35, t0 + 37) == 36 && first_note(CR_STREAM_BASS, t0 + 23, t0 + 25) < 0,
+       "swing per track: T1 (50) step 2 at 24, T3 (75) step 2 at 36");
     cr_seq_stop(&S, &C);
 
     /* ---- conditions: 1:2 plays on passes 1, 3, 5 (counted from 1); 1st only on the first */
@@ -645,14 +660,31 @@ int main(void)
         a.t[1].len = 12; a.t[2].speed = 9; a.t[3].speed = 0; a.t[3].flags = SQ_TF_MUTE;
         a.t[2].flags = (uint8_t)(SQ_TF_MUTE | SQ_SRC_OF(1));
         a.swing = 66; a.transpose = -5;
+        for (t = 0; t < SQ_TRACKS; t++) a.t[t].swing = (uint8_t)(50u + 7u * t);
         a.t[0].s[0].st0 = a.t[0].s[0].st1 = 0;
         len = cr_seq_pack(&a, buf);
         ok(len <= SQ_PACK_OUT && len >= SQ_PACK_OUT - 10u, "a full pattern packs to SQ_PACK_OUT at most");
         ok(cr_seq_unpack(&b, buf, len) == (int)len && !memcmp(&a, &b, sizeof a), "unpack: the same pattern");
         cr_seq_pat_init(&a);
         len = cr_seq_pack(&a, buf);
-        ok(len == 8u + 12u * SQ_TRACKS && buf[4] == 4u && buf[5] == 4u, "an empty pattern: 56 bytes, version 4, 4 tracks");
+        ok(len == 8u + 12u * SQ_TRACKS && buf[4] == 5u && buf[5] == 4u && buf[8u + 3u] == 50u && buf[8u + 39u] == 50u,
+           "an empty pattern: 56 bytes, version 5, 4 tracks, each swing 50");
         ok(cr_seq_unpack(&b, buf, len) == (int)len, "an empty one unpacks");
+        buf[8u + 12u + 3u] = 75;                     /* (T2's swing) */
+        ok(cr_seq_unpack(&b, buf, len) == (int)len && b.t[1].swing == 75 && b.t[0].swing == 50 && b.swing == 50,
+           "version 5: each track's swing read");
+        buf[8u + 12u + 3u] = 76;
+        ok(!cr_seq_unpack(&b, buf, len), "version 5: a track's swing past 75 refused");
+        buf[8u + 12u + 3u] = 0;
+        ok(!cr_seq_unpack(&b, buf, len), "version 5: a track's swing 0 refused");
+        buf[4] = 4;                                  /* version 4: the track bytes 0, the pattern's swing on each */
+        buf[6] = 62;
+        for (t = 0; t < SQ_TRACKS; t++) buf[8u + 12u * t + 3u] = 0;
+        ok(cr_seq_unpack(&b, buf, len) == (int)len && b.swing == 62 && b.t[0].swing == 62 && b.t[SQ_T_DRUM].swing == 62,
+           "version 4: every track takes the pattern's swing (62)");
+        buf[8u + 3u] = 60;
+        ok(!cr_seq_unpack(&b, buf, len), "version 4: a track's swing byte not 0 refused");
+        buf[8u + 3u] = 0;
         buf[8u + 24u + 2u] = SQ_SRC_OF(1);           /* (T3's flags: whose line) */
         ok(cr_seq_unpack(&b, buf, len) == (int)len && (b.t[SQ_T_BASS].flags & SQ_TF_SRC) == SQ_SRC_OF(1),
            "version 4: T3's source read (T2's line)");
@@ -685,6 +717,7 @@ int main(void)
                 }
                 if (v < 3u) {
                     ok(cr_seq_unpack(&b, buf, n) == (int)n && b.swing == 55 && b.transpose == -2 &&
+                       b.t[0].swing == 55 && b.t[SQ_T_DRUM].swing == 55 &&
                        b.t[0].len == 12 && b.t[0].s[0].root == 60 && b.t[0].s[0].qx == CR_Q_MIN << 4 &&
                        b.t[1].len == 13 && b.t[1].s[1].root == 61 &&
                        b.t[SQ_T_BASS].len == 15 && b.t[SQ_T_BASS].s[3].root == 63 && b.t[SQ_T_BASS].s[3].vel == 93 &&
@@ -703,8 +736,8 @@ int main(void)
             }
             buf[4] = 1; buf[8 + 1] = 7;
             ok(cr_seq_unpack(&b, buf, n) == 0, "a version 1 speed past x2: refused");
-            buf[4] = 5; buf[5] = 4;
-            ok(cr_seq_unpack(&b, buf, n) == 0, "version 5: refused");
+            buf[4] = 6; buf[5] = 4;
+            ok(cr_seq_unpack(&b, buf, n) == 0, "version 6: refused");
         }
         a.t[0].s[3].root = 60; a.t[0].s[3].vel = 100; a.t[0].s[3].len = 4;
         len = cr_seq_pack(&a, buf);

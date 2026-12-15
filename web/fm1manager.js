@@ -518,11 +518,14 @@ export function managerPatterns(objs) {
     return { slot: i + 1, id, used: !!(h && h.valid && h.steps), header: h };
   });
 }
+// (the swing: one for the pattern when every track has the same, else each track's, 50 % left out)
+const mgSameSwing = (h) => h.tracks.every((t) => t.swing === h.tracks[0].swing);
 export const patternSummary = (h) => (!h || (h.valid && !h.steps) ? "empty" : !h.valid ? "unreadable record" :
   `${h.steps} step${h.steps === 1 ? "" : "s"} · ` + h.tracks.map((t, i) => (t.steps ? `${PAT_TRACK_NAMES[i]} ${t.steps}${t.len !== 16 ? `/${t.len}` : ""}` +
   `${t.speed !== PAT_SPEED_NEW[i] ? ` ${PAT_SPEEDS[t.speed]}` : ""}${t.src ? ` (${PAT_SOURCES[t.src]}'s bass)` : ""}` +
-  `${t.muted ? " muted" : ""}` : "")).filter(Boolean).join(" · ") +
-  (h.swing !== 50 ? ` · swing ${h.swing}%` : "") + (h.transpose ? ` · transpose ${h.transpose > 0 ? "+" : ""}${h.transpose}` : ""));
+  `${!mgSameSwing(h) && t.swing !== 50 ? ` swing ${t.swing}%` : ""}${t.muted ? " muted" : ""}` : "")).filter(Boolean).join(" · ") +
+  (mgSameSwing(h) && h.tracks[0].swing !== 50 ? ` · swing ${h.tracks[0].swing}%` : "") +
+  (h.transpose ? ` · transpose ${h.transpose > 0 ? "+" : ""}${h.transpose}` : ""));
 export function keepPattern(objs, slot, { firmware = null, created } = {}) {
   const { parts, rec } = mgPatGet(objs, mgPatN(slot)), h = patternHeader(rec);
   if (!parts || (h && !h.valid)) throw new Error(`Pattern ${slot} does not hold a readable pattern`);

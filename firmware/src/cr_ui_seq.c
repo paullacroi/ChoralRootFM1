@@ -629,7 +629,7 @@ static void cu_sq_menu_knob(uint32_t knob, int32_t s)   /* the PATTERN menu: KNO
         return;
     }
     if (cu_sq.mpage == CU_SQ_MP_PAT) {
-        if (knob == 0u)
+        if (knob == 0u)                            /* the swing of every track (each has its own on its page) */
             cr_post(CRE_LOOP, SQ_OP_CONF, SQC_SWING, cu_sq_clamp((int32_t)csq.p.swing + s, SQ_SWING_MIN, SQ_SWING_MAX));
         else if (knob == 1u)
             cr_post(CRE_LOOP, SQ_OP_CONF, SQC_TRANSPOSE, cu_sq_clamp((int32_t)csq.p.transpose + s, -12, 12));
@@ -647,6 +647,11 @@ static void cu_sq_menu_knob(uint32_t knob, int32_t s)   /* the PATTERN menu: KNO
     case 1:
         cr_post(CRE_LOOP, SQ_OP_TRACK, t,
                 (int32_t)(SQT_SPEED << 8 | (uint32_t)cu_sq_clamp((int32_t)tr->speed + s, 0, SQ_NSPEED - 1)));
+        break;
+    case 2:                                        /* the track's swing (the owner, 0.46-seq.7: "individuel pour chaque
+                                                    * piste"; the Pattern page's sets all four) */
+        cr_post(CRE_LOOP, SQ_OP_TRACK, t,
+                (int32_t)(SQT_SWING << 8 | (uint32_t)cu_sq_clamp((int32_t)tr->swing + s, SQ_SWING_MIN, SQ_SWING_MAX)));
         break;
     case 3:                                        /* mute: right on, left off (as the GRID's MUTE key) */
         if ((s > 0) != ((tr->flags & SQ_TF_MUTE) != 0u))
@@ -920,10 +925,10 @@ static void cu_sq_grid_screen(cr_screen_t *s, uint32_t now)   /* the GRID (no la
 }
 static void cu_sq_menu(cr_screen_t *s, uint32_t now)   /* the PATTERN menu (L_LOOP) */
 {
-    static const char *const LB[CU_SQ_NMPG][4] = {{"Length", "Speed", "", "Mute"}, {"Swing", "Transpose", "Level", ""},
+    static const char *const LB[CU_SQ_NMPG][4] = {{"Length", "Speed", "Swing", "Mute"}, {"Swing all", "Transpose", "Level", ""},
                                                   {"Beat", "Count-in", "Click", "Meter"}};
     static const char *const BEAT[3] = {"Off", "Click", "Drums"};
-    uint32_t t = cu_sq_t();
+    uint32_t t = cu_sq_t(), k;
     const sq_track_t *tr = &csq.p.t[t];
     cr_cell_t *c = s->cell[0];
     const char *pg[CU_SQ_NMPG] = {CU_SQ_TRK[t], "Pattern", "Metronome"};
@@ -941,14 +946,22 @@ static void cu_sq_menu(cr_screen_t *s, uint32_t now)   /* the PATTERN menu (L_LO
         cu_int(c[2].value, cs.metro_vol, 0, sizeof c[2].value);
         cu_cpy(c[3].value, CU_SIG[cs.metro_sig % CRL_NSIG], sizeof c[3].value);
     } else if (cu_sq.mpage == CU_SQ_MP_PAT) {
-        cu_int(c[0].value, csq.p.swing, 0, sizeof c[0].value);
-        cu_cat(c[0].value, "%", sizeof c[0].value);
+        for (k = 0; k < SQ_TRACKS && csq.p.t[k].swing == csq.p.swing; k++)
+            ;
+        if (k < SQ_TRACKS)                         /* (a track's own since: "mixed") */
+            cu_cpy(c[0].value, "mixed", sizeof c[0].value);
+        else {
+            cu_int(c[0].value, csq.p.swing, 0, sizeof c[0].value);
+            cu_cat(c[0].value, "%", sizeof c[0].value);
+        }
         cu_int(c[1].value, csq.p.transpose, csq.p.transpose != 0, sizeof c[1].value);
         cu_int(c[2].value, cs.loop_level, 0, sizeof c[2].value);
         cu_cat(c[2].value, "%", sizeof c[2].value);
     } else {
         cu_int(c[0].value, tr->len, 0, sizeof c[0].value);
         cu_cpy(c[1].value, CU_SQ_SPEED[tr->speed % SQ_NSPEED], sizeof c[1].value);
+        cu_int(c[2].value, tr->swing, 0, sizeof c[2].value);
+        cu_cat(c[2].value, "%", sizeof c[2].value);
         cu_cpy(c[3].value, tr->flags & SQ_TF_MUTE ? "On" : "Off", sizeof c[3].value);
     }
     cu_cpy(s->foot, cu_sq.cpy ? "OCT+: copy over it \267 OCT-: no" : "keys: pattern, track \267 GLO + key: copy",
@@ -1037,6 +1050,7 @@ static void cu_sq_fill(void)
     memset(&csq_tstage, 0, sizeof csq_tstage);
     csq_tstage.len = 32;
     csq_tstage.speed = SQ_SPEED_16;    /* (the map's sixteenths) */
+    csq_tstage.swing = csq.p.t[SQ_T_DRUM].swing;   /* (T4's swing kept) */
     for (st = 0; st < 32u; st++) {
         uint32_t lanes = 0, acc = 0, h;
         if ((a = crd_beat_at(0, st)) != 0)

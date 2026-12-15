@@ -54,7 +54,10 @@ enum { SQ_KICK, SQ_SNARE, SQ_CLAP, SQ_HAT, SQ_OPEN };   /* T4's lanes: bit n of 
  * note (qx 0); T4: root the lanes. len: quarter steps (1 .. 255; T5: unused). st0 / st1: the loop editor's step
  * properties (cr_loop.h CRL_C_*, CRL_NVOIC, CRL_CHANCE_PCT) */
 typedef struct { uint8_t root, qx, vel, len, st0, st1; } sq_step_t;
-typedef struct { sq_step_t s[SQ_STEPS]; uint8_t len, speed, flags, rsv; } sq_track_t;
+/* a track: its steps, length (1..64), speed (SQ_NSPEED), flags (SQ_TF_*), swing (SQ_SWING_MIN..MAX, its own since
+ * 0.46-seq.7, record version 5; was a spare byte). A pattern: its tracks, the swing last set for all of them
+ * (the PATTERN menu's Pattern page; each track plays its own), the transpose */
+typedef struct { sq_step_t s[SQ_STEPS]; uint8_t len, speed, flags, swing; } sq_track_t;
 typedef struct { sq_track_t t[SQ_TRACKS]; uint8_t swing; int8_t transpose; uint8_t rsv[2]; } sq_pat_t;
 
 enum { SQ_STOPPED, SQ_COUNTIN, SQ_PLAYING };

@@ -87,9 +87,11 @@ These are the loop editor's step properties, with the same values and encodings 
 `CRL_CHANCE_PCT`).
 
 A pattern also has:
-- **Swing**, 50 to 75 %: every second step of a ×16 track is late by up to half a step. A track of another speed of
-  eighths or shorter (×8 and up) swings its own second steps by the same share; slower tracks are not swung (0.46-seq.3:
-  a chord a bar swung would land a fifth of a bar late).
+- **Swing**, 50 to 75 %, each track its own since 0.46-seq.7 (the owner: "individuel pour chaque piste plutôt que
+  global", with the Pattern page's knob kept for all of them): every second step of a 1/16 track is late by up to half
+  a step. A track of another speed of eighths or shorter (1/8 and up) swings its own second steps by the same share;
+  slower tracks are not swung (0.46-seq.3: a chord a bar swung would land a fifth of a bar late). The pattern's `swing`
+  is what the Pattern page set last for all four (shown `mixed` once a track differs).
 - **Transpose**, -12 to +12: it moves T1 to T4 when they play. Drums do not move. A progression's chord moves within
   -7 to +7, as in the loop editor.
 
@@ -211,8 +213,8 @@ A layer like the others: hold to open, OCT-, HOME or PLAY held again to close.
 
   | | KNOB 1 | KNOB 2 | KNOB 3 | KNOB 4 |
   | --- | --- | --- | --- | --- |
-  | the track's (`T1 Chords` ..) | **Length** (1-64 steps) | **Speed** (1 .. 1/32; ×1 .. ×32 until 0.46-seq.4) | (empty: kept for the track's sound, not built, ["As built"](#as-built-046-seq1)) | **Mute** |
-  | Pattern | **Swing** | **Transpose** | **Level** (the sequencer's velocity, %) | — |
+  | the track's (`T1 Chords` ..) | **Length** (1-64 steps) | **Speed** (1 .. 1/32; ×1 .. ×32 until 0.46-seq.4) | **Swing** (the track's, 0.46-seq.7; was empty) | **Mute** |
+  | Pattern | **Swing all** (every track's; Swing, the only one, until 0.46-seq.6) | **Transpose** | **Level** (the sequencer's velocity, %) | — |
   | Metronome | **Beat**: Off, Click, Drums | **Count-in** (On / Off) | **Click** (its level) | **Meter** |
 
   (0.46-seq.1 and .2 had two pages, Track: Length, Speed, Swing, Transpose, and Transport: Metronome, Count-in,
@@ -364,9 +366,9 @@ typedef struct { uint8_t root, qx, vel, len, st0, st1; } sq_step_t;   /* 6 bytes
 | `st0` | ratchet \| condition << 2 (the loop editor's `st[0]`) | the same | the same |
 | `st1` | voicing \| chance << 5 (the loop editor's `st[1]`) | chance << 5 | chance << 5 |
 
-A track is its 64 steps plus `len` (1-64), `speed` (0-9) and `flags` (bit 0 mute; T3's bits 1-2: whose bass line,
-version 4). A pattern is its 4 tracks (5
-until 0.46-seq.3) plus `swing` and `transpose`.
+A track is its 64 steps plus `len` (1-64), `speed` (0-9), `flags` (bit 0 mute; T3's bits 1-2: whose bass line,
+version 4) and `swing` (50-75, version 5; the spare byte before). A pattern is its 4 tracks (5
+until 0.46-seq.3) plus `swing` (the one last set for all) and `transpose`.
 - **RAM:** 1,556 bytes a pattern (1,944 with five tracks). RAM holds the open pattern and one track's undo copy (388 bytes; with T3's beside it since 0.46-seq.5, 776); a queued pattern
   is read where it was loaded (the UI's buffer). In all about 2.9 KB with the voices and the clock, where the looper
   used 8 KB.
@@ -375,15 +377,17 @@ until 0.46-seq.3) plus `swing` and `transpose`.
 **The record** (little-endian, `cr_seq_pack` / `cr_seq_unpack`):
 
 ```
-0  "CRS1"   4 u8 version 4   5 u8 tracks (4)   6 u8 swing (50-75)   7 i8 transpose (-12..12)
-8  per track: u8 len (1-64), u8 speed (0-9; version 1: 0-6, read as the same ticks), u8 flags, u8 0, u64 the steps used (bit k: step k), then each used step:
+0  "CRS1"   4 u8 version 5   5 u8 tracks (4)   6 u8 swing (50-75)   7 i8 transpose (-12..12)
+8  per track: u8 len (1-64), u8 speed (0-9; version 1: 0-6, read as the same ticks), u8 flags, u8 swing (50-75; 0 before version 5), u64 the steps used (bit k: step k), then each used step:
      u8 root, u8 qx (the chord tracks only), u8 vel | 0x80 when st0 st1 follow, u8 len (all but the drums), [u8 st0, u8 st1]
 ```
 
+- **Version 5** (0.46-seq.7) is version 4 with each track's swing in its fourth byte (refused outside 50-75). Versions
+  1-4 have 0 there (anything else is refused): every track takes the record's swing.
 - **Version 4** (0.46-seq.5) is version 3 with T3's source in its flags (bits 1-2, 0-2; refused on another track, in
   an older version, or 3). **Version 3** (0.46-seq.4) has 4 tracks: two chord tracks, the bass, the drums. Versions 1
   and 2 have 5 (three chord tracks): unpack reads them and drops their T3, so their T4 and T5 become T3 and T4. A
-  version 3 or 4 record that says 5 tracks, or any version past 4, is refused.
+  version 3, 4 or 5 record that says 5 tracks, or any version past 5, is refused.
 - An empty pattern is 56 bytes, a full one 1,400 (`SQ_PACK_OUT`, what this build writes). The longest record read is
   still a full five-track one, 1,796 (`SQ_PACK_MAX`). Unpack checks every field (the magic, the version,
 each length, speed, flag, velocity, root, condition and voicing) and refuses a bad record.

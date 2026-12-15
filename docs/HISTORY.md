@@ -9095,3 +9095,17 @@ progression's reference (`CR_Q_PROG`), which T3 dropped.
   like page 1: the screen now draws empty rows down to the page shown (`page 2 · past the end`; steps kept there from
   a longer track dim), and a tap on a step there first sets the track's end to that page's (`32 steps`), so the step
   plays. Tests: `tools/emu/scripts/seq_pages.txt` in `tools/emu/test_seq.sh`.
+
+**The fork: each sequencer track its own swing (0.46-seq.7).** The owner: "Est-ce que le swing pourrait être individuel
+pour chaque piste plutôt que global ?"; asked what the Pattern page's Swing becomes: "Oui, avec « toutes »".
+- **A swing per track** (`sq_track_t.swing`, the track's spare byte), played by `sq_fire`. The PATTERN menu's track
+  page has it on KNOB 3 (`SQT_SWING`), empty until now.
+- **Swing all:** the Pattern page's KNOB 1 sets every track's swing and the pattern's (`SQC_SWING`); it reads `mixed`
+  once a track has its own. The Grids fill keeps T4's swing.
+- **Pattern record version 5:** each track's swing in its fourth byte (0 before). Versions 1-4 load with the pattern's
+  swing on every track, so they sound as before; the record is the same size. web/fm1backup.js reads and writes
+  version 5; the manager's summary shows each track's swing when they differ.
+- No RAM added.
+- Tests: `tests/cr_seq_test.c` (T1 straight beside T3 at 75, the version 5 fields and their limits, version 4 on every
+  track), `tools/emu/scripts/seq_swing.txt` in `tools/emu/test_seq.sh` (KNOB 3 on T1's page, Swing all `mixed` then 53
+  on all four), web/test_backup.mjs (version 5 records byte for byte against `cr_seq_pack`), web/test_manager.mjs.

@@ -585,7 +585,7 @@ enum { LC_SYNC, LC_QUANT, LC_COUNTIN, LC_LEVEL, LC_SIG, LC_VOL, LC_MODE, LC_RATE
 enum { SQ_OP_PLAY, SQ_OP_REC, SQ_OP_UNDO, SQ_OP_STEP, SQ_OP_SET, SQ_OP_QUEUE, SQ_OP_CONF, SQ_OP_TAP, SQ_OP_CLEAR,
        SQ_OP_HELD, SQ_OP_SEL, SQ_OP_DRUM, SQ_OP_STEPSET, SQ_OP_TRACK, SQ_OP_FILL, SQ_OP_CUR, SQ_OP_SAVED, SQ_OP_CLRPAT };
 enum { SQS_ROOT, SQS_QX, SQS_VEL, SQS_LEN, SQS_ST0, SQS_ST1 };
-enum { SQT_LEN, SQT_SPEED, SQT_FLAGS };
+enum { SQT_LEN, SQT_SPEED, SQT_FLAGS, SQT_SWING };
 enum { SQC_METRO, SQC_COUNTIN, SQC_LEVEL, SQC_SIG, SQC_VOL, SQC_SWING, SQC_TRANSPOSE, SQC_DRUMS };
 /* the looper's operations that cr_ui.c still posts, as the sequencer's (the same meaning) */
 #define LP_PLAY SQ_OP_PLAY
@@ -713,6 +713,7 @@ static void cr_loop_op(const cr_ev_in_t *e)       /* (CRE_LOOP: the sequencer's)
             else if (f == SQT_SPEED && v < SQ_NSPEED) tr->speed = (uint8_t)v;
             else if (f == SQT_FLAGS) tr->flags = (uint8_t)((tr->flags & ~SQ_TF_MUTE) | (v & SQ_TF_MUTE));   /* (the
                                                      * mute alone: T3's source kept) */
+            else if (f == SQT_SWING && v >= SQ_SWING_MIN && v <= SQ_SWING_MAX) tr->swing = (uint8_t)v;
             cr_seq_changed(&csq);
         }
         break;
@@ -734,10 +735,13 @@ static void cr_loop_op(const cr_ev_in_t *e)       /* (CRE_LOOP: the sequencer's)
         case SQC_LEVEL: csq.level = (uint8_t)(e->v < 0 ? 0 : e->v > 100 ? 100 : e->v); break;
         case SQC_SIG: csq.sig = (uint8_t)(e->v >= 0 && e->v < CRL_NSIG ? e->v : 0); break;
         case SQC_VOL: csq.metro_vol = (uint8_t)(e->v < 0 ? 0 : e->v > 100 ? 100 : e->v); break;
-        case SQC_SWING:
+        case SQC_SWING: {                        /* the Pattern page's: every track's (each then set on its own page) */
+            uint32_t t;
             csq.p.swing = (uint8_t)(e->v < (int)SQ_SWING_MIN ? SQ_SWING_MIN : e->v > (int)SQ_SWING_MAX ? SQ_SWING_MAX : e->v);
+            for (t = 0; t < SQ_TRACKS; t++) csq.p.t[t].swing = csq.p.swing;
             cr_seq_changed(&csq);
             break;
+        }
         case SQC_TRANSPOSE:
             csq.p.transpose = (int8_t)(e->v < -12 ? -12 : e->v > 12 ? 12 : e->v);
             cr_seq_changed(&csq);

@@ -98,6 +98,18 @@ L=$OUT/seq_menu.log
     ok "Metronome page: KNOB 1 steps Off, Click, Drums and back" || bad "the menu's Beat: $(grep '^seq: beat ' "$L" | tr '\n' '/')"
 for p in track pattern metro; do [ -s "$OUT/seq_menu_$p.ppm" ] || bad "screenshot seq_menu_$p.ppm missing"; done
 
+# ---- each track its own swing (0.46-seq.7): the track's page KNOB 3, the Pattern page's Swing all
+run seq_swing
+SW() { grep "^  seqT$3:" "$OUT/$1.log" | sed -n "$2p" | sed -n 's/.* swing \([0-9]*\) .*/\1/p'; }   # SW NAME N TRACK
+CV() { grep '^  screen reads:' "$OUT/$1.log" | sed -n "$2p" | sed -n "s/.* 0\.$3:[^=]*=\([^ ]*\).*/\1/p"; }   # CV NAME N CELL
+[ "$(SW seq_swing 1 1)/$(SW seq_swing 1 2)/$(SW seq_swing 1 3)/$(SW seq_swing 1 4)" = "55/50/50/50" ] &&
+    [ "$(CV seq_swing 1 2)" = "55%" ] && ok "the track's page, KNOB 3 +5: T1's swing 55 %, the other tracks 50" ||
+    bad "a track's swing: $(SW seq_swing 1 1)/$(SW seq_swing 1 2)/$(SW seq_swing 1 3)/$(SW seq_swing 1 4) cell $(CV seq_swing 1 2)"
+[ "$(CV seq_swing 2 0)" = mixed ] && [ "$(f "$(Q seq_swing 3)" swing)" = 53 ] &&
+    [ "$(SW seq_swing 3 1)/$(SW seq_swing 3 2)/$(SW seq_swing 3 3)/$(SW seq_swing 3 4)" = "53/53/53/53" ] &&
+    [ "$(CV seq_swing 3 0)" = "53%" ] && ok "the Pattern page's Swing all: mixed, then KNOB 1 +3 sets every track to 53 %" ||
+    bad "Swing all: $(CV seq_swing 2 0) then $(SW seq_swing 3 1)/$(SW seq_swing 3 2)/$(SW seq_swing 3 3)/$(SW seq_swing 3 4)"
+
 # ---- the PATTERN menu's copy (GLO + a white key; OCT+ over a pattern that holds steps) and the clear (GLO + REC held)
 run seq_copy
 L=$OUT/seq_copy.log

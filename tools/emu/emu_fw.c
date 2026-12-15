@@ -688,8 +688,8 @@ void emu_fw_dump(void)
                (unsigned)csq.loads, (unsigned)cu.gsave_pend, (unsigned)cu_sq.pend, (unsigned)csq_stage_busy);
         for (t = 0; t < SQ_TRACKS; t++) {
             const sq_track_t *tr = &csq.p.t[t];
-            printf("  seqT%u: len %u speed %u flags %u pos %u ", t + 1u, (unsigned)tr->len, (unsigned)tr->speed,
-                   (unsigned)tr->flags, (unsigned)cr_seq_pos(&csq, t));
+            printf("  seqT%u: len %u speed %u flags %u swing %u pos %u ", t + 1u, (unsigned)tr->len, (unsigned)tr->speed,
+                   (unsigned)tr->flags, (unsigned)tr->swing, (unsigned)cr_seq_pos(&csq, t));
             for (k = 0; k < tr->len && k < SQ_STEPS; k++)
                 putchar(!tr->s[k].vel ? '.' : t == SQ_T_DRUM ? "0123456789ABCDEFGHIJKLMNOPQRSTUV"[tr->s[k].root & 31u] : 'x');
             putchar('\n');

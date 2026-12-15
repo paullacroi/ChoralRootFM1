@@ -50,6 +50,7 @@ void cr_seq_pat_init(sq_pat_t *p)
     for (t = 0; t < SQ_TRACKS; t++) {
         p->t[t].len = 16;
         p->t[t].speed = SQ_SPEED_NEW(t);
+        p->t[t].swing = SQ_SWING_MIN;
     }
     p->swing = SQ_SWING_MIN;
 }
@@ -179,16 +180,16 @@ static void sq_tr(uint8_t *root, uint8_t *qx, int tr)
     }
 }
 
-/* track t's step k is due at this tick (an odd step: the swing's share later, on tracks of eighths or shorter: a
- * slower track's every other step is not swung) */
+/* track t's step k is due at this tick (an odd step: the track's swing's share later, on tracks of eighths or shorter:
+ * a slower track's every other step is not swung) */
 static void sq_fire(cr_seq_t *s, cr_t *c, uint32_t t)
 {
     const sq_track_t *tr = &s->p.t[t];
     const sq_step_t *e;
     uint32_t k = s->ts[t].k, st = cr_seq_step_ticks(tr->speed), at = 0, a, b, n, sl, vel, dur, g;
     int lv, best = -1;
-    if ((k & 1u) && s->p.swing > SQ_SWING_MIN && st <= CRL_PPQN / 2u)
-        at = (uint32_t)(s->p.swing - SQ_SWING_MIN) * 2u * st / 100u;
+    if ((k & 1u) && tr->swing > SQ_SWING_MIN && st <= CRL_PPQN / 2u)
+        at = (uint32_t)(tr->swing - SQ_SWING_MIN) * 2u * st / 100u;
     if (s->ts[t].tk != at) return;
     if (s->ts[t].skip == k + 1u) {                   /* written live just before: heard as played */
         s->ts[t].skip = 0;
@@ -823,15 +824,16 @@ void cr_seq_where(const cr_seq_t *s, uint32_t *bar, uint32_t *beat)
 }
 
 /* -------------------------------------------------------------- record --- */
-/* "CRS1", version 3, tracks (4), swing, transpose; per track: len, speed, flags, 0, the steps used (u64, bit k: step
- * k), then each used step: root, qx (the chord tracks), vel | 0x80 when st0 st1 follow, len (all but the drums), [st0,
- * st1]. Versions 1 and 2 (0.46-seq.1 .. .3) had five tracks, T3 a third chord track: read without it, their T4 and T5
- * as T3 and T4; version 1's speeds as SQ_SPEED_V1 says */
+/* "CRS1", version 5, tracks (4), swing (the one last set for all), transpose; per track: len, speed, flags, swing, the
+ * steps used (u64, bit k: step k), then each used step: root, qx (the chord tracks), vel | 0x80 when st0 st1 follow, len
+ * (all but the drums), [st0, st1]. Versions 1-4 have 0 for the track's swing: each track takes the pattern's. Version
+ * 4 is version 3 with T3's source (SQ_TF_SRC). Versions 1 and 2 (0.46-seq.1 .. .3) had five tracks, T3 a third chord
+ * track: read without it, their T4 and T5 as T3 and T4; version 1's speeds as SQ_SPEED_V1 says */
 uint32_t cr_seq_pack(const sq_pat_t *p, uint8_t *o)
 {
     uint32_t n = 8, t, k, i;
     o[0] = 'C'; o[1] = 'R'; o[2] = 'S'; o[3] = '1';
-    o[4] = 4;                                        /* (version 4: T3's flags may say whose line it is, SQ_TF_SRC) */
+    o[4] = 5;                                        /* (version 5: each track's swing; 4: T3's source, SQ_TF_SRC) */
     o[5] = SQ_TRACKS;
     o[6] = p->swing;
     o[7] = (uint8_t)p->transpose;
@@ -843,7 +845,7 @@ uint32_t cr_seq_pack(const sq_pat_t *p, uint8_t *o)
         o[n++] = tr->len;
         o[n++] = tr->speed;
         o[n++] = tr->flags;
-        o[n++] = 0;
+        o[n++] = tr->swing;
         for (i = 0; i < 8u; i++) o[n++] = (uint8_t)(used >> (8u * i));
         for (k = 0; k < SQ_STEPS; k++) {
             const sq_step_t *e = &tr->s[k];
@@ -866,7 +868,7 @@ int cr_seq_unpack(sq_pat_t *p, const uint8_t *in, uint32_t n)
 {
     uint32_t i = 8, r, t, k, b, nr, rb;               /* r: the record's track, t: the pattern's (SQ_TRACKS: left out) */
     sq_step_t x;                                     /* (a step of the track left out: read, checked, dropped) */
-    if (n < 8u || in[0] != 'C' || in[1] != 'R' || in[2] != 'S' || in[3] != '1' || !in[4] || in[4] > 4u ||
+    if (n < 8u || in[0] != 'C' || in[1] != 'R' || in[2] != 'S' || in[3] != '1' || !in[4] || in[4] > 5u ||
         in[6] < SQ_SWING_MIN || in[6] > SQ_SWING_MAX || (int8_t)in[7] < -12 || (int8_t)in[7] > 12)
         return 0;
     nr = in[4] < 3u ? 5u : SQ_TRACKS;                /* versions 1, 2: T1-T3 chords, T4 bass, T5 drums */
@@ -883,12 +885,14 @@ int cr_seq_unpack(sq_pat_t *p, const uint8_t *in, uint32_t n)
         tr = t < SQ_TRACKS ? &p->t[t] : 0;
         if (i + 12u > n || !in[i] || in[i] > SQ_STEPS || in[i + 1u] >= (in[4] == 1u ? 7u : SQ_NSPEED) ||
             (in[i + 2u] & ~(SQ_TF_MUTE | (in[4] >= 4u && r == rb ? SQ_TF_SRC : 0u))) ||
-            (in[i + 2u] & SQ_TF_SRC) > SQ_SRC_OF(1u) || in[i + 3u])
+            (in[i + 2u] & SQ_TF_SRC) > SQ_SRC_OF(1u) ||
+            (in[4] < 5u ? in[i + 3u] != 0u : in[i + 3u] < SQ_SWING_MIN || in[i + 3u] > SQ_SWING_MAX))
             return 0;
         if (tr) {
             tr->len = in[i];
             tr->speed = in[4] == 1u ? SQ_SPEED_V1[in[i + 1u]] : in[i + 1u];
             tr->flags = in[i + 2u];
+            tr->swing = in[4] < 5u ? in[6] : in[i + 3u];   /* (before version 5: the pattern's, on every track) */
         }
         for (b = 0; b < 8u; b++) used |= (uint64_t)in[i + 4u + b] << (8u * b);
         i += 12u;

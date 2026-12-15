@@ -23,7 +23,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import vm from "node:vm";
-import { captureBackup, loopHeader, deviceInfo, readBackup, restoreBackup, backupFileName } from "./fm1backup.js";
+import { captureBackup, loopHeader, deviceInfo, readBackup, restoreBackup, backupFileName, patternHeader, patternRecord } from "./fm1backup.js";
 import { FACTORY_PRESETS, FACTORY_FIRST, FACTORY_IDS, readSoundFile, exportSound, exportSyx, parseSoundObjects, recordValid, withBinding, rawBindings, placeSound, writeSounds, POOL_IDS, hasJu06 } from "./fm1sounds.js";
 import { quadToV3 } from "./fm1dnsnd.js";
 import { PROG_ID, progDecode, progEncode, progParseRpc, progPlace, progToggleNote, progSame, progIsEmpty, progSimFactory, progFitText, progCopySet } from "./fm1prog.js";
@@ -939,6 +939,10 @@ ok(["view-tabs", "view-prog", "prog-view", "pg-slots", "pg-meter", "pg-bytes", "
   ok(patternSummary(rows[0].header) === "8 steps · T1 4 · T3 4 (T1's bass)" && /T4 16/.test(patternSummary(rows[1].header)) && /swing 58%/.test(patternSummary(rows[1].header)) &&
      patternSummary(rows[5].header) === "2 steps · T2 2/12 1/24 · transpose +2" && patternSummary(rows[2].header) === "empty",
      "patterns: the summaries (steps per track, length, speed, T3's source, swing, transpose; empty)");
+  ok(patternSummary(patternHeader(patternRecord({ tracks: [{ steps: [{ k: 0, root: 60, vel: 100 }] }, {}, {},
+       { swing: 62, steps: [{ k: 0, root: 1, vel: 100 }] }] }))) === "2 steps · T1 1 · T4 1 swing 62%" &&
+     patternSummary(patternHeader(patternRecord({ swing: 55, tracks: [{ steps: [{ k: 0, root: 60, vel: 100 }] }] }))) === "1 step · T1 1 · swing 55%",
+     "patterns: each track's swing when they differ (T4 62 %), one for the pattern when they are the same");
   const f1 = keepPattern(s.objs, 1, { firmware: SEQV, created: "2026-12-14T10:00:00Z" });
   ok(f1.format === PATTERN_FORMAT && f1.slot === 1 && f1.steps === 8 && patternFileName(1, new Date("2026-12-14T10:00:00Z")) === "choralroot-pattern-1-20261214.json" &&
      readPatternFile(JSON.stringify(f1)).header.steps === 8, "patterns: Keep pattern 1 as a file; its name; the file reads back");

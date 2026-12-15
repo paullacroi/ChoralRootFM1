@@ -1,0 +1,43 @@
+# T3 records a progression's bass (0.46-seq.6, the owner on 0.46-seq.5: "J'ai essayé d'enregistrer sur T3 ... il ne
+# s'est rien passé"; T3 dropped a progression's chord, while the bass played it). On build/host/emu_seq. The KEY layer,
+# page 2, KNOB 2 +2: Keyboard Prog (progression 1). The GRID: A#3: T3; the GRID closed. PLAY, REC: a live take on T3
+# (a bar a step). C4 (key 1, C major 36 52 55 60 64) held: the bass alone plays its C2, T3's step 1 takes it (dump 1).
+# 1.8 s later D4 (key 3, A minor 45 ..): T3's step 2 takes A2 (dump 2, after REC). PLAY: stop.
+wait 300
+btn SEL down                  # KEY held: the layer, page 1
+wait 500
+btn SEL up
+wait 300
+knob SELECT +1                # page 2
+wait 200
+knob KNOB2 +1                 # Keyboard: Full
+wait 100
+knob KNOB2 +1                 # .. Prog
+wait 300
+btn OCT-                      # (the layer closed)
+wait 300
+btn SEQ                       # the GRID: A#3, T3; closed
+wait 100
+btn A#3
+wait 100
+btn SEQ
+wait 200
+btn PLAY
+wait 300
+btn REC                       # a live take on T3
+wait 300
+btn C4 down                   # key 1: C major, its bass C2
+wait 300
+dump                          # 1: the bass alone (part 1, 1 note out), T3's step 1
+btn C4 up
+wait 1800
+btn D4 down                   # key 3: A minor, its bass A2 (step 2)
+wait 300
+btn D4 up
+wait 300
+btn REC
+wait 200
+dump                          # 2: T3's steps 1 and 2
+btn PLAY
+wait 300
+quit

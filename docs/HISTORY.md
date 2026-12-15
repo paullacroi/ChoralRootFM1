@@ -9077,3 +9077,14 @@ la valeur par défaut soit la mesure x1 mais que plutôt que x2 tu mettes 1/2".
   `tools/emu/test_seq.sh` (ENV, a chord into T1's held step, T3's step and source, T3's keys alone, PRESETS on the bass
   sound, T1 without bass), `seq_t2.txt` moved to a step a bar, web/test_backup.mjs (version 4 records checked byte for
   byte against `cr_seq_pack`) and web/test_manager.mjs (T3's source in the summary).
+
+**The fork: T3 records a progression's bass (0.46-seq.6).** The owner, on 0.46-seq.5: "J'ai essayé d'enregistrer sur T3
+avec T1 et T2 vide et il ne s'est rien passé... Le Rec est vide" (a live take on T3, the bass heard, no step). With T3
+selected, a progression key (the Prog keyboard) played its chord's lowest note on the bass, but its gesture carried the
+progression's reference (`CR_Q_PROG`), which T3 dropped.
+- **Fixed:** `crx_gesture` (cr_engine.c) gives a T3 key's voice (`CR_VX_SOLO`) as the note the bass plays
+  (`crx_bass_pitch` without the register), whatever played it: a root key, a progression key, a pad. Nothing else
+  changes (T1 / T2 and their bass into T3 as in 0.46-seq.5).
+- Tests: `tests/cr_seq_test.c` (T3 with Prog: the bass alone, step entry C3 then A3, a live take at step 3; both fail
+  on 0.46-seq.5), `tools/emu/scripts/seq_bass_prog.txt` in `tools/emu/test_seq.sh` (Keyboard Prog, a live take on T3:
+  steps 1 and 2).

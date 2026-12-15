@@ -45,6 +45,16 @@ static void cb_gesture(void *ud, uint32_t gid, int16_t root, uint8_t q, uint8_t 
 #endif
 }
 static const cr_out_t OUT = { cb_on, cb_off, cb_all, NULL, cb_gesture };
+#if CR_NLANE > 1
+static unsigned prog_src(unsigned p, unsigned i, uint8_t notes[CR_CHORD_MAX])   /* (a progression: key 0 C (48 52 55),
+                                                                                * key 1 A minor (57 60 64)) */
+{
+    static const uint8_t K[2][3] = { { 48, 52, 55 }, { 57, 60, 64 } };
+    if (p || i > 1u) return 0;
+    memcpy(notes, K[i], 3);
+    return 3;
+}
+#endif
 
 static void ok(int c, const char *name)
 {
@@ -517,6 +527,45 @@ int main(void)
         cr_seq_rec(&S, &C);
         ok(b->s[0].root == 36 && (b->flags & SQ_TF_SRC) == SQ_SRC_OF(0), "then T1 with Bass on: T3's own line replaced");
         ok(!dup_on && !stray_off, "no note twice, no stray end");
+
+        S.sel = SQ_T_BASS;                           /* T3 selected, the Prog keyboard: a progression's chord gives T3 the
+                                                     * note the bass plays (its lowest), live and step by step */
+        cr_set_key_solo(&C, 1);
+        cr_prog_source(prog_src);
+        cr_seq_clear(&S, SQ_T_BASS);
+        cr_seq_rec(&S, &C);
+        nlog = 0;
+        t0 = S.rt;
+        cr_prog_key(&C, 60, 0, 0, 100, 1);
+        step(30);
+        ok(ons(CR_STREAM_MAIN, t0, S.rt) == 0 && ons(CR_STREAM_BASS, t0, S.rt) == 1 &&
+           first_note(CR_STREAM_BASS, t0, S.rt) == 48, "T3 selected, Prog: key 1 plays its bass alone (C3)");
+        cr_prog_key(&C, 60, 0, 0, 100, 0);
+        cr_seq_step(&S, SQ_STEP_KEYSUP);
+        cr_prog_key(&C, 62, 0, 1, 90, 1);
+        step(30);
+        cr_prog_key(&C, 62, 0, 1, 90, 0);
+        cr_seq_step(&S, SQ_STEP_KEYSUP);
+        cr_seq_rec(&S, &C);
+        ok(b->s[0].vel && b->s[0].root == 48 && b->s[1].vel == 90 && b->s[1].root == 57 && !b->s[2].vel,
+           "step entry on T3 with Prog: C3 then A3, the progression's bass notes");
+        cr_seq_clear(&S, SQ_T_BASS);
+        S.p.t[SQ_T_BASS].len = 4;
+        t0 = S.rt;
+        cr_seq_play(&S, &C);
+        cr_seq_rec(&S, &C);                          /* live on T3 with Prog: step 3 (a 16th a step) */
+        to_tick(t0 + 2u * 24u);
+        cr_prog_key(&C, 60, 0, 1, 100, 1);
+        step(40);
+        cr_prog_key(&C, 60, 0, 1, 100, 0);
+        cr_seq_rec(&S, &C);
+        cr_seq_stop(&S, &C);
+        ok(!b->s[0].vel && !b->s[1].vel && b->s[2].vel && b->s[2].root == 57 && !b->s[3].vel,
+           "live on T3 with Prog: A3 at step 3");
+        cr_prog_source(NULL);
+        S.sel = 0;
+        cr_set_key_solo(&C, 0);
+        ok(!dup_on && !stray_off, "no note twice, no stray end (Prog)");
     }
 #endif
 

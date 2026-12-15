@@ -1283,7 +1283,8 @@ its own sound and you can change it on its own.
   PRESETS its engine, EDIT edits it, SAVE saves it. These do what ALGORITHM, OPT + ALGORITHM, BASS + EDIT and BASS +
   SAVE do, which still work.
 - **The keys on T3 play the bass alone**, as Bass Behaviour Solo does, with Bass on or off: the note you press, moved
-  by the bass register (KNOB 2).
+  by the bass register (KNOB 2). With the Prog keyboard, a progression key plays its chord's lowest note, and that is
+  the note T3 records (since 0.46-seq.6; before, T3 recorded nothing from a progression).
 - **Undo** (REC held) after recording T1 or T2 takes back what went into T3 with it.
 - Patterns saved before 0.46-seq.5 open as they were.
 

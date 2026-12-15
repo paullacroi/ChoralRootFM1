@@ -845,7 +845,13 @@ static void crx_gesture(cr_t *c, int vi, int on)
     if (!c->out.gesture || !v->used || v->loop) return;
 #if CR_NLANE > 1
     c->gest_bass = -1;
-    if (on == 1 && !(v->zone & CR_Z_BASS) && !CRX_XF(v, CR_VX_SOLO) && crx_bass_ok(c, v))
+    if (CRX_XF(v, CR_VX_SOLO)) {     /* T3's keys: the note the bass plays (a progression's chord, a pad's too: its
+                                      * bass note, not its reference), the register left out; the same at the end */
+        c->out.gesture(c->out.ud, v->gid, (int16_t)crx_clamp(crx_bass_pitch(c, v) - 12 * c->bass_voicing, 0, 127), 0,
+                       0, v->vel, on);
+        return;
+    }
+    if (on == 1 && !(v->zone & CR_Z_BASS) && crx_bass_ok(c, v))
         c->gest_bass = (int16_t)crx_clamp(crx_bass_pitch(c, v) - 12 * c->bass_voicing, 0, 127);
 #endif
     if (v->zone & CR_Z_PROG) {       /* a progression's chord: its reference (cr_engine.h CR_Q_PROG) */

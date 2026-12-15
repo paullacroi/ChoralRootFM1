@@ -337,7 +337,10 @@ controls act on the bass sound, as T2's do on part 2.
 - **Playback.** A chord track's step whose pattern's T3 holds a step starts its voice with `CR_VX_NOBASS`
   (`cr_loop_event_vl`'s `nobass`, `pv[].nob`): `crx_bass_ok` 0, so no bass, muted T3 or not.
 - **T3's keys.** `SQ_OP_SEL` on T3 sets `cr_set_key_solo`: a key's voice carries `CR_VX_SOLO` (`cr_voice_t.xf`), the
-  chord streams off and the bass on whatever `bass_on` says, its note as Bass Behaviour Solo plays it.
+  chord streams off and the bass on whatever `bass_on` says, its note as Bass Behaviour Solo plays it. Since
+  0.46-seq.6 `crx_gesture` gives such a voice's gesture as that note (`crx_bass_pitch` without the register, q 0), so
+  a progression's chord (`CR_Q_PROG`) or a pad's records the bass it plays; 0.46-seq.5 sent the progression's
+  reference, which T3 dropped (the owner: "J'ai essayé d'enregistrer sur T3 ... il ne s'est rien passé").
 - **T3's sound.** `CU_T3()` (cr_ui.c): PRESETS on the home view turns as ALGORITHM (so OPT + PRESETS is the bass
   engine), EDIT and SAVE open the bass part's (as BASS + EDIT / SAVE).
 - **Undo.** A recording run on T1 / T2 keeps T3 too (`undo3`, `undo_b`, +388 B of RAM); REC held swaps both.

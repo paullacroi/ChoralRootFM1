@@ -177,6 +177,11 @@ esac
 [ "$(BS seq_bass 4)" = 1 ] && [ "$(v "$(P seq_bass 4 0)")" -gt 0 ] 2>/dev/null && [ "$(v "$(P seq_bass 4 1)")" = 0 ] &&
     [ "$(FL seq_bass 4 3)" = 3 ] && ok "T3 holding the line (muted), Bass on: T1's step plays Dm without bass" ||
     bad "T1 without its bass: bass $(BS seq_bass 4) / $(P seq_bass 4 0) / $(P seq_bass 4 1) / T3 flags $(FL seq_bass 4 3)"
+run seq_bass_prog
+[ "$(T seq_bass_prog 1 3)" = "x..............." ] && [ "$(v "$(P seq_bass_prog 1 1)")" -gt 0 ] 2>/dev/null &&
+    [ "$(v "$(P seq_bass_prog 1 0)")" = 0 ] && [ "$(T seq_bass_prog 2 3)" = "xx.............." ] &&
+    ok "T3 selected, the Prog keyboard, live: C4 and D4 play the bass alone, T3's steps 1 and 2 take their bass" ||
+    bad "T3 with Prog: T3 $(T seq_bass_prog 1 3) then $(T seq_bass_prog 2 3), parts $(P seq_bass_prog 1 0) / $(P seq_bass_prog 1 1)"
 
 # ---- T4 sounds from power-on: the kit in RAM before any beat setting is touched (the WAV's peak after the hits)
 "$EMU" --headless --script "$S/seq_kick.txt" --wav "$OUT/seq_kick.wav" >"$OUT/seq_kick.log" 2>&1 || bad "seq_kick: exit status"

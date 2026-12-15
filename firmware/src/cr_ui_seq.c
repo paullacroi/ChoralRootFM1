@@ -41,7 +41,7 @@ _Static_assert(SQB_T4 + 1 == SQ_TRACKS, "the GRID: a black key a track");
 static const uint8_t CU_SQ_DK[SQ_NLANE] = {7, 9, 11, 12, 14};   /* T4: C4 D4 E4 F4 G4 (and an octave up) */
 static const char *const CU_SQ_LANE[SQ_NLANE] = {"KICK", "SNARE", "CLAP", "HAT", "OPEN"};
 static const char *const CU_SQ_TRK[SQ_TRACKS] = {"T1 Chords", "T2 Chords", "T3 Bass", "T4 Drums"};
-static const char *const CU_SQ_SPEED[SQ_NSPEED] = {"x1", "x2", "x3", "x4", "x6", "x8", "x12", "x16", "x24", "x32"};
+static const char *const CU_SQ_SPEED[SQ_NSPEED] = {"1", "1/2", "1/3", "1/4", "1/6", "1/8", "1/12", "1/16", "1/24", "1/32"};   /* (of a bar: the owner, 0.46-seq.5; "x1" .. "x32" before) */
 #define CU_SQ_NMPG 3u                               /* the PATTERN menu's pages: the track (named), Pattern, Metronome */
 enum { CU_SQ_MP_TRACK, CU_SQ_MP_PAT, CU_SQ_MP_METRO };
 
@@ -1007,7 +1007,7 @@ static void cu_sq_fill(void)
     }
     memset(&csq_tstage, 0, sizeof csq_tstage);
     csq_tstage.len = 32;
-    csq_tstage.speed = SQ_SPEED_DEF;
+    csq_tstage.speed = SQ_SPEED_16;    /* (the map's sixteenths) */
     for (st = 0; st < 32u; st++) {
         uint32_t lanes = 0, acc = 0, h;
         if ((a = crd_beat_at(0, st)) != 0)

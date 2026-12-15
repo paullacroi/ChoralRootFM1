@@ -227,7 +227,12 @@ static uint8_t cu_pc = CR_PART_CHORD;
 #define CU_HASPS(t) ((t) - trk <= (int)CR_PART_LANE)          /* a part with a psnd[]: .. */
 #define CU_PSI(t) ((uint32_t)((t) == &trk[CR_PART_BASS]))   /* .. which: the bass's 1, a chord part's 0 (CU_PC's) */
 static void cu_lane_view(uint32_t lane);
+#define CU_T3() (cu_sq_t() == SQ_T_BASS)            /* the sequencer's bass track selected: PRESETS, OPT + PRESETS,
+                                                     * EDIT, SAVE act on the bass sound (0.46-seq.5, "T3 doit pouvoir
+                                                     * avoir son propre moteur") */
+static uint32_t cu_sq_t(void);
 #else
+#define CU_T3() 0
 #define CU_PC CR_PART_CHORD
 #define CU_ISCH(t) ((t) == &trk[CR_PART_CHORD])
 #define CU_HASPS(t) ((t) - trk < 2)
@@ -4220,7 +4225,7 @@ static void cu_tap(uint32_t b)                    /* a button tapped (released b
         else if (cu.page == PG_EDIT)
             cu.page = PG_NONE;
         else
-            cu_edit_open(0);
+            cu_edit_open(CU_T3() ? 1u : 0u);      /* (T3 selected: the bass sound's, as BASS held + EDIT) */
         break;
     case BT_SAVE:                                 /* naming and saving the sound (on a bass page: the bass) */
         if (cu.page == PG_SAVE && ce.del_ask)
@@ -4231,7 +4236,7 @@ static void cu_tap(uint32_t b)                    /* a button tapped (released b
         else if (cu.page == PG_SAVE)
             cu_save_commit();                     /* SAVE again: save (as OCT+) */
         else
-            cu_save_open(cu.page == PG_EDIT ? ce.part : 0u);
+            cu_save_open(cu.page == PG_EDIT ? ce.part : CU_T3() ? 1u : 0u);
         break;
     case BT_METRO:                                /* SEQ: the loop editor (the click: the PLAY menu's page 2, GLO +
                                                    * SEQ, and SEQ in its own layer) */
@@ -6582,6 +6587,9 @@ static void cu_knob(uint32_t role, int32_t s)
 #if CR_SEQ
     if (cu_sq_knob(role, s))                       /* a step held in the GRID, the PATTERN menu */
         return;
+    if (role == EN_PRESET && CU_T3() && !cu_layer() && cu.page != PG_EDIT && cu.page != PG_SAVE)
+        role = EN_ALGO;                            /* T3 selected: PRESETS is the bass sound, OPT + PRESETS its engine
+                                                    * (as ALGORITHM, OPT + ALGORITHM) */
 #endif
     if (cu.armed != NB && cu.hclosed) {            /* the button held again CLOSED its layer and is still down (the
                                                     * owner: "sometimes in the play menu turning the preset knob ends

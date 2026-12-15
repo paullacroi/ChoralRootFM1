@@ -429,11 +429,15 @@ static const int16_t *crx_pf_par(const cr_t *c, int part, int mode) { return par
 #define CRX_MS(v) ((v)->lane ? CR_STREAM_LANE : CR_STREAM_MAIN)   /* a voice's MAIN stream: its lane's (cr_engine.h) */
 #define CRX_PFS(v, part) ((part) ? CR_STREAM_BASS : CRX_MS(v))
 #define CRX_LANE(v, l) ((v)->lane = (uint8_t)(l))
+#define CRX_KEYED(v) ((v)->lane = c->key_lane, (v)->xf = (uint8_t)(c->key_solo ? CR_VX_SOLO : 0u))   /* a key's voice */
+#define CRX_XF(v, f) ((v)->xf & (f))
 #else
 static int crx_pf_stream(int part) { return part ? CR_STREAM_BASS : CR_STREAM_MAIN; }
 #define CRX_MS(v) CR_STREAM_MAIN
 #define CRX_PFS(v, part) crx_pf_stream(part)
 #define CRX_LANE(v, l) ((void)0)
+#define CRX_KEYED(v) ((void)0)
+#define CRX_XF(v, f) 0
 #endif
 /* the notes a part performs: the chord's voiced notes; the bass's: its unvoiced notes (root position) moved by whole
  * octaves so that the root lands nearest the note the bass plays without Perform (crx_bass_pitch) */
@@ -670,9 +674,10 @@ static void crx_stop_performance(cr_t *c, int vi, int part)
  * for chords; Unison plays bass for everything at the played pitch. */
 static int crx_chord_streams_ok(const cr_t *c, const cr_voice_t *v)
 {
-    if (v->zone & CR_Z_BASS) return 0;                   /* Split Bass, the bass side: the BASS stream alone */
+    if ((v->zone & CR_Z_BASS) || CRX_XF(v, CR_VX_SOLO)) return 0;   /* Split Bass, the bass side; the bass track's
+                                                                     * keys (CR_VX_SOLO): the BASS stream alone */
     if (c->single == CR_SINGLE_SPLIT_BASS) return 1;     /* .. the Bass Behaviour is ignored meanwhile */
-    if (!c->bass_on) return 1;
+    if (!c->bass_on || CRX_XF(v, CR_VX_NOBASS)) return 1;   /* (another track's bass: as with Bass off) */
     if (c->bass_mode == CR_BASS_SOLO) return 0;
     if (c->bass_mode == CR_BASS_SINGLE_NOTES && v->rq == CR_Q_NONE) return 0;
     return 1;
@@ -686,11 +691,14 @@ static int crx_bass_wanted(const cr_t *c, const cr_voice_t *v)
 }
 static int crx_bass_ok(const cr_t *c, const cr_voice_t *v)
 {
-    if (v->zone & CR_Z_BASS) return c->stream_on[CR_STREAM_BASS];   /* (whatever Bass on / off says) */
+    if (CRX_XF(v, CR_VX_NOBASS)) return 0;                          /* (another track plays its bass) */
+    if ((v->zone & CR_Z_BASS) || CRX_XF(v, CR_VX_SOLO)) return c->stream_on[CR_STREAM_BASS];   /* (whatever Bass on /
+                                                                                              * off says) */
     return c->bass_on && c->stream_on[CR_STREAM_BASS] && crx_bass_wanted(c, v);
 }
 static int crx_bass_pitch(const cr_t *c, const cr_voice_t *v)
 {
+    if (CRX_XF(v, CR_VX_SOLO)) return v->root + v->transpose + 12 * c->bass_voicing;   /* (Solo's, below) */
     if (c->bass_mode == CR_BASS_UNISON || (v->zone & CR_Z_BASS)) return v->note_pressed + v->transpose + 12 * c->bass_voicing;
     /* Solo (GitHub issues 40, 43): the root in the octave it was played in, the register moving it by octaves; until
      * 0.36 it was the bass register's, so every octave of the keys sounded the same one */
@@ -835,6 +843,11 @@ static void crx_gesture(cr_t *c, int vi, int on)
 {
     const cr_voice_t *v = &c->v[vi];
     if (!c->out.gesture || !v->used || v->loop) return;
+#if CR_NLANE > 1
+    c->gest_bass = -1;
+    if (on == 1 && !(v->zone & CR_Z_BASS) && !CRX_XF(v, CR_VX_SOLO) && crx_bass_ok(c, v))
+        c->gest_bass = (int16_t)crx_clamp(crx_bass_pitch(c, v) - 12 * c->bass_voicing, 0, 127);
+#endif
     if (v->zone & CR_Z_PROG) {       /* a progression's chord: its reference (cr_engine.h CR_Q_PROG) */
         c->out.gesture(c->out.ud, v->gid, CR_PROG_REF(v->pc_pressed, v->transpose), CR_Q_PROG, v->sx, v->vel, on);
         return;
@@ -909,7 +922,7 @@ static int crx_start_voice(cr_t *c, int key, int id, int vel, int pc_pressed, in
     v = &c->v[vi];
     crx_zero(v, sizeof *v);
     v->used = 1;
-    CRX_LANE(v, c->key_lane);
+    CRX_KEYED(v);
     v->key = (uint8_t)key; v->id = (uint8_t)id; v->vel = (uint8_t)vel;
     v->pc_pressed = (uint8_t)pc_pressed; v->note_pressed = (uint8_t)note_pressed;
     v->transpose = c->transpose;
@@ -1020,7 +1033,8 @@ static void crx_bass_sync(cr_t *c, int vi)
 {
     cr_voice_t *v = &c->v[vi];
     int want;
-    if (v->zone & CR_Z_BASS) return;                            /* (a bass-side key: its note is the bass) */
+    if ((v->zone & CR_Z_BASS) || CRX_XF(v, CR_VX_SOLO | CR_VX_NOBASS)) return;   /* (a bass-side key, the bass
+                                                                 * track's: its note is the bass; or no bass of its own) */
     if (!c->bass_on || !c->stream_on[CR_STREAM_BASS]) return;
     want = crx_bass_wanted(c, v);
     if (want && !v->bass.live) crx_bass_start(c, vi);
@@ -1326,7 +1340,7 @@ void cr_prog_key(cr_t *c, uint8_t trig, uint8_t p, uint8_t i, uint8_t vel, int d
         v = &c->v[vi];
         *v = nv;
         v->used = 1;
-        CRX_LANE(v, c->key_lane);
+        CRX_KEYED(v);
         v->key = trig; v->id = CR_PROG_ID;
         v->vel = (uint8_t)crx_clamp(vel, 1, 127);
         v->serial = ++c->serial;
@@ -1544,7 +1558,8 @@ void cr_set_bass(cr_t *c, int enabled)
     c->bass_on = (uint8_t)enabled;
     for (i = 0; i < CR_NVOICE; i++) {
         cr_voice_t *v = &c->v[i];
-        if (!v->used || (v->zone & CR_Z_BASS)) continue;   /* (a bass-side key plays whatever Bass says) */
+        if (!v->used || (v->zone & CR_Z_BASS) || CRX_XF(v, CR_VX_SOLO | CR_VX_NOBASS))
+            continue;                                       /* (a bass-side key plays whatever Bass says) */
         if (enabled) crx_bass_sync(c, i);
         else if (v->bass.live) { crx_bass_release(c, i); v->bass.live = 0; }
     }
@@ -1688,7 +1703,7 @@ void cr_pad_down(cr_t *c, int slot)
     if (d->q == CR_Q_PROG) {                       /* a progression's chord: its reference, resolved now */
         if (!crx_prog_build(c, v, d->x, CR_PROG_KEY(d->root), CR_PROG_TR(d->root))) return;   /* (empty now: silent) */
         v->used = 1; v->pad = (uint8_t)(slot + 1);
-        CRX_LANE(v, c->key_lane);
+        CRX_KEYED(v);
         v->vel = d->vel;
         v->serial = ++c->serial;
         v->gid = ++c->gid;
@@ -1700,7 +1715,7 @@ void cr_pad_down(cr_t *c, int slot)
         return;
     }
     v->used = 1; v->pad = (uint8_t)(slot + 1);
-    CRX_LANE(v, c->key_lane);
+    CRX_KEYED(v);
     v->vel = d->vel;
     v->note_pressed = (uint8_t)crx_clamp(d->root, 0, 127);
     v->pc = v->pc_pressed = (uint8_t)crx_mod(d->root, 12);
@@ -1761,10 +1776,12 @@ int cr_loop_event(cr_t *c, int lv, int16_t root, uint8_t q, uint8_t ext, uint8_t
 #if CR_NLANE > 1
 int cr_loop_event_v(cr_t *c, int lv, int16_t root, uint8_t q, uint8_t ext, uint8_t vel, int on, int voic)
 {
-    return cr_loop_event_vl(c, lv, root, q, ext, vel, on, voic, 0);
+    return cr_loop_event_vl(c, lv, root, q, ext, vel, on, voic, 0, 0);
 }
 void cr_set_key_lane(cr_t *c, int lane) { c->key_lane = (uint8_t)(lane > 0 && lane < CR_NLANE ? lane : 0); }
-int cr_loop_event_vl(cr_t *c, int lv, int16_t root, uint8_t q, uint8_t ext, uint8_t vel, int on, int voic, int lane)
+void cr_set_key_solo(cr_t *c, int on) { c->key_solo = (uint8_t)(on != 0); }
+int cr_loop_event_vl(cr_t *c, int lv, int16_t root, uint8_t q, uint8_t ext, uint8_t vel, int on, int voic, int lane,
+                     int nobass)
 #else
 int cr_loop_event_v(cr_t *c, int lv, int16_t root, uint8_t q, uint8_t ext, uint8_t vel, int on, int voic)
 #endif
@@ -1780,6 +1797,9 @@ int cr_loop_event_v(cr_t *c, int lv, int16_t root, uint8_t q, uint8_t ext, uint8
         if (!crx_prog_build(c, v, ext & 15u, CR_PROG_KEY(root), CR_PROG_TR(root))) return 0;   /* (empty now: silent) */
         v->used = 1; v->loop = (uint8_t)(lv + 1);
         CRX_LANE(v, lane > 0 && lane < CR_NLANE ? lane : 0);
+#if CR_NLANE > 1
+        if (nobass) v->xf = CR_VX_NOBASS;
+#endif
         v->vel = (uint8_t)crx_clamp(vel, 1, 127);
         v->serial = ++c->serial;
         if (voic != CR_VOIC_FOLLOW) {
@@ -1800,6 +1820,9 @@ int cr_loop_event_v(cr_t *c, int lv, int16_t root, uint8_t q, uint8_t ext, uint8
     crx_zero(v, sizeof *v);
     v->used = 1; v->loop = (uint8_t)(lv + 1);
     CRX_LANE(v, lane > 0 && lane < CR_NLANE ? lane : 0);
+#if CR_NLANE > 1
+    if (nobass) v->xf = CR_VX_NOBASS;
+#endif
     if (ext & CR_GX_BASS) { v->zone = CR_Z_BASS; ext = 0; }   /* recorded on the bass side: the bass part's note, as
                                                               * the key was (crx_bass_pitch: + the register of now) */
     v->vel = (uint8_t)crx_clamp(vel, 1, 127);

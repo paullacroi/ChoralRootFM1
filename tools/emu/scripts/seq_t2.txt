@@ -1,8 +1,9 @@
 # T2's own sound (0.46-seq.4, the owner: "T1 et T2 qui ont chacun leur son, T3 pour la basse et T4 pour la batterie"),
 # on build/host/emu_seq. A. The GRID (SEQ), G#3: T2 selected (the sounds act on its part, 2), the GRID closed;
 # PRESETS +2: T2's sound two places on (TINE EP -> FM BASS), T1's (part 0) still TINE EP (dump 1). B. The GRID: F3
-# tapped (T2's step 1), F#3: T1, B3 tapped (T1's step 4); the GRID closed, PLAY: 0.12 s in only T2's step sounds, on
-# part 2 (dump 2); 0.45 s in T1's step 4 on part 0 (dump 3); PLAY: stop. C. G#3 again (T2), PRESETS +1: T2's sound one
+# tapped (T2's step 1), F#3: T1, G3 tapped (T1's step 2; a step is a bar since 0.46-seq.5, 2 s at 120 bpm); the GRID
+# closed, PLAY: 0.12 s in only T2's step sounds, on part 2 (dump 2); 2.4 s in T1's step 2 on part 0 (dump 3); PLAY:
+# stop. C. G#3 again (T2), PRESETS +1: T2's sound one
 # more on (BRASS), part 0 unchanged (dump 4). D. SAVE held: the global save, T2 still selected (the session writes both
 # chord parts' sounds as they are, T1's on part 0 and T2's on part 2); quit. Run 2, seq_t2_check.txt, on the same flash.
 wait 400
@@ -21,16 +22,16 @@ btn F3
 wait 60
 btn F#3
 wait 60
-btn B3
+btn G3
 wait 60
 btn SEQ
 wait 300
 btn PLAY
 wait 120
 dump                          # 2: T2's step 1 on part 2, part 0 silent
-wait 330
-dump                          # 3: T1's step 4 on part 0
-wait 600
+wait 2300
+dump                          # 3: T1's step 2 on part 0
+wait 400
 btn PLAY
 wait 300
 btn SEQ

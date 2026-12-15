@@ -1224,25 +1224,26 @@ are the ones of the moment it plays. Change the sound or turn KNOB 1 while a pat
 | --- | --- | --- | --- |
 | T1 | `T1 Chords` | the chord sound | a chord, a single note or a progression's chord |
 | T2 | `T2 Chords` | **a chord sound of its own** ([T2's sound](#t2s-sound)) | the same as T1 |
-| T3 | `T3 Bass` | the bass sound | a note, played as a bass note (whatever Single says) |
+| T3 | `T3 Bass` | the bass sound, with its own engine ([T3, the bass line](#t3-the-bass-line)) | a bass note. With Bass on, the bass of what you record on T1 or T2 goes here by itself |
 | T4 | `T4 Drums` | the drums ([The drums](#the-drums)) | any of five lanes: KICK, SNARE, CLAP, HAT (closed), OPEN (hat) |
 
 - The two chord tracks and the bass share eight voices. When all eight sound, a new note takes the voice that would
   end first.
 - Until 0.46-seq.3 there were five tracks: T1 to T3 shared the chord sound, T4 was the bass and T5 the drums. A
-  pattern saved then opens with its T3 left out: its T4 and T4 become T3 and T4.
+  pattern saved then opens with its T3 left out: its T4 and T5 become T3 and T4.
 - **Each track has its own length**, 1 to 64 steps (16 to start with), its own **speed** and its own **mute**. A track
   of 12 steps against one of 16 comes round in its own time, so the two drift apart and meet again (polymeter). All
   of them start again from step 1 when the pattern starts or changes.
-- **Speed**: how long a step is.
+- **Speed**: how long a step is, as a part of a bar of 4/4.
 
-  | Speed | x1 | x2 | x3 | x4 | x6 | x8 | x12 | **x16** | x24 | x32 |
+  | Speed | **1** | 1/2 | 1/3 | 1/4 | 1/6 | 1/8 | 1/12 | **1/16** | 1/24 | 1/32 |
   | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-  | a step is | a bar (a whole note) | a half note | a half-note triplet | a quarter | a quarter triplet | an eighth | an eighth triplet | **a sixteenth** | a sixteenth triplet | a thirty-second |
+  | a step is | **a bar** (a whole note) | a half note | a half-note triplet | a quarter | a quarter triplet | an eighth | an eighth triplet | **a sixteenth** | a sixteenth triplet | a thirty-second |
 
-  The number is how many steps fill a bar of 4/4: at x1 a step is a whole bar (a chord a bar), at x16 (where a track
-  starts) a sixteenth. Until 0.46-seq.3 the speeds were counted from the sixteenth (x1/8 .. x2); patterns saved then
-  keep their tempo (their x1 reads as x16, x1/2 as x8, and so on).
+  In a new pattern T1, T2 and T3 start at 1 (a chord a bar) and T4 at 1/16. Until 0.46-seq.4 the speeds were shown as
+  how many steps fill a bar (x1 .. x32: x1 is 1, x16 is 1/16) and every track started at x16; patterns saved then keep
+  their speeds. Until 0.46-seq.3 they were counted from the sixteenth (x1/8 .. x2); patterns saved then keep their
+  tempo too.
 
 - **Every step** has a note length, a velocity, a chance, a condition, a ratchet and (chord tracks) a voicing: the
   loop editor's step settings, with the same values ([below](#setting-a-step)).
@@ -1254,14 +1255,37 @@ New in 0.46-seq.4. T1 plays the chord sound, T2 a second chord sound, T3 the bas
 the drums beside them.
 - **Select T2** (G#3 in the GRID, or in the PATTERN menu) and the sound controls work on T2's sound: PRESETS and
   OPT + PRESETS pick it (any melodic engine and preset), EDIT edits it, SAVE saves it, and the main screen shows its
-  name. The keys play it too, so you hear what you are choosing. **Select T1, T3 or T4** and they are back on the
-  chord sound. Each sound keeps its own place in the presets.
+  name. The keys play it too, so you hear what you are choosing. **Select T1 or T4** and they are back on the chord
+  sound; **select T3** and they work on the bass sound ([below](#t3-the-bass-line)). Each sound keeps its own place in
+  the presets.
 - At first T2's sound is TINE EP, the same as T1's.
 - The FX layer's chord sends (Reverb, Delay, Chorus) are the same for T1 and T2.
 - **The global save** (SAVE held) keeps both chord sounds; GLO + SAVE brings both back as saved. A session saved
   before 0.46-seq.4 gives T2 the chord sound.
 - **Why two chord tracks, not three**: the FM-1's memory holds three melodic sounds and the drums, no more. T3 as a
   third chord track gave way, and the delay's longest time went from 740 to 550 ms ([FX](#8-fx)).
+
+### T3, the bass line
+
+New in 0.46-seq.5. The chords on T1 and T2 can play a bass line (Bass on, ENV lit). T3 takes that line, so it can have
+its own sound and you can change it on its own.
+- **With Bass on, the bass of what you record on T1 or T2 goes into T3 by itself**: the same step, held as long, in
+  live recording, step entry or a held step in the GRID. The note is the one the chord's bass plays (Bass Behaviour,
+  the bass register). A bass-side key played with Split Bass while T1 or T2 records goes to T3 the same way. Chords
+  only played, with nothing recording, leave T3 as it is; a tap in the GRID does not write T3 either.
+- **T3 holds one line**: recording T2 with Bass on replaces the line T1 put there, and the other way round. Recording
+  the same track again adds to its line. A line played on T3 by hand is replaced too: **to keep it, turn Bass off
+  before recording T1 or T2**.
+- **Once T3 holds steps, T1 and T2 play without their own bass**, as if Bass were off for them: the bass you hear is
+  T3's. Mute T3 and no bass plays; clear T3 and T1 and T2 play their bass again. What you play on the keys keeps its
+  bass.
+- **T3 has its own sound**: select T3 (A#3 in the GRID, or in the PATTERN menu) and PRESETS picks the bass sound, OPT +
+  PRESETS its engine, EDIT edits it, SAVE saves it. These do what ALGORITHM, OPT + ALGORITHM, BASS + EDIT and BASS +
+  SAVE do, which still work.
+- **The keys on T3 play the bass alone**, as Bass Behaviour Solo does, with Bass on or off: the note you press, moved
+  by the bass register (KNOB 2).
+- **Undo** (REC held) after recording T1 or T2 takes back what went into T3 with it.
+- Patterns saved before 0.46-seq.5 open as they were.
 
 ### The GRID
 
@@ -1357,7 +1381,7 @@ nothing to set. These are the loop editor's settings, and they work the same:
   one bar of clicks comes first.
 
 **Undo** (REC held) takes back the last thing done to a track as a whole: a step entry or a live recording (all of it,
-since REC), a track cleared, T4 filled from the map; or the whole pattern cleared ([below](#the-pattern-menu)). Held again, it puts it back. There is one level, and editing a
+since REC; on T1 or T2, with the bass that went into T3), a track cleared, T4 filled from the map; or the whole pattern cleared ([below](#the-pattern-menu)). Held again, it puts it back. There is one level, and editing a
 step with the GRID is not undone.
 
 **PANIC** (OCT- and OCT+ together) stops the sequencer and ends a recording.
@@ -1391,7 +1415,7 @@ length becomes 32. REC held takes it back. Chaos plays no part in the fill.
 
 **Hold PLAY.** It is a layer like the others: OCT-, HOME or PLAY held again closes it.
 
-<img src="manual/pattern-menu.png" width="240" alt="The PATTERN menu: sixteen pattern boxes, 1 red; the pages T1 Chords, Pattern, Metronome; T1's steps; the knob row Length 16, Speed x16, Mute Off; the foot keys: pattern, track · GLO + key: copy">
+<img src="manual/pattern-menu.png" width="240" alt="The PATTERN menu: sixteen pattern boxes, 1 red; the pages T1 Chords, Pattern, Metronome; T1's steps; the knob row Length 16, Speed 1, Mute Off; the foot keys: pattern, track · GLO + key: copy">
 
 - **The white keys pick the pattern**, 1 to 16 from F3 to G5. Lit: the pattern holds steps; blinking: the one open.
   **PRESETS** steps through them too.
@@ -1402,7 +1426,7 @@ length becomes 32. REC held takes it back. Chaos plays no part in the fill.
 
   | Page | KNOB 1 | KNOB 2 | KNOB 3 | KNOB 4 |
   | --- | --- | --- | --- | --- |
-  | **the track's** (`T1 Chords` .. `T4 Drums`) | **Length**: 1 to 64 steps (GLO held: to the next page's end) | **Speed**: x1 (a step a bar) to x32 | | **Mute**: On (right) or Off (left), as the GRID's MUTE |
+  | **the track's** (`T1 Chords` .. `T4 Drums`) | **Length**: 1 to 64 steps (GLO held: to the next page's end) | **Speed**: 1 (a step a bar) to 1/32 | | **Mute**: On (right) or Off (left), as the GRID's MUTE |
   | **Pattern** | **Swing**: 50 to 75 % | **Transpose**: -12 to +12 | **Level**: how loud T1 to T3 play, 0 to 100 % (0: nothing plays, the drums included) | |
   | **Metronome** | **Beat**: Off, Click or Drums (the drums' layer's preset and its on / off, [The drums](#the-drums)) | **Count-in**: On or Off | **Click**: the click's level, 0 to 100 | **Meter**: 4/4, 3/4, 6/8 |
 
@@ -1410,7 +1434,7 @@ length becomes 32. REC held takes it back. Chaos plays no part in the fill.
   Transport the metronome and the Level.
 
 - **Swing** delays every second step of a track by up to half a step (75 %); 50 % is straight. It moves only the
-  tracks whose steps are an eighth or shorter (x8 and faster): a track of a chord a bar is never swung.
+  tracks whose steps are an eighth or shorter (1/8 to 1/32): a track of a chord a bar is never swung.
 - **Choosing a pattern** while stopped opens it at once. While playing, it waits for the end of the bar (`next: P4`
   on the top line) and starts there, every track from step 1. Stop before then and it is dropped.
 - **Copying the pattern** (new in 0.46-seq.2): hold GLO and press a white key. The open pattern, as it is now, is
@@ -1418,8 +1442,8 @@ length becomes 32. REC held takes it back. Chaos plays no part in the fill.
   holds steps it asks first (`copy over P5? OCT+`): OCT+ copies, OCT- or another key leaves it as it was. The open
   pattern stays open, with its changes still to save.
 - **Clearing the pattern** (new in 0.46-seq.2): hold GLO and REC together for a second, here or anywhere but the sound
-  editor (`hold to clear P1`, then `P1 cleared`). Every track is emptied and the pattern is as new: 16 steps a track
-  at x16, nothing muted, swing 50 %, no transpose. REC held brings it back, until you open another pattern.
+  editor (`hold to clear P1`, then `P1 cleared`). Every track is emptied and the pattern is as new: 16 steps a track,
+  T1 to T3 at 1 (a bar a step) and T4 at 1/16, nothing muted, swing 50 %, no transpose. REC held brings it back, until you open another pattern.
 
 ### Saving
 

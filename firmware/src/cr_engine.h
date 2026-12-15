@@ -170,6 +170,10 @@ typedef struct {
     cr_bown_t bass;              /* the bass note (Bass Perform off), and bass.live: the bass follows this voice */
 #if CR_NLANE > 1
     uint8_t lane;                /* its lane (CR_NLANE): the MAIN stream its notes take, fixed at its start */
+    uint8_t xf;                  /* CR_VX_*, fixed at its start: */
+#define CR_VX_SOLO 1u            /* a key's voice while the bass track is selected (cr_set_key_solo): the bass alone, as
+                                  * Bass Behaviour Solo plays it, whatever Bass on / off and the Behaviour say */
+#define CR_VX_NOBASS 2u          /* a loop voice whose bass another track plays (cr_loop_event_vl): no bass of its own */
 #endif
 } cr_voice_t;
 
@@ -246,6 +250,11 @@ typedef struct {
     int8_t prog_tr;                                /* cr_set_prog_transpose -24..24 (the progression's own) */
 #if CR_NLANE > 1
     uint8_t key_lane;                              /* cr_set_key_lane: the lane a key's voice starts in */
+    uint8_t key_solo;                              /* cr_set_key_solo: a key's voice plays the bass alone (CR_VX_SOLO) */
+    int16_t gest_bass;                             /* while out.gesture runs for a gesture's start: the bass note its
+                                                    * chord sounds (crx_bass_pitch without the register: a bass-side
+                                                    * step plays it back the same), -1 none (Bass off, not wanted, a
+                                                    * bass-side key, a solo voice); the sequencer's T3 takes it */
 #endif
     cr_voice_t v[CR_NVOICE];         /* [0, CR_MAX_VOICES): keyed voices; then one per pad */
     cr_ev_t ev[CR_MAX_EV];
@@ -388,9 +397,13 @@ int  cr_loop_event(cr_t *c, int lv, int16_t root, uint8_t q, uint8_t ext, uint8_
 int  cr_loop_event_v(cr_t *c, int lv, int16_t root, uint8_t q, uint8_t ext, uint8_t vel, int on, int voic);
 #if CR_NLANE > 1
 /* .. in a lane (0..CR_NLANE-1: its MAIN stream); cr_loop_event_v's is lane 0 */
-int  cr_loop_event_vl(cr_t *c, int lv, int16_t root, uint8_t q, uint8_t ext, uint8_t vel, int on, int voic, int lane);
+/* (nobass: its bass is another track's, CR_VX_NOBASS) */
+int  cr_loop_event_vl(cr_t *c, int lv, int16_t root, uint8_t q, uint8_t ext, uint8_t vel, int on, int voic, int lane,
+                      int nobass);
 /* the lane the keys' (and pads') voices start in from now (the sequencer's selected track); a sounding voice keeps its */
 void cr_set_key_lane(cr_t *c, int lane);
+/* the keys' (and pads') voices from now play the bass alone (the sequencer's bass track selected: CR_VX_SOLO) */
+void cr_set_key_solo(cr_t *c, int on);
 #endif
 int  cr_loop_busy(const cr_t *c, int lv);          /* loop voice lv is sounding (panic clears them all) */
 

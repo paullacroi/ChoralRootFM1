@@ -57,14 +57,17 @@ Every track has its own:
 - **Length**, 1 to 64 steps (default 16).
 - **Speed**, the step's length in tempo ticks (96 per quarter note):
 
-  | speed | ×1 | ×2 | ×3 | ×4 | ×6 | ×8 | ×12 | ×16 | ×24 | ×32 |
+  | speed (shown) | 1 | 1/2 | 1/3 | 1/4 | 1/6 | 1/8 | 1/12 | 1/16 | 1/24 | 1/32 |
   | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
   | a step is | 1/1 (a bar of 4/4) | 1/2 | 1/2T | 1/4 | 1/4T | 1/8 | 1/8T | 1/16 | 1/16T | 1/32 |
   | ticks | 384 | 192 | 128 | 96 | 64 | 48 | 32 | 24 | 16 | 12 |
 
-  The number is the steps in a bar of 4/4; a new track is ×16. (0.46-seq.1 and .2 counted from the sixteenth: ×1/8 ..
-  ×2, the 7 columns from 1/2 to 1/32. Changed after the owner's first test on the FM-1: "l'unité speed à 1 soit la
-  mesure". Their records, version 1, load with the same ticks: `cr_seq_unpack`.)
+  The step as a part of a bar of 4/4. A new pattern's T1-T3 are at 1 and its T4 at 1/16 (`SQ_SPEED_NEW`; the owner,
+  for 0.46-seq.5: "que la valeur par défaut soit la mesure x1 mais que plutôt que x2 tu mettes 1/2", T4 at 1/16;
+  Grids' fill also writes 1/16). 0.46-seq.3 and .4 showed the same speeds as ×1 .. ×32, the steps in a bar, and every
+  new track was ×16. (0.46-seq.1 and .2 counted from the sixteenth: ×1/8 .. ×2, the 7 columns from 1/2 to 1/32.
+  Changed after the owner's first test on the FM-1: "l'unité speed à 1 soit la mesure". Their records, version 1,
+  load with the same ticks: `cr_seq_unpack`.)
 
 - **Mute.**
 
@@ -206,7 +209,7 @@ A layer like the others: hold to open, OCT-, HOME or PLAY held again to close.
 
   | | KNOB 1 | KNOB 2 | KNOB 3 | KNOB 4 |
   | --- | --- | --- | --- | --- |
-  | the track's (`T1 Chords` ..) | **Length** (1-64 steps) | **Speed** (×1 .. ×32) | (empty: kept for the track's sound, not built, ["As built"](#as-built-046-seq1)) | **Mute** |
+  | the track's (`T1 Chords` ..) | **Length** (1-64 steps) | **Speed** (1 .. 1/32; ×1 .. ×32 until 0.46-seq.4) | (empty: kept for the track's sound, not built, ["As built"](#as-built-046-seq1)) | **Mute** |
   | Pattern | **Swing** | **Transpose** | **Level** (the sequencer's velocity, %) | — |
   | Metronome | **Beat**: Off, Click, Drums | **Count-in** (On / Off) | **Click** (its level) | **Meter** |
 
@@ -312,6 +315,35 @@ son, T3 pour la basse et T4 pour la batterie", then "Trois sons, delay à 0,55 s
   1,024 bytes every build reads. An older record has no `part2` (0: T2 takes T1's sound); an older build reads the
   first 1,024 bytes of this one. `CSS_VERSION` is unchanged.
 
+## T3 takes the chords' bass (0.46-seq.5)
+
+The owner, after 0.46-seq.4: "la ligne de basse des chords T1 ou T2 (et qui peuvent avoir un moteur différent que
+celui des accords), s'enregistre automatiquement dans T3"; "l'enregistrement de T2 vient écraser l'enregistrement de
+T3 fait via T1 et réciproquement"; "T3 doit pouvoir avoir son propre moteur et revient à avoir ENV activé en mode
+solo"; "si une ligne de basse a été enregistrée en T3, cela revient à désactiver ENV sur T1 et T2". Asked, the owner
+chose that a line played on T3 by hand is replaced too (turn Bass off to keep it), and that with T3 selected the sound
+controls act on the bass sound, as T2's do on part 2.
+
+- **The bass a chord sounds.** `crx_gesture` (cr_engine.c) sets `cr_t.gest_bass` before `out.gesture` at a chord's
+  start: `crx_bass_pitch` without the register (`12 * bass_voicing`, put back at playback, as a chord's voicing is),
+  or -1 when the voice plays no bass (Bass off, `crx_bass_wanted` no, a bass-side key, a T3 key). cr_out.c passes it
+  to `cr_seq_gesture_b`.
+- **Into T3.** While T1 or T2 is played into (a held step, step entry, a live take), the bass goes to T3 at the same
+  place: the held steps, the cursor, or live T3's nearest step (`open[].kb`), its length at the end
+  (`sq_quarters`). A bass-side key (Split Bass, `CR_GX_BASS`) on T1 / T2 goes to T3 alone. A tap does not write T3.
+- **Whose line** (`SQ_TF_SRC`, T3's flags bits 1-2: 0 its own, 1 T1's, 2 T2's). `sq_bass_from`: a line of another
+  source is emptied before the first note goes in; the same source adds to it. An empty T3 written on T3 (or
+  cleared) is nobody's. The mute op keeps the bits (`SQT_FLAGS` writes bit 0 alone).
+- **Playback.** A chord track's step whose pattern's T3 holds a step starts its voice with `CR_VX_NOBASS`
+  (`cr_loop_event_vl`'s `nobass`, `pv[].nob`): `crx_bass_ok` 0, so no bass, muted T3 or not.
+- **T3's keys.** `SQ_OP_SEL` on T3 sets `cr_set_key_solo`: a key's voice carries `CR_VX_SOLO` (`cr_voice_t.xf`), the
+  chord streams off and the bass on whatever `bass_on` says, its note as Bass Behaviour Solo plays it.
+- **T3's sound.** `CU_T3()` (cr_ui.c): PRESETS on the home view turns as ALGORITHM (so OPT + PRESETS is the bass
+  engine), EDIT and SAVE open the bass part's (as BASS + EDIT / SAVE).
+- **Undo.** A recording run on T1 / T2 keeps T3 too (`undo3`, `undo_b`, +388 B of RAM); REC held swaps both.
+- **Record version 4**: T3's source bits; versions 1-3 read as before (their T3 nobody's). The empty pattern's
+  speeds changed (`SQ_SPEED_NEW`), so its 56 bytes did too.
+
 ## Data
 
 ```c
@@ -327,9 +359,10 @@ typedef struct { uint8_t root, qx, vel, len, st0, st1; } sq_step_t;   /* 6 bytes
 | `st0` | ratchet \| condition << 2 (the loop editor's `st[0]`) | the same | the same |
 | `st1` | voicing \| chance << 5 (the loop editor's `st[1]`) | chance << 5 | chance << 5 |
 
-A track is its 64 steps plus `len` (1-64), `speed` (0-9) and `flags` (bit 0 mute). A pattern is its 4 tracks (5
+A track is its 64 steps plus `len` (1-64), `speed` (0-9) and `flags` (bit 0 mute; T3's bits 1-2: whose bass line,
+version 4). A pattern is its 4 tracks (5
 until 0.46-seq.3) plus `swing` and `transpose`.
-- **RAM:** 1,556 bytes a pattern (1,944 with five tracks). RAM holds the open pattern and one track's undo copy (388 bytes); a queued pattern
+- **RAM:** 1,556 bytes a pattern (1,944 with five tracks). RAM holds the open pattern and one track's undo copy (388 bytes; with T3's beside it since 0.46-seq.5, 776); a queued pattern
   is read where it was loaded (the UI's buffer). In all about 2.9 KB with the voices and the clock, where the looper
   used 8 KB.
 - **POOL:** the pending save while playing, as the looper had (3.6 KB).
@@ -337,14 +370,15 @@ until 0.46-seq.3) plus `swing` and `transpose`.
 **The record** (little-endian, `cr_seq_pack` / `cr_seq_unpack`):
 
 ```
-0  "CRS1"   4 u8 version 3   5 u8 tracks (4)   6 u8 swing (50-75)   7 i8 transpose (-12..12)
+0  "CRS1"   4 u8 version 4   5 u8 tracks (4)   6 u8 swing (50-75)   7 i8 transpose (-12..12)
 8  per track: u8 len (1-64), u8 speed (0-9; version 1: 0-6, read as the same ticks), u8 flags, u8 0, u64 the steps used (bit k: step k), then each used step:
      u8 root, u8 qx (the chord tracks only), u8 vel | 0x80 when st0 st1 follow, u8 len (all but the drums), [u8 st0, u8 st1]
 ```
 
-- **Version 3** (0.46-seq.4) has 4 tracks: two chord tracks, the bass, the drums. Versions 1 and 2 have 5 (three
-  chord tracks): unpack reads them and drops their T3, so their T4 and T5 become T3 and T4. A version 3 record that
-  says 5 tracks, or any version past 3, is refused.
+- **Version 4** (0.46-seq.5) is version 3 with T3's source in its flags (bits 1-2, 0-2; refused on another track, in
+  an older version, or 3). **Version 3** (0.46-seq.4) has 4 tracks: two chord tracks, the bass, the drums. Versions 1
+  and 2 have 5 (three chord tracks): unpack reads them and drops their T3, so their T4 and T5 become T3 and T4. A
+  version 3 or 4 record that says 5 tracks, or any version past 4, is refused.
 - An empty pattern is 56 bytes, a full one 1,400 (`SQ_PACK_OUT`, what this build writes). The longest record read is
   still a full five-track one, 1,796 (`SQ_PACK_MAX`). Unpack checks every field (the magic, the version,
 each length, speed, flag, velocity, root, condition and voicing) and refuses a bad record.

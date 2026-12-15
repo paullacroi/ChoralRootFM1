@@ -304,16 +304,18 @@ export function loopHeader(bytes) {
 
 // ---- the step sequencer's patterns (objects 64..71, docs/SEQUENCER.md "Data"; firmware cr_ui_seq.c, cr_seq.c
 // cr_seq_pack): an object is la u16, lb u16, then pattern 2k+1's record (la bytes; 0: never saved) and 2k+2's (lb).
-// A record: "CRS1", version 3, the tracks (4: T1, T2 chords, T3 bass, T4 drums), swing (50..75), transpose (-12..12);
-// per track its length (1..64 steps), speed (0..9: x1 x2 x3 x4 x6 x8 x12 x16 x24 x32 steps a bar of 4/4), flags (1:
-// muted), 0, the steps used (u64, bit k = step k + 1), then each used step: root, qx (the chord tracks), velocity |
-// 0x80 when two property bytes follow, length (all but the drums), [st0, st1]. Versions 1 and 2 (0.46-seq.1 .. .3) had
-// five tracks, T3 a third chord track: read without it (their T4, T5 as T3, T4), as the firmware reads them; version
-// 1's speeds were 0..6, x1/8 .. x2 of a sixteenth, read as PAT_SPEED_V1 says. PAT_PACK_MAX: the longest record read
-// (a five-track one); a version 3 record is 1400 bytes at most.
+// A record: "CRS1", version 4, the tracks (4: T1, T2 chords, T3 bass, T4 drums), swing (50..75), transpose (-12..12);
+// per track its length (1..64 steps), speed (0..9: a step is 1 1/2 1/3 1/4 1/6 1/8 1/12 1/16 1/24 1/32 of a bar of
+// 4/4), flags (1: muted; T3's bits 1-2, version 4: whose bass line it holds, 0 its own, 1 T1's, 2 T2's), 0, the steps
+// used (u64, bit k = step k + 1), then each used step: root, qx (the chord tracks), velocity | 0x80 when two property
+// bytes follow, length (all but the drums), [st0, st1]. Version 3 (0.46-seq.4) is the same without T3's source.
+// Versions 1 and 2 (0.46-seq.1 .. .3) had five tracks, T3 a third chord track: read without it (their T4, T5 as T3,
+// T4), as the firmware reads them; version 1's speeds were 0..6, x1/8 .. x2 of a sixteenth, read as PAT_SPEED_V1 says.
+// PAT_PACK_MAX: the longest record read (a five-track one); a version 3 or 4 record is 1400 bytes at most.
 export const PAT_MAGIC = "CRS1", PAT_TRACKS = 4, PAT_STEPS = 64, PAT_PACK_MAX = 1796;
-export const PAT_SPEEDS = ["x1", "x2", "x3", "x4", "x6", "x8", "x12", "x16", "x24", "x32"], PAT_TRACK_NAMES = ["T1", "T2", "T3", "T4"];
-export const PAT_SPEED_DEF = 7, PAT_SPEED_V1 = [1, 3, 5, 6, 7, 8, 9];   // (x16, a new track's; version 1's speeds as these)
+export const PAT_SPEEDS = ["1", "1/2", "1/3", "1/4", "1/6", "1/8", "1/12", "1/16", "1/24", "1/32"], PAT_TRACK_NAMES = ["T1", "T2", "T3", "T4"];
+// a new pattern's speeds (0.46-seq.5: a bar a step, the drums 1/16); version 1's speeds as these; T3's sources
+export const PAT_SPEED_NEW = [0, 0, 0, 7], PAT_SPEED_V1 = [1, 3, 5, 6, 7, 8, 9], PAT_SOURCES = ["", "T1", "T2"];
 // an object -> {a, b}: each pattern's record (Uint8Array, null when empty), or null when the object is malformed
 export function patternParts(bytes) {
   if (!bytes || !bytes.length) return { a: null, b: null };
@@ -332,20 +334,22 @@ export function patternObject(a, b) {
   if (lb) o.set(b, 4 + la);
   return o;
 }
-// a record -> null (empty), or {valid, swing, transpose, tracks: [{len, speed, muted, steps}] (PAT_TRACKS), steps (all
-// tracks), version, size}, valid as the firmware's cr_seq_unpack checks it (every field, the record's exact length)
+// a record -> null (empty), or {valid, swing, transpose, tracks: [{len, speed, muted, src, steps}] (PAT_TRACKS; src: T3's,
+// PAT_SOURCES), steps (all tracks), version, size}, valid as the firmware's cr_seq_unpack checks it (every field, the
+// record's exact length)
 export function patternHeader(rec) {
   if (!rec || !rec.length) return null;
   const bad = { valid: false, size: rec.length };
   const nr = rec[4] < 3 ? 5 : PAT_TRACKS, rb = nr - 2;   // (the record's tracks; its bass track, the drums after it)
-  if (rec.length < 8 || String.fromCharCode(rec[0], rec[1], rec[2], rec[3]) !== PAT_MAGIC || !rec[4] || rec[4] > 3 || rec[5] !== nr ||
+  if (rec.length < 8 || String.fromCharCode(rec[0], rec[1], rec[2], rec[3]) !== PAT_MAGIC || !rec[4] || rec[4] > 4 || rec[5] !== nr ||
       rec[6] < 50 || rec[6] > 75 || ((rec[7] << 24) >> 24) < -12 || ((rec[7] << 24) >> 24) > 12) return bad;
   const tracks = [];
   let i = 8, steps = 0;
   for (let t = 0; t < nr; t++) {
     if (i + 12 > rec.length || !rec[i] || rec[i] > PAT_STEPS || rec[i + 1] >= (rec[4] === 1 ? PAT_SPEED_V1 : PAT_SPEEDS).length ||
-        (rec[i + 2] & ~1) || rec[i + 3]) return bad;
-    const tr = { len: rec[i], speed: rec[4] === 1 ? PAT_SPEED_V1[rec[i + 1]] : rec[i + 1], muted: !!(rec[i + 2] & 1), steps: 0 };
+        (rec[i + 2] & ~(rec[4] >= 4 && t === rb ? 7 : 1)) || (rec[i + 2] & 6) > 4 || rec[i + 3]) return bad;
+    const tr = { len: rec[i], speed: rec[4] === 1 ? PAT_SPEED_V1[rec[i + 1]] : rec[i + 1], muted: !!(rec[i + 2] & 1),
+                 src: (rec[i + 2] >> 1) & 3, steps: 0 };
     const used = rec.slice(i + 4, i + 12);
     i += 12;
     for (let k = 0; k < PAT_STEPS; k++) {
@@ -368,14 +372,15 @@ export function patternHeader(rec) {
   if (i !== rec.length) return bad;
   return { valid: true, swing: rec[6], transpose: (rec[7] << 24) >> 24, tracks, steps, version: rec[4], size: rec.length };
 }
-// a pattern -> its record, as the firmware packs it (cr_seq_pack): spec {swing 50, transpose 0, tracks: [{len 16, speed 7,
-// muted, steps: [{k (0..63), root, qx (T1, T2), vel, len (T1-T3), st0, st1}]}] (4 tracks; missing ones: 16 steps, empty)}
+// a pattern -> its record, as the firmware packs it (cr_seq_pack): spec {swing 50, transpose 0, tracks: [{len 16, speed
+// (PAT_SPEED_NEW's), muted, src (T3's, 0..2), steps: [{k (0..63), root, qx (T1, T2), vel, len (T1-T3), st0, st1}]}] (4
+// tracks; missing ones: 16 steps, empty)}
 export function patternRecord(spec = {}) {
-  const o = [0x43, 0x52, 0x53, 0x31, 3, PAT_TRACKS, spec.swing ?? 50, (spec.transpose ?? 0) & 255];
+  const o = [0x43, 0x52, 0x53, 0x31, 4, PAT_TRACKS, spec.swing ?? 50, (spec.transpose ?? 0) & 255];
   for (let t = 0; t < PAT_TRACKS; t++) {
     const tr = (spec.tracks || [])[t] || {}, steps = [...(tr.steps || [])].sort((a, b) => a.k - b.k), used = new Uint8Array(8);
     for (const s of steps) used[s.k >> 3] |= 1 << (s.k & 7);
-    o.push(tr.len ?? 16, tr.speed ?? PAT_SPEED_DEF, tr.muted ? 1 : 0, 0, ...used);
+    o.push(tr.len ?? 16, tr.speed ?? PAT_SPEED_NEW[t], (tr.muted ? 1 : 0) | (t === 2 ? (tr.src & 3) << 1 : 0), 0, ...used);
     for (const s of steps) {
       const f = s.st0 || s.st1 ? 0x80 : 0;
       o.push(s.root);

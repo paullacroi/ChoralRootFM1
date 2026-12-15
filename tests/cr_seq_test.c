@@ -38,7 +38,11 @@ static void cb_all(void *ud, cr_stream_t s) { (void)ud; memset(SND[s], 0, sizeof
 static void cb_gesture(void *ud, uint32_t gid, int16_t root, uint8_t q, uint8_t ext, uint8_t vel, int on)
 {
     (void)ud;
+#if CR_NLANE > 1
+    cr_seq_gesture_b(&S, gid, root, q, ext, vel, on, C.gest_bass);   /* (cr_out.c's: the chord's bass for T3) */
+#else
     cr_seq_gesture(&S, gid, root, q, ext, vel, on);
+#endif
 }
 static const cr_out_t OUT = { cb_on, cb_off, cb_all, NULL, cb_gesture };
 
@@ -67,6 +71,12 @@ static int sounding(void)
     for (s = 0; s < CR_NREG; s++) for (n = 0; n < 128; n++) k += SND[s][n];
     return k;
 }
+static void sixteenths(sq_pat_t *p)                /* every track a 16th a step (the checks below were written so;
+                                                     * a new pattern's speeds are checked first) */
+{
+    uint32_t t;
+    for (t = 0; t < SQ_TRACKS; t++) p->t[t].speed = SQ_SPEED_16;
+}
 static void reset(void)
 {
     memset(SND, 0, sizeof SND);
@@ -76,6 +86,7 @@ static void reset(void)
     NOW = 1000;
     cr_init(&C, &OUT);
     cr_seq_init(&S);
+    sixteenths(&S.p);
     cr_tick(&C, NOW);
     cr_seq_tick(&S, &C, NOW);
 }
@@ -111,6 +122,15 @@ static int first_note(cr_stream_t s, uint32_t t0, uint32_t t1)   /* the lowest n
             lo = LOG[i].note;
     return lo;
 }
+#if CR_NLANE > 1
+static int ons(cr_stream_t s, uint32_t t0, uint32_t t1)   /* every note-on of stream s alone in t0 .. t1 */
+{
+    int i, n = 0;
+    for (i = 0; i < nlog; i++)
+        if (LOG[i].k == '+' && LOG[i].s == (uint8_t)s && LOG[i].rt >= t0 && LOG[i].rt <= t1) n++;
+    return n;
+}
+#endif
 static void put(uint32_t t, uint32_t k, uint8_t root, uint8_t q, uint8_t vel, uint8_t len)
 {
     sq_step_t *e = &S.p.t[t].s[k];
@@ -134,9 +154,15 @@ int main(void)
 
     /* ---- an empty pattern */
     reset();
-    ok(S.p.t[0].len == 16 && S.p.t[SQ_T_DRUM].speed == SQ_SPEED_DEF && S.p.swing == 50, "init: 16 steps a track at x16, swing 50");
-    ok(cr_seq_step_ticks(SQ_SPEED_DEF) == 24 && cr_seq_step_ticks(0) == 384 && cr_seq_step_ticks(1) == 192 &&
-       cr_seq_step_ticks(9) == 12, "speeds: x16 a 16th (24 ticks), x1 a bar of 4/4 (384), x2 a half (192), x32 a 32nd (12)");
+    {
+        sq_pat_t f;
+        cr_seq_pat_init(&f);
+        ok(f.t[0].len == 16 && f.t[0].speed == SQ_SPEED_BAR && f.t[1].speed == SQ_SPEED_BAR &&
+           f.t[SQ_T_BASS].speed == SQ_SPEED_BAR && f.t[SQ_T_DRUM].speed == SQ_SPEED_16 && f.swing == 50,
+           "init: 16 steps a track, T1-T3 a bar a step, T4 1/16, swing 50");
+    }
+    ok(cr_seq_step_ticks(SQ_SPEED_16) == 24 && cr_seq_step_ticks(0) == 384 && cr_seq_step_ticks(1) == 192 &&
+       cr_seq_step_ticks(9) == 12, "speeds: 1/16 a 16th (24 ticks), 1 a bar of 4/4 (384), 1/2 a half (192), 1/32 (12)");
 
     /* ---- four chords on T1: steps 1, 5, 9, 13 at x1 = every quarter */
     reset();
@@ -383,6 +409,117 @@ int main(void)
     cr_seq_stop(&S, &C);
     ok(S.rec == SQ_REC_OFF, "stop: the take ends");
 
+#if CR_NLANE > 1
+    /* ---- the chords' bass into T3 (0.46-seq.5, the owner: with Bass on, T1's or T2's bass line goes to T3; one
+     * track's line replaces the other's; T3 holding steps, the chords play without their bass; T3 selected, the keys
+     * play the bass alone) */
+    {
+        sq_track_t *b = &S.p.t[SQ_T_BASS];
+        reset();
+        cr_set_bass(&C, 1);
+        cr_seq_rec(&S, &C);                          /* T1, step entry */
+        chord(60, CR_MOD_MAJ, 30);
+        cr_seq_step(&S, SQ_STEP_KEYSUP);
+        chord(65, CR_MOD_MIN, 30);
+        cr_seq_step(&S, SQ_STEP_KEYSUP);
+        cr_seq_rec(&S, &C);
+        ok(S.p.t[0].s[0].vel && S.p.t[0].s[1].vel && b->s[0].vel && b->s[1].vel && !b->s[2].vel &&
+           b->s[0].root == 36 && b->s[1].root == 41 && (b->flags & SQ_TF_SRC) == SQ_SRC_OF(0),
+           "T1 with Bass on, step entry C, Fm: T3 takes their bass at the same steps (C2, F2), T1's line");
+        nlog = 0;
+        t0 = S.rt;
+        cr_seq_play(&S, &C);
+        to_tick(t0 + 20);
+        ok(ons(CR_STREAM_BASS, t0, t0 + 20) == 1 && first_note(CR_STREAM_BASS, t0, t0 + 20) == 36 &&
+           hits(CR_STREAM_MAIN, t0, t0 + 20) == 1, "playing: step 1's chord without its bass, T3's C2 alone");
+        cr_seq_stop(&S, &C);
+        b->flags |= SQ_TF_MUTE;                      /* (muted, T3 still holds the line: the chords stay without) */
+        nlog = 0;
+        t0 = S.rt;
+        cr_seq_play(&S, &C);
+        to_tick(t0 + 20);
+        ok(ons(CR_STREAM_BASS, t0, t0 + 20) == 0, "T3 muted: no bass (the line is T3's)");
+        cr_seq_stop(&S, &C);
+        cr_set_bass_mode(&C, CR_BASS_SOLO);          /* (Bass Behaviour Solo: T1's step as with Bass off, its chord) */
+        nlog = 0;
+        t0 = S.rt;
+        cr_seq_play(&S, &C);
+        to_tick(t0 + 20);
+        ok(hits(CR_STREAM_MAIN, t0, t0 + 20) == 1 && ons(CR_STREAM_BASS, t0, t0 + 20) == 0,
+           "Bass Behaviour Solo, T3 holding the line (muted): T1's step still plays its chord");
+        cr_seq_stop(&S, &C);
+        cr_set_bass_mode(&C, CR_BASS_CHORDS_ONLY);
+        b->flags &= (uint8_t)~SQ_TF_MUTE;
+
+        S.sel = 1;                                   /* T2 recorded, Bass on: T1's line replaced */
+        cr_set_key_lane(&C, 1);
+        cr_seq_rec(&S, &C);
+        chord(67, CR_MOD_MAJ, 30);
+        cr_seq_step(&S, SQ_STEP_KEYSUP);
+        cr_seq_rec(&S, &C);
+        ok(S.p.t[1].s[0].vel && b->s[0].vel && b->s[0].root == 43 && !b->s[1].vel &&
+           (b->flags & SQ_TF_SRC) == SQ_SRC_OF(1), "T2 recorded with Bass on: T3 now T2's line alone (G2)");
+        ok(cr_seq_undo(&S) == SQ_DID_UNDO && !S.p.t[1].s[0].vel && b->s[1].vel && b->s[0].root == 36 &&
+           (b->flags & SQ_TF_SRC) == SQ_SRC_OF(0), "REC held: T2's run taken back, and T3 with it (T1's line)");
+        cr_seq_undo(&S);                             /* (redo: T2's line again) */
+
+        S.sel = 0;                                   /* T1 again: T2's line replaced, a second T1 run adds to it */
+        cr_set_key_lane(&C, 0);
+        cr_seq_rec(&S, &C);
+        chord(62, CR_MOD_MIN, 30);
+        cr_seq_step(&S, SQ_STEP_KEYSUP);
+        cr_seq_rec(&S, &C);
+        cr_seq_rec(&S, &C);
+        cr_seq_step(&S, SQ_STEP_REST);
+        cr_seq_step(&S, SQ_STEP_REST);
+        chord(64, CR_MOD_MIN, 30);
+        cr_seq_step(&S, SQ_STEP_KEYSUP);
+        cr_seq_rec(&S, &C);
+        ok(b->s[0].root == 38 && !b->s[1].vel && b->s[2].vel && b->s[2].root == 40 &&
+           (b->flags & SQ_TF_SRC) == SQ_SRC_OF(0), "T1 again: T2's line replaced (D2); T1's next run adds to it (E2)");
+
+        nlog = 0;                                    /* only played (no REC, no held step): T3 left as it is */
+        chord(69, CR_MOD_MIN, 30);
+        ok(b->s[0].root == 38 && b->s[2].root == 40 && !b->s[3].vel, "chords only played: T3 as it was");
+
+        cr_set_bass(&C, 0);                          /* Bass off: nothing for T3 */
+        S.held = 1u << 5;
+        chord(71, CR_MOD_MAJ, 30);
+        S.held = 0;
+        ok(S.p.t[0].s[5].vel && !b->s[5].vel, "Bass off: a held step of T1 takes the chord, T3 nothing");
+        cr_set_bass(&C, 1);
+        S.held = 1u << 6;                            /* a held step, Bass on: T3's step too */
+        chord(72, CR_MOD_MAJ, 30);
+        S.held = 0;
+        ok(S.p.t[0].s[6].vel && b->s[6].vel && b->s[6].root == 36, "Bass on: a held step of T1, T3's same step too");
+
+        S.sel = SQ_T_BASS;                           /* T3 selected: the keys play the bass alone, Bass on or off */
+        cr_set_key_solo(&C, 1);
+        cr_set_bass(&C, 0);
+        nlog = 0;
+        t0 = S.rt;
+        chord(50, CR_MOD_MAJ, 30);
+        ok(ons(CR_STREAM_MAIN, t0, S.rt) == 0 && ons(CR_STREAM_BASS, t0, S.rt) == 1 &&
+           first_note(CR_STREAM_BASS, t0, S.rt) == 50, "T3 selected, Bass off: a key plays the bass alone, in its octave");
+        cr_seq_clear(&S, SQ_T_BASS);
+        ok(!(b->flags & SQ_TF_SRC), "T3 cleared: nobody's line");
+        cr_seq_rec(&S, &C);                          /* a line played on T3, then T1 recorded with Bass on: replaced */
+        chord(45, CR_MOD_MAJ, 30);
+        cr_seq_step(&S, SQ_STEP_KEYSUP);
+        cr_seq_rec(&S, &C);
+        ok(b->s[0].vel && b->s[0].root == 45 && !(b->flags & SQ_TF_SRC), "played on T3 (A1): its own line");
+        S.sel = 0;
+        cr_set_key_solo(&C, 0);
+        cr_set_bass(&C, 1);
+        cr_seq_rec(&S, &C);
+        chord(60, CR_MOD_MAJ, 30);
+        cr_seq_step(&S, SQ_STEP_KEYSUP);
+        cr_seq_rec(&S, &C);
+        ok(b->s[0].root == 36 && (b->flags & SQ_TF_SRC) == SQ_SRC_OF(0), "then T1 with Bass on: T3's own line replaced");
+        ok(!dup_on && !stray_off, "no note twice, no stray end");
+    }
+#endif
+
     /* ---- clear and undo */
     reset();
     put(0, 0, 60, CR_Q_MAJ, 100, 1);
@@ -457,6 +594,7 @@ int main(void)
                 e->st1 = (uint8_t)((k % 26u) | (k & 7u) << 5);
             }
         a.t[1].len = 12; a.t[2].speed = 9; a.t[3].speed = 0; a.t[3].flags = SQ_TF_MUTE;
+        a.t[2].flags = (uint8_t)(SQ_TF_MUTE | SQ_SRC_OF(1));
         a.swing = 66; a.transpose = -5;
         a.t[0].s[0].st0 = a.t[0].s[0].st1 = 0;
         len = cr_seq_pack(&a, buf);
@@ -464,8 +602,21 @@ int main(void)
         ok(cr_seq_unpack(&b, buf, len) == (int)len && !memcmp(&a, &b, sizeof a), "unpack: the same pattern");
         cr_seq_pat_init(&a);
         len = cr_seq_pack(&a, buf);
-        ok(len == 8u + 12u * SQ_TRACKS && buf[4] == 3u && buf[5] == 4u, "an empty pattern: 56 bytes, version 3, 4 tracks");
+        ok(len == 8u + 12u * SQ_TRACKS && buf[4] == 4u && buf[5] == 4u, "an empty pattern: 56 bytes, version 4, 4 tracks");
         ok(cr_seq_unpack(&b, buf, len) == (int)len, "an empty one unpacks");
+        buf[8u + 24u + 2u] = SQ_SRC_OF(1);           /* (T3's flags: whose line) */
+        ok(cr_seq_unpack(&b, buf, len) == (int)len && (b.t[SQ_T_BASS].flags & SQ_TF_SRC) == SQ_SRC_OF(1),
+           "version 4: T3's source read (T2's line)");
+        buf[8u + 2u] = SQ_SRC_OF(0);
+        ok(!cr_seq_unpack(&b, buf, len), "a source on T1: refused");
+        buf[8u + 2u] = 0;
+        buf[8u + 24u + 2u] = SQ_TF_SRC;
+        ok(!cr_seq_unpack(&b, buf, len), "a source past T2: refused");
+        buf[8u + 24u + 2u] = SQ_SRC_OF(0);
+        buf[4] = 3;
+        ok(!cr_seq_unpack(&b, buf, len), "a source in a version 3 record: refused");
+        buf[4] = 4;
+        buf[8u + 24u + 2u] = 0;
         {   /* versions 1 and 2 (0.46-seq.1 .. .3): five tracks, T3 a third chord track (left out), T4 bass, T5 drums */
             static const uint8_t SP1[5] = {4, 0, 6, 1, 2};   /* (version 1's speeds: x1 x1/8 x2 x1/4 x1/2 of a 16th) */
             uint32_t v, r, n;
@@ -492,7 +643,7 @@ int main(void)
                        b.t[SQ_T_DRUM].len == 16 && b.t[SQ_T_DRUM].s[4].root == 1u << SQ_KICK && !b.t[SQ_T_DRUM].s[2].vel,
                        v == 1u ? "a version 1 record (5 tracks): T3 left out, T4 and T5 read as T3 and T4"
                                : "a version 2 record: the same");
-                    ok(v == 1u ? b.t[0].speed == SQ_SPEED_DEF && b.t[1].speed == 1 && b.t[SQ_T_BASS].speed == 3 &&
+                    ok(v == 1u ? b.t[0].speed == SQ_SPEED_16 && b.t[1].speed == 1 && b.t[SQ_T_BASS].speed == 3 &&
                                  b.t[SQ_T_DRUM].speed == 5
                                : b.t[0].speed == 1 && b.t[1].speed == 2 && b.t[SQ_T_BASS].speed == 4 &&
                                  b.t[SQ_T_DRUM].speed == 5,
@@ -503,8 +654,8 @@ int main(void)
             }
             buf[4] = 1; buf[8 + 1] = 7;
             ok(cr_seq_unpack(&b, buf, n) == 0, "a version 1 speed past x2: refused");
-            buf[4] = 4; buf[5] = 4;
-            ok(cr_seq_unpack(&b, buf, n) == 0, "version 4: refused");
+            buf[4] = 5; buf[5] = 4;
+            ok(cr_seq_unpack(&b, buf, n) == 0, "version 5: refused");
         }
         a.t[0].s[3].root = 60; a.t[0].s[3].vel = 100; a.t[0].s[3].len = 4;
         len = cr_seq_pack(&a, buf);

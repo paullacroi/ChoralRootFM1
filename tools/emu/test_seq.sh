@@ -139,7 +139,7 @@ case "$(P seq_t2 1 0)/$(P seq_t2 1 2)" in
 esac
 [ "$(v "$(P seq_t2 2 2)")" -gt 0 ] 2>/dev/null && [ "$(v "$(P seq_t2 2 0)")" = 0 ] &&
     [ "$(v "$(P seq_t2 3 0)")" -gt 0 ] 2>/dev/null && [ "$(v "$(P seq_t2 3 2)")" = 0 ] &&
-    ok "PLAY: T2's step 1 on part 2 alone ($(v "$(P seq_t2 2 2)") voices), T1's step 4 on part 0 ($(v "$(P seq_t2 3 0)"))" ||
+    ok "PLAY: T2's step 1 on part 2 alone ($(v "$(P seq_t2 2 2)") voices), T1's step 2 on part 0 ($(v "$(P seq_t2 3 0)"))" ||
     bad "the parts while playing: $(P seq_t2 2 0) / $(P seq_t2 2 2) / $(P seq_t2 3 0) / $(P seq_t2 3 2)"
 case "$(P seq_t2 4 0)/$(P seq_t2 4 2)" in
 *"TINE EP, "*/*"BRASS, "*) ok "T2 again, PRESETS +1: its part from where it was left (FM BASS -> BRASS), part 0 kept" ;;
@@ -157,6 +157,26 @@ case "$p2" in
 *"FM6 / "*) ok "T2 selected after the relaunch, PRESETS +1: one place past BRASS (${p2#*/ })" ;;
 *) bad "T2's place after a relaunch: $p2" ;;
 esac
+
+# ---- T3 takes the chords' bass (0.46-seq.5): Bass on, a chord played into T1's held step puts its bass in T3 (T1's
+# line, flags 2); T3 selected, a key plays the bass alone (Bass off too), PRESETS moves the bass sound; T3 holding the
+# line (muted), T1 plays its chord without bass, Bass on
+run seq_bass
+FL() { grep "^  seqT$3:" "$OUT/$1.log" | sed -n "$2p" | sed -n 's/.* flags \([0-9]*\) .*/\1/p'; }   # FL NAME N TRACK
+BS() { grep '^  cr: key' "$OUT/$1.log" | sed -n "$2p" | sed -n 's/.* bass \([0-9]\) .*/\1/p'; }   # BS NAME N: Bass
+[ "$(T seq_bass 1 1)" = "x..............." ] && [ "$(T seq_bass 1 3)" = "x..............." ] && [ "$(FL seq_bass 1 3)" = 2 ] &&
+    ok "Bass on, Dm played into T1's step 1: T3's step 1 takes its bass, T1's line (flags 2)" ||
+    bad "the chord's bass into T3: T1 $(T seq_bass 1 1) T3 $(T seq_bass 1 3) flags $(FL seq_bass 1 3)"
+[ "$(BS seq_bass 2)" = 0 ] && [ "$(v "$(P seq_bass 2 1)")" -gt 0 ] 2>/dev/null && [ "$(v "$(P seq_bass 2 0)")" = 0 ] &&
+    ok "T3 selected, Bass off: C4 plays the bass alone (part 1, $(v "$(P seq_bass 2 1)") voice), part 0 silent" ||
+    bad "T3's keys: bass $(BS seq_bass 2) / $(P seq_bass 2 0) / $(P seq_bass 2 1)"
+case "$(P seq_bass 3 0)/$(P seq_bass 3 1)" in
+*"TINE EP, "*/*"PUNCH BASS, "*) ok "T3 selected, PRESETS +1: the bass sound one on (DEEP SUB -> PUNCH BASS), part 0 kept" ;;
+*) bad "T3's PRESETS: $(P seq_bass 3 0) / $(P seq_bass 3 1)" ;;
+esac
+[ "$(BS seq_bass 4)" = 1 ] && [ "$(v "$(P seq_bass 4 0)")" -gt 0 ] 2>/dev/null && [ "$(v "$(P seq_bass 4 1)")" = 0 ] &&
+    [ "$(FL seq_bass 4 3)" = 3 ] && ok "T3 holding the line (muted), Bass on: T1's step plays Dm without bass" ||
+    bad "T1 without its bass: bass $(BS seq_bass 4) / $(P seq_bass 4 0) / $(P seq_bass 4 1) / T3 flags $(FL seq_bass 4 3)"
 
 # ---- T4 sounds from power-on: the kit in RAM before any beat setting is touched (the WAV's peak after the hits)
 "$EMU" --headless --script "$S/seq_kick.txt" --wav "$OUT/seq_kick.wav" >"$OUT/seq_kick.log" 2>&1 || bad "seq_kick: exit status"

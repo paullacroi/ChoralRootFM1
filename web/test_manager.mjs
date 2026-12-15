@@ -936,9 +936,9 @@ ok(["view-tabs", "view-prog", "prog-view", "pg-slots", "pg-meter", "pg-bytes", "
   const rows = managerPatterns(s.objs);
   ok(patternsListed(s) && slotKind(s) === "pattern" && !s.listed.some((id) => id >= 40 && id <= 49) && rows.length === 16 &&
      rows.filter((r) => r.used).map((r) => r.slot).join() === "1,2,6", "patterns: a sequencer FM-1: 16 patterns read, 1, 2 and 6 hold steps, no loop slot");
-  ok(patternSummary(rows[0].header) === "8 steps · T1 4 · T3 4" && /T4 16/.test(patternSummary(rows[1].header)) && /swing 58%/.test(patternSummary(rows[1].header)) &&
-     patternSummary(rows[5].header) === "2 steps · T2 2/12 x24 · transpose +2" && patternSummary(rows[2].header) === "empty",
-     "patterns: the summaries (steps per track, length, speed, swing, transpose; empty)");
+  ok(patternSummary(rows[0].header) === "8 steps · T1 4 · T3 4 (T1's bass)" && /T4 16/.test(patternSummary(rows[1].header)) && /swing 58%/.test(patternSummary(rows[1].header)) &&
+     patternSummary(rows[5].header) === "2 steps · T2 2/12 1/24 · transpose +2" && patternSummary(rows[2].header) === "empty",
+     "patterns: the summaries (steps per track, length, speed, T3's source, swing, transpose; empty)");
   const f1 = keepPattern(s.objs, 1, { firmware: SEQV, created: "2026-12-14T10:00:00Z" });
   ok(f1.format === PATTERN_FORMAT && f1.slot === 1 && f1.steps === 8 && patternFileName(1, new Date("2026-12-14T10:00:00Z")) === "choralroot-pattern-1-20261214.json" &&
      readPatternFile(JSON.stringify(f1)).header.steps === 8, "patterns: Keep pattern 1 as a file; its name; the file reads back");

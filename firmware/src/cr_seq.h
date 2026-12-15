@@ -3,7 +3,8 @@
 /* ChoralRoot FM-1: the step sequencer (docs/SEQUENCER.md), the looper's replacement on the FM-1 (CR_SEQ).
  * Portable C99, integer only, no allocation; host tests in tests/cr_seq_test.c on the real engine (cr_engine.c).
  *
- * Five tracks of 64 steps: three on the chord part (T1-T3), the bass (T4), the drums (T5, five lanes). Each track has
+ * Four tracks of 64 steps: two chord tracks (T1, T2: each its own sound), the bass (T3), the drums (T4, five lanes;
+ * 0.46-seq.1 .. .3 had five: T1-T3 chords, T4 bass, T5 drums). Each track has
  * its own length and speed (MONO2K's polymeter, InigoHernandez/mono2k, GPL-3.0-only); a pattern has a swing and a
  * transpose. A step keeps a chord as the looper's events did (cr_loop.h: crl_ev_t's root and qx, a progression's
  * reference packed above the qualities, CRL_Q_PROG0), and the loop editor's step properties (st0: ratchet | condition
@@ -30,16 +31,24 @@
 #define SQ_IS_CHORD(t) ((t) < SQ_T_BASS)
 #define SQ_STEPS 64u
 #define SQ_PATTERNS 16u
-#define SQ_NSPEED 10u           /* x1 x2 x3 x4 x6 x8 x12 x16 x24 x32, steps a whole note (x1: a step is a bar of 4/4;
-                                 * the owner, after the first test on the FM-1): 384 192 128 96 64 48 32 24 16 12 ticks.
-                                 * (0.46-seq.1 and .2: x1/8 .. x2 of a sixteenth, record version 1: cr_seq_unpack) */
-#define SQ_SPEED_DEF 7u         /* x16: a sixteenth, a new track's */
+#define SQ_NSPEED 10u           /* a step is 1, 1/2, 1/3, 1/4, 1/6, 1/8, 1/12, 1/16, 1/24, 1/32 of a bar of 4/4 (the owner,
+                                 * after the first test on the FM-1; shown so since 0.46-seq.5, "x1" .. "x32" before):
+                                 * 384 192 128 96 64 48 32 24 16 12 ticks. (0.46-seq.1 and .2: x1/8 .. x2 of a sixteenth,
+                                 * record version 1: cr_seq_unpack) */
+#define SQ_SPEED_BAR 0u         /* 1: a step a bar, a new chord or bass track's (0.46-seq.5, the owner: "la valeur par
+                                 * défaut soit la mesure") */
+#define SQ_SPEED_16 7u          /* 1/16: a new drum track's (the owner's choice), and Grids' fill */
+#define SQ_SPEED_NEW(t) ((t) == SQ_T_DRUM ? SQ_SPEED_16 : SQ_SPEED_BAR)
 #define SQ_NLANE 5u
 enum { SQ_KICK, SQ_SNARE, SQ_CLAP, SQ_HAT, SQ_OPEN };   /* T4's lanes: bit n of a drum step's root */
 #define SQ_ACCENT 100u          /* a drum step's velocity from here: the hard hit (the drum's B setting) */
 #define SQ_SWING_MIN 50u
 #define SQ_SWING_MAX 75u
 #define SQ_TF_MUTE 1u
+#define SQ_TF_SRC 6u            /* T3's (record version 4): whose bass line it holds: 0 none (played on T3, or empty), 1
+                                 * T1's, 2 T2's: the chords' bass, Bass on while that track was played into (0.46-seq.5).
+                                 * A line from another source is replaced by the next one written (cr_seq_gesture_b) */
+#define SQ_SRC_OF(t) ((uint8_t)(((t) + 1u) << 1))
 
 /* a step: vel 0 = empty. T1, T2: root and qx as crl_ev_t's (a progression's chord packed: CRL_EV_PROG); T3: root the
  * note (qx 0); T4: root the lanes. len: quarter steps (1 .. 255; T5: unused). st0 / st1: the loop editor's step
@@ -78,6 +87,7 @@ typedef struct {
         uint32_t off; uint16_t last, slice, gate; uint8_t used, hits, root, qx, vel; int8_t voic;
 #if CR_NLANE > 1
         uint8_t lane;                                /* (its track's lane: SQ_T_LANE1's 1) */
+        uint8_t nob;                                 /* (a chord track's while T3 holds steps: T3 plays the bass) */
 #endif
     } pv[CR_MAX_LOOPV];
     struct { uint32_t next; uint16_t slice; uint8_t hits, lanes, acc; } dr;   /* T5's ratchet: the hits to come */
@@ -89,20 +99,28 @@ typedef struct {
      * of the selected track (the GRID: what is played goes into them); the gestures open while recording live */
     uint8_t cur, cur_w;
     uint64_t held;
-    struct { uint32_t gid, t0; uint8_t used, k, t; } open[4];   /* (t: its track; k: live, the step it went to) */
+    struct {                                    /* (t: its track (the one selected); k: live, the step it went to;
+                                                 * kb: T3's, the chord's bass going there; bn: that bass, 0xFF none;
+                                                 * cw: the track itself takes it, 0 a bass-side key's for T3 alone) */
+        uint32_t gid, t0; uint8_t used, k, t, kb, bn, cw;
+    } open[4];
     /* what was last played on each track (a tap on an empty step places it) */
     struct { uint8_t root, qx, vel; } last[SQ_TRACKS];
     /* one undo: a track as it was before a recording run, a clear, a fill (undo_t 0xFF: none); or, undo_t SQ_UNDO_PAT,
      * the whole pattern before it was cleared, in *pundo (the caller's: 0, no undo for a pattern's clear) */
     sq_track_t undo;
     uint8_t undo_t;
+    uint8_t undo_b;                            /* .. and with it T3, in undo3 (a chord track's recording run: the
+                                                * chords' bass went into T3) */
+    sq_track_t undo3;
     sq_pat_t *pundo;
     uint32_t played;                           /* hits (diagnostics) */
 } cr_seq_t;
 
 void cr_seq_init(cr_seq_t *s);
 void cr_seq_seed(cr_seq_t *s, uint32_t seed);  /* the chance rolls (the host tests: the same seed, the same passes) */
-void cr_seq_pat_init(sq_pat_t *p);            /* an empty pattern: 16 steps a track at x1, swing 50 */
+void cr_seq_pat_init(sq_pat_t *p);            /* an empty pattern: 16 steps a track, a bar each (the drums: 1/16),
+                                               * swing 50 */
 uint32_t cr_seq_step_ticks(uint32_t speed);    /* a step's ticks at a speed (SQ_NSPEED) */
 
 /* the clock (the audio ISR, after cr_tick) and MIDI Clock In, as cr_loop.c's */
@@ -131,6 +149,10 @@ void cr_seq_queue(cr_seq_t *s, cr_t *c, const sq_pat_t *p);
 /* what is played: cr_out_t.gesture's body (the chord tracks and the bass), and a drum key (T5's lanes, played here
  * too). Recorded as the transport says: live at the nearest step, step entry at the cursor, into the held steps */
 void cr_seq_gesture(cr_seq_t *s, uint32_t gid, int16_t root, uint8_t q, uint8_t ext, uint8_t vel, int on);
+/* .. with the bass the chord sounds (cr_t.gest_bass, -1 none): while T1 or T2 is played into (recording, or a held
+ * step), T3 takes it at the same place, as it takes a bass-side key (Split Bass); a line of another source in T3 is
+ * replaced (SQ_TF_SRC) */
+void cr_seq_gesture_b(cr_seq_t *s, uint32_t gid, int16_t root, uint8_t q, uint8_t ext, uint8_t vel, int on, int bass);
 void cr_seq_drum(cr_seq_t *s, uint32_t lane, uint8_t vel);
 
 /* editing the open pattern (the GRID). A tap: an empty step takes what was last played on the track, a full one
@@ -150,7 +172,7 @@ void cr_seq_where(const cr_seq_t *s, uint32_t *bar, uint32_t *beat);
 #define SQ_MAGIC 0x31535243u                  /* "CRS1" */
 #define SQ_PACK_MAX 1796u                     /* the longest record read: versions 1 and 2's five tracks (an object
                                                * keeps an older pattern's record as it was until it is saved again) */
-#define SQ_PACK_OUT 1400u                     /* the longest cr_seq_pack writes (version 3: four tracks) */
+#define SQ_PACK_OUT 1400u                     /* the longest cr_seq_pack writes (versions 3 and 4: four tracks) */
 uint32_t cr_seq_pack(const sq_pat_t *p, uint8_t *out);
 int cr_seq_unpack(sq_pat_t *p, const uint8_t *in, uint32_t n);
 

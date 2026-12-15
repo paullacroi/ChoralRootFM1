@@ -9056,3 +9056,24 @@ la batterie", then "Trois sons, delay à 0,55 s".
   and `seq_t2_check.txt` in `tools/emu/test_seq.sh` (T2's sound picked, played on part 2 while T1's plays on part 0,
   kept across a relaunch), web/test_backup.mjs (records checked byte for byte against `cr_seq_pack`) and
   web/test_manager.mjs. The SMK-37 builds are unchanged (`CR_NLANE` 1, `XD_N` as before).
+
+**The fork: T3 takes the chords' bass, and speeds as parts of a bar (0.46-seq.5).** The owner: "la ligne de basse des
+chords T1 ou T2 ... s'enregistre automatiquement dans T3", "l'enregistrement de T2 vient écraser l'enregistrement de T3
+fait via T1 et réciproquement", "T3 doit pouvoir avoir son propre moteur et revient à avoir ENV activé en mode solo",
+"si une ligne de basse a été enregistrée en T3, cela revient à désactiver ENV sur T1 et T2"; and for the speeds, "que
+la valeur par défaut soit la mesure x1 mais que plutôt que x2 tu mettes 1/2".
+- **The chords' bass into T3:** with Bass on, what is recorded on T1 or T2 (live, step entry, a held step) writes the
+  bass it sounds into T3 at the same place (`cr_t.gest_bass`, `cr_seq_gesture_b`). T3 holds one source
+  (`SQ_TF_SRC`): another track's line, or one played on T3, is replaced; the same track's is added to. Undo takes
+  T3 back with the run (`undo3`).
+- **T1 and T2 without bass while T3 holds steps** (`CR_VX_NOBASS`, muted T3 included).
+- **T3 as Bass Solo:** with T3 selected the keys play the bass alone, Bass on or off (`CR_VX_SOLO`,
+  `cr_set_key_solo`), and PRESETS, OPT + PRESETS, EDIT and SAVE act on the bass sound (`cr_ui.c CU_T3`).
+- **Speeds shown as 1, 1/2 .. 1/32** of a bar (were ×1 .. ×32); a new pattern's T1-T3 are at 1, T4 at 1/16
+  (`SQ_SPEED_NEW`). The pattern record is version 4 (T3's source); versions 1-3 still load.
+- **Fixed on the way:** the mute op wrote the whole flags byte, which would have dropped T3's source.
+- Tests: `tests/cr_seq_test.c` (the bass into T3 by step entry, held steps and Split Bass rules, one source at a time,
+  undo of both, playback without bass, T3's keys, version 4), `tools/emu/scripts/seq_bass.txt` in
+  `tools/emu/test_seq.sh` (ENV, a chord into T1's held step, T3's step and source, T3's keys alone, PRESETS on the bass
+  sound, T1 without bass), `seq_t2.txt` moved to a step a bar, web/test_backup.mjs (version 4 records checked byte for
+  byte against `cr_seq_pack`) and web/test_manager.mjs (T3's source in the summary).

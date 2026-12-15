@@ -463,7 +463,9 @@ static void cr_cb_all_off(void *ud, cr_stream_t s)
 static void cr_cb_gesture(void *ud, uint32_t gid, int16_t root, uint8_t q, uint8_t ext, uint8_t vel, int on)
 {
     (void)ud;
-#if CR_SEQ
+#if CR_SEQ && CR_NLANE > 1
+    cr_seq_gesture_b(&csq, gid, root, q, ext, vel, on, cr.gest_bass);   /* (the chord's bass: T3 may take it) */
+#elif CR_SEQ
     cr_seq_gesture(&csq, gid, root, q, ext, vel, on);
 #else
     cr_loop_gesture(&crl, gid, root, q, ext, vel, on);
@@ -693,6 +695,7 @@ static void cr_loop_op(const cr_ev_in_t *e)       /* (CRE_LOOP: the sequencer's)
             csq.sel = (uint8_t)e->v;
 #if CR_NLANE > 1
             cr_set_key_lane(&cr, e->v == (int)SQ_T_LANE1);   /* (T2: the keys play its sound, part 2) */
+            cr_set_key_solo(&cr, e->v == (int)SQ_T_BASS);    /* (T3: the keys play the bass alone, Bass Solo's way) */
 #endif
         }
         break;
@@ -708,7 +711,8 @@ static void cr_loop_op(const cr_ev_in_t *e)       /* (CRE_LOOP: the sequencer's)
             sq_track_t *tr = &csq.p.t[e->b];
             if (f == SQT_LEN && v >= 1u && v <= SQ_STEPS) tr->len = (uint8_t)v;
             else if (f == SQT_SPEED && v < SQ_NSPEED) tr->speed = (uint8_t)v;
-            else if (f == SQT_FLAGS) tr->flags = (uint8_t)(v & SQ_TF_MUTE);
+            else if (f == SQT_FLAGS) tr->flags = (uint8_t)((tr->flags & ~SQ_TF_MUTE) | (v & SQ_TF_MUTE));   /* (the
+                                                     * mute alone: T3's source kept) */
             cr_seq_changed(&csq);
         }
         break;

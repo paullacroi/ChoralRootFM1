@@ -32,7 +32,14 @@ static uint32_t sq_xs(uint32_t x)                  /* xorshift32 (cr_engine.c cr
     return x;
 }
 
-uint32_t cr_seq_step_ticks(uint32_t speed) { return SQ_ST[speed < SQ_NSPEED ? speed : SQ_SPEED_DEF]; }
+uint32_t cr_seq_step_ticks(uint32_t speed) { return SQ_ST[speed < SQ_NSPEED ? speed : SQ_SPEED_16]; }
+static int sq_has(const sq_track_t *tr)            /* the track holds a step */
+{
+    uint32_t k;
+    for (k = 0; k < SQ_STEPS; k++)
+        if (tr->s[k].vel) return 1;
+    return 0;
+}
 static uint32_t sq_bar(const cr_seq_t *s) { return s->sig == CRL_SIG_44 ? 4u * SQ_PPQN : 3u * SQ_PPQN; }
 static uint32_t sq_beat(const cr_seq_t *s) { return s->sig == CRL_SIG_68 ? SQ_PPQN / 2u : SQ_PPQN; }
 
@@ -42,7 +49,7 @@ void cr_seq_pat_init(sq_pat_t *p)
     sq_zero(p, sizeof *p);
     for (t = 0; t < SQ_TRACKS; t++) {
         p->t[t].len = 16;
-        p->t[t].speed = SQ_SPEED_DEF;
+        p->t[t].speed = SQ_SPEED_NEW(t);
     }
     p->swing = SQ_SWING_MIN;
 }
@@ -107,7 +114,7 @@ static void sq_hit(cr_seq_t *s, cr_t *c, int lv)    /* voice lv sounds its chord
 {
     uint32_t qx = s->pv[lv].qx;
 #if CR_NLANE > 1
-#define SQ_LEV(r, q, x) cr_loop_event_vl(c, lv, r, q, x, s->pv[lv].vel, 1, s->pv[lv].voic, s->pv[lv].lane)
+#define SQ_LEV(r, q, x) cr_loop_event_vl(c, lv, r, q, x, s->pv[lv].vel, 1, s->pv[lv].voic, s->pv[lv].lane, s->pv[lv].nob)
 #else
 #define SQ_LEV(r, q, x) cr_loop_event_v(c, lv, r, q, x, s->pv[lv].vel, 1, s->pv[lv].voic)
 #endif
@@ -217,6 +224,9 @@ static void sq_fire(cr_seq_t *s, cr_t *c, uint32_t t)
     s->pv[best].qx = (uint8_t)(t == SQ_T_BASS ? CRL_X_BASS : e->qx);
 #if CR_NLANE > 1
     s->pv[best].lane = (uint8_t)(t == SQ_T_LANE1);
+    s->pv[best].nob = (uint8_t)(t < SQ_T_BASS && sq_has(&s->p.t[SQ_T_BASS]));   /* (T3 holds the bass line: the
+                                                     * chords play without theirs, the owner: "cela revient à désactiver
+                                                     * ENV sur T1 et T2") */
 #endif
     sq_tr(&s->pv[best].root, &s->pv[best].qx, s->p.transpose);
     s->pv[best].vel = (uint8_t)vel;
@@ -413,6 +423,16 @@ void cr_seq_keep(cr_seq_t *s, uint32_t t)
     if (t >= SQ_TRACKS) return;
     sq_copy(&s->undo, &s->p.t[t], sizeof s->undo);
     s->undo_t = (uint8_t)t;
+    s->undo_b = 0;
+}
+static void sq_keep_rec(cr_seq_t *s)                /* before a recording run: the track, and T3 with a chord track's
+                                                     * (the chords' bass may go there) */
+{
+    cr_seq_keep(s, s->sel);
+    if (s->sel < SQ_T_BASS) {
+        sq_copy(&s->undo3, &s->p.t[SQ_T_BASS], sizeof s->undo3);
+        s->undo_b = 1;
+    }
 }
 
 int cr_seq_undo(cr_seq_t *s)                        /* the track and its copy swap: REC held again redoes */
@@ -430,6 +450,11 @@ int cr_seq_undo(cr_seq_t *s)                        /* the track and its copy sw
     sq_copy(&tmp, &s->p.t[s->undo_t], sizeof tmp);
     sq_copy(&s->p.t[s->undo_t], &s->undo, sizeof tmp);
     sq_copy(&s->undo, &tmp, sizeof tmp);
+    if (s->undo_b) {                                 /* (T3 as it was before the chords' bass went in) */
+        sq_copy(&tmp, &s->p.t[SQ_T_BASS], sizeof tmp);
+        sq_copy(&s->p.t[SQ_T_BASS], &s->undo3, sizeof tmp);
+        sq_copy(&s->undo3, &tmp, sizeof tmp);
+    }
     cr_seq_changed(s);
     return SQ_DID_UNDO;
 }
@@ -439,6 +464,7 @@ void cr_seq_clear(cr_seq_t *s, uint32_t t)
     if (t >= SQ_TRACKS) return;
     cr_seq_keep(s, t);
     sq_zero(s->p.t[t].s, sizeof s->p.t[t].s);
+    if (t == SQ_T_BASS) s->p.t[t].flags &= (uint8_t)~SQ_TF_SRC;   /* (nobody's line now) */
     cr_seq_changed(s);
 }
 
@@ -450,6 +476,7 @@ void cr_seq_clear_all(cr_seq_t *s)
     } else {
         s->undo_t = 0xFF;                            /* (a track's copy would not fit the empty pattern) */
     }
+    s->undo_b = 0;
     cr_seq_pat_init(&s->p);
     cr_seq_changed(s);
 }
@@ -459,6 +486,8 @@ int cr_seq_tap(cr_seq_t *s, uint32_t t, uint32_t k, uint32_t lane)
     sq_step_t *e;
     if (t >= SQ_TRACKS || k >= SQ_STEPS) return 0;
     e = &s->p.t[t].s[k];
+    if (t == SQ_T_BASS && !sq_has(&s->p.t[t]))
+        s->p.t[t].flags &= (uint8_t)~SQ_TF_SRC;      /* (an empty T3 written on by hand: nobody's line) */
     if (t == SQ_T_DRUM) {
         uint8_t b = (uint8_t)(1u << (lane < SQ_NLANE ? lane : 0u));
         if (!e->vel) sq_put(s, t, k, b, 0, s->last[t].vel, 0);
@@ -501,6 +530,9 @@ static void sq_close_open(cr_seq_t *s)
         t = s->open[i].t;
         if (s->open[i].k != 0xFFu && t < SQ_T_DRUM && s->p.t[t].s[s->open[i].k].vel)
             s->p.t[t].s[s->open[i].k].len = (uint8_t)sq_quarters(s, t, s->open[i].k, s->rt - s->open[i].t0);
+        if (s->open[i].kb != 0xFFu && s->p.t[SQ_T_BASS].s[s->open[i].kb].vel)   /* (the chord's bass in T3) */
+            s->p.t[SQ_T_BASS].s[s->open[i].kb].len =
+                (uint8_t)sq_quarters(s, SQ_T_BASS, s->open[i].kb, s->rt - s->open[i].t0);
     }
 }
 
@@ -523,7 +555,9 @@ static void sq_chord(uint8_t *root, uint8_t *qx, int16_t r, uint8_t q, uint8_t e
     *qx = (uint8_t)(q << 4 | (q ? ext & 15u : 0u));
 }
 
-static void sq_write(cr_seq_t *s, uint32_t t, uint32_t slot, uint8_t root, uint8_t qx, uint8_t vel, int end)
+/* what is played into track t: the GRID's held steps, step entry's cursor, live the step kl (0xFF: not live; its
+ * length at the gesture's end) */
+static void sq_write(cr_seq_t *s, uint32_t t, uint32_t slot, uint32_t kl, uint8_t root, uint8_t qx, uint8_t vel, int end)
 {
     uint32_t k;
     uint64_t h = s->held;
@@ -533,36 +567,76 @@ static void sq_write(cr_seq_t *s, uint32_t t, uint32_t slot, uint8_t root, uint8
         sq_put(s, t, s->cur, root, qx, vel, 0);
         s->cur_w = 1;
     }
-    if (s->open[slot].k != 0xFFu) {                 /* live: the step it went to, its length at the end */
-        k = s->open[slot].k;
-        sq_put(s, t, k, root, qx, vel, end ? sq_quarters(s, t, k, s->rt - s->open[slot].t0) : 4u);
-    }
+    if (kl != 0xFFu)                                /* live: the step it went to, its length at the end */
+        sq_put(s, t, kl, root, qx, vel, end ? sq_quarters(s, t, kl, s->rt - s->open[slot].t0) : 4u);
+}
+
+/* something played goes somewhere: a held step, step entry, or recording live while playing */
+static int sq_takes(const cr_seq_t *s)
+{
+    return s->held || (s->rec == SQ_REC_STEP && s->state == SQ_STOPPED && s->cur < SQ_STEPS) ||
+           (s->rec == SQ_REC_LIVE && s->state == SQ_PLAYING);
+}
+
+/* T3 about to take track t's bass line: a line of another source (the other chord track's, or one played on T3) is
+ * replaced, the same track's added to (the owner: "l'enregistrement de T2 vient écraser l'enregistrement de T3 fait
+ * via T1 et réciproquement") */
+static void sq_bass_from(cr_seq_t *s, uint32_t t)
+{
+    sq_track_t *b = &s->p.t[SQ_T_BASS];
+    if ((b->flags & SQ_TF_SRC) == SQ_SRC_OF(t)) return;
+    if (sq_has(b)) sq_zero(b->s, sizeof b->s);
+    b->flags = (uint8_t)((b->flags & ~SQ_TF_SRC) | SQ_SRC_OF(t));
+    cr_seq_changed(s);
 }
 
 void cr_seq_gesture(cr_seq_t *s, uint32_t gid, int16_t root, uint8_t q, uint8_t ext, uint8_t vel, int on)
 {
-    uint32_t t = s->sel, i, slot = 4u;
-    uint8_t r, qx = 0;
-    if (t >= SQ_T_DRUM || ((ext & CR_GX_BASS) && t < SQ_T_BASS)) return;   /* (a bass-side note: T4's only) */
+    cr_seq_gesture_b(s, gid, root, q, ext, vel, on, -1);
+}
+
+void cr_seq_gesture_b(cr_seq_t *s, uint32_t gid, int16_t root, uint8_t q, uint8_t ext, uint8_t vel, int on, int bass)
+{
+    uint32_t t = s->sel, i, slot = 4u, cw = 1, live;
+    uint8_t r = 0, qx = 0;
+    if (t >= SQ_T_DRUM) return;
     if (t == SQ_T_BASS) {
         if (q == CR_Q_PROG) return;                  /* (a progression's chord has no note to give the bass) */
         r = (uint8_t)(root < 0 ? 0 : root > 127 ? 127 : root);
+        bass = -1;
+    } else if (ext & CR_GX_BASS) {                   /* a bass-side key (Split Bass) while T1 / T2 is played into:
+                                                     * T3's, as the chords' bass */
+        cw = 0;
+        bass = root < 0 ? 0 : root > 127 ? 127 : root;
     } else {
         sq_chord(&r, &qx, root, q, ext);
     }
     if (on == 1) {
+        if (!sq_takes(s)) bass = -1;                 /* (only played: T3 is left as it is) */
+        if (!cw && bass < 0) return;
+        if (t == SQ_T_BASS && sq_takes(s) && !sq_has(&s->p.t[t]))
+            s->p.t[t].flags &= (uint8_t)~SQ_TF_SRC;  /* (an empty T3 played into on T3: nobody's line) */
+        if (bass >= 0) sq_bass_from(s, t);
         for (i = 0; i < 4u; i++)
             if (!s->open[i].used) { slot = i; break; }
         if (slot == 4u) slot = 3u;                   /* (more than four held: the last one's slot) */
         s->open[slot].used = 1;
         s->open[slot].gid = gid;
         s->open[slot].t0 = s->rt;
-        s->open[slot].k = 0xFF;
+        s->open[slot].k = s->open[slot].kb = 0xFF;
         s->open[slot].t = (uint8_t)t;
-        if (s->rec == SQ_REC_LIVE && s->state == SQ_PLAYING) {
+        s->open[slot].cw = (uint8_t)cw;
+        s->open[slot].bn = (uint8_t)(bass >= 0 ? bass : 0xFF);
+        live = s->rec == SQ_REC_LIVE && s->state == SQ_PLAYING;
+        if (live && cw) {
             uint32_t k = sq_near(s, t);
             s->open[slot].k = (uint8_t)k;
             if (sq_ahead(s, t, k)) s->ts[t].skip = (uint8_t)(k + 1u);
+        }
+        if (live && bass >= 0) {
+            uint32_t k = sq_near(s, SQ_T_BASS);
+            s->open[slot].kb = (uint8_t)k;
+            if (sq_ahead(s, SQ_T_BASS, k)) s->ts[SQ_T_BASS].skip = (uint8_t)(k + 1u);
         }
     } else {
         for (i = 0; i < 4u; i++)
@@ -572,11 +646,21 @@ void cr_seq_gesture(cr_seq_t *s, uint32_t gid, int16_t root, uint8_t q, uint8_t 
             s->open[slot].used = 0;
             return;
         }
+        cw = s->open[slot].cw;
+        bass = s->open[slot].bn != 0xFFu ? s->open[slot].bn : -1;
     }
-    s->last[t].root = r;
-    s->last[t].qx = qx;
-    s->last[t].vel = vel;
-    sq_write(s, t, slot, r, qx, vel, on != 1);
+    if (cw) {
+        s->last[t].root = r;
+        s->last[t].qx = qx;
+        s->last[t].vel = vel;
+        sq_write(s, t, slot, s->open[slot].k, r, qx, vel, on != 1);
+    }
+    if (bass >= 0) {                                 /* the chord's bass: T3 at the same place (live: T3's nearest) */
+        s->last[SQ_T_BASS].root = (uint8_t)bass;
+        s->last[SQ_T_BASS].qx = 0;
+        s->last[SQ_T_BASS].vel = vel;
+        sq_write(s, SQ_T_BASS, slot, s->open[slot].kb, (uint8_t)bass, 0, vel, on != 1);
+    }
     if (on != 1) s->open[slot].used = 0;
 }
 
@@ -689,7 +773,7 @@ int cr_seq_rec(cr_seq_t *s, cr_t *c)
             s->rec = SQ_REC_OFF;
             return SQ_DID_REC_DONE;
         }
-        cr_seq_keep(s, s->sel);
+        sq_keep_rec(s);
         s->rec = SQ_REC_LIVE;
         return SQ_DID_REC;
     }
@@ -703,7 +787,7 @@ int cr_seq_rec(cr_seq_t *s, cr_t *c)
         s->rec = SQ_REC_OFF;
         return SQ_DID_STEP_DONE;
     }
-    cr_seq_keep(s, s->sel);
+    sq_keep_rec(s);
     s->rec = SQ_REC_STEP;
     s->cur = s->cur_w = 0;
     return SQ_DID_STEP;
@@ -747,7 +831,7 @@ uint32_t cr_seq_pack(const sq_pat_t *p, uint8_t *o)
 {
     uint32_t n = 8, t, k, i;
     o[0] = 'C'; o[1] = 'R'; o[2] = 'S'; o[3] = '1';
-    o[4] = 3;
+    o[4] = 4;                                        /* (version 4: T3's flags may say whose line it is, SQ_TF_SRC) */
     o[5] = SQ_TRACKS;
     o[6] = p->swing;
     o[7] = (uint8_t)p->transpose;
@@ -782,7 +866,7 @@ int cr_seq_unpack(sq_pat_t *p, const uint8_t *in, uint32_t n)
 {
     uint32_t i = 8, r, t, k, b, nr, rb;               /* r: the record's track, t: the pattern's (SQ_TRACKS: left out) */
     sq_step_t x;                                     /* (a step of the track left out: read, checked, dropped) */
-    if (n < 8u || in[0] != 'C' || in[1] != 'R' || in[2] != 'S' || in[3] != '1' || !in[4] || in[4] > 3u ||
+    if (n < 8u || in[0] != 'C' || in[1] != 'R' || in[2] != 'S' || in[3] != '1' || !in[4] || in[4] > 4u ||
         in[6] < SQ_SWING_MIN || in[6] > SQ_SWING_MAX || (int8_t)in[7] < -12 || (int8_t)in[7] > 12)
         return 0;
     nr = in[4] < 3u ? 5u : SQ_TRACKS;                /* versions 1, 2: T1-T3 chords, T4 bass, T5 drums */
@@ -798,7 +882,8 @@ int cr_seq_unpack(sq_pat_t *p, const uint8_t *in, uint32_t n)
         t = nr == SQ_TRACKS || r < 2u ? r : r == 2u ? SQ_TRACKS : r - 1u;
         tr = t < SQ_TRACKS ? &p->t[t] : 0;
         if (i + 12u > n || !in[i] || in[i] > SQ_STEPS || in[i + 1u] >= (in[4] == 1u ? 7u : SQ_NSPEED) ||
-            (in[i + 2u] & ~SQ_TF_MUTE) || in[i + 3u])
+            (in[i + 2u] & ~(SQ_TF_MUTE | (in[4] >= 4u && r == rb ? SQ_TF_SRC : 0u))) ||
+            (in[i + 2u] & SQ_TF_SRC) > SQ_SRC_OF(1u) || in[i + 3u])
             return 0;
         if (tr) {
             tr->len = in[i];

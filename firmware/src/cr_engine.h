@@ -173,7 +173,8 @@ typedef struct {
     uint8_t xf;                  /* CR_VX_*, fixed at its start: */
 #define CR_VX_SOLO 1u            /* a key's voice while the bass track is selected (cr_set_key_solo): the bass alone, as
                                   * Bass Behaviour Solo plays it, whatever Bass on / off and the Behaviour say */
-#define CR_VX_NOBASS 2u          /* a loop voice whose bass another track plays (cr_loop_event_vl): no bass of its own */
+#define CR_VX_NOBASS 2u          /* a loop voice whose bass another track plays (cr_loop_event_vl), or a key's while
+                                  * the bass track holds another line (cr_set_key_nobass): no bass of its own */
 #endif
 } cr_voice_t;
 
@@ -250,7 +251,8 @@ typedef struct {
     int8_t prog_tr;                                /* cr_set_prog_transpose -24..24 (the progression's own) */
 #if CR_NLANE > 1
     uint8_t key_lane;                              /* cr_set_key_lane: the lane a key's voice starts in */
-    uint8_t key_solo;                              /* cr_set_key_solo: a key's voice plays the bass alone (CR_VX_SOLO) */
+    uint8_t key_xf;                                /* a key's voice's CR_VX_*: cr_set_key_solo (CR_VX_SOLO),
+                                                    * cr_set_key_nobass (CR_VX_NOBASS) */
     int16_t gest_bass;                             /* while out.gesture runs for a gesture's start: the bass note its
                                                     * chord sounds (crx_bass_pitch without the register: a bass-side
                                                     * step plays it back the same), -1 none (Bass off, not wanted, a
@@ -404,6 +406,9 @@ int  cr_loop_event_vl(cr_t *c, int lv, int16_t root, uint8_t q, uint8_t ext, uin
 void cr_set_key_lane(cr_t *c, int lane);
 /* the keys' (and pads') voices from now play the bass alone (the sequencer's bass track selected: CR_VX_SOLO) */
 void cr_set_key_solo(cr_t *c, int on);
+/* .. play no bass of their own, as with Bass off (a chord track selected while the bass track holds a line not its
+ * own: CR_VX_NOBASS); a bass-side key still sounds */
+void cr_set_key_nobass(cr_t *c, int on);
 #endif
 int  cr_loop_busy(const cr_t *c, int lv);          /* loop voice lv is sounding (panic clears them all) */
 

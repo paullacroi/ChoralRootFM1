@@ -9109,3 +9109,18 @@ pour chaque piste plutôt que global ?"; asked what the Pattern page's Swing bec
 - Tests: `tests/cr_seq_test.c` (T1 straight beside T3 at 75, the version 5 fields and their limits, version 4 on every
   track), `tools/emu/scripts/seq_swing.txt` in `tools/emu/test_seq.sh` (KNOB 3 on T1's page, Swing all `mixed` then 53
   on all four), web/test_backup.mjs (version 5 records byte for byte against `cr_seq_pack`), web/test_manager.mjs.
+
+**The fork: T3 keeps its line (0.46-seq.8).** The owner, on 0.46-seq.7: "Si j'enregistre la basse d'abord, aucun
+souci pour jouer T1 par-dessus. En revanche, quand j'enregistre T2 j'avais des accords joués sur cette piste qui
+semblaient venir de T3 ou T1. J'imagine que T3 n'est pas pleinement indépendant". Reproduced with Bass on: recording
+T1 replaced the line played on T3 by T1's bass line, then recording T2 emptied T3 and put T2's bass there (the rule
+of 0.46-seq.5). Asked, the owner chose "T3 protégée".
+- **The rule:** T3 takes a chord track's bass only while it is empty or holds that track's line (`sq_bass_from`,
+  `cr_seq_bass_other`). A line played on T3, or the other chord track's, is kept and the bass is dropped.
+- **The keys:** T1's or T2's keys sound no bass while T3 holds a line that is not theirs, so what you hear is what
+  plays back (`cr_seq_keys` → `cr_set_key_nobass`, `CR_VX_NOBASS` on a key's voice; `cr_t.key_solo` became
+  `key_xf`). A bass-side key still sounds.
+- The emulator's dump prints each held step (`seqSn: step=root/qx/velocity/length`).
+- Tests: `tests/cr_seq_test.c` (T2 over T1's line, T1 over a line played on T3, the keys' bass, T3 cleared),
+  `tools/emu/scripts/seq_bass_keep.txt` in `tools/emu/test_seq.sh` (the owner's order: T3 by hand, T1, T2, Bass on,
+  the Prog keyboard).

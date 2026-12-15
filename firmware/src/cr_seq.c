@@ -341,6 +341,9 @@ static void sq_tick1(cr_seq_t *s, cr_t *c, int adv)
 void cr_seq_tick(cr_seq_t *s, cr_t *c, uint32_t now_ms)
 {
     uint32_t dms, bpm = c->bpm ? c->bpm : 120u;
+#if CR_NLANE > 1
+    cr_seq_keys(s, c);                               /* (T3 changes as it is recorded, cleared, undone, loaded) */
+#endif
     if (!s->clk_on) {
         s->clk_on = 1;
         s->last_ms = now_ms;
@@ -579,16 +582,27 @@ static int sq_takes(const cr_seq_t *s)
            (s->rec == SQ_REC_LIVE && s->state == SQ_PLAYING);
 }
 
-/* T3 about to take track t's bass line: a line of another source (the other chord track's, or one played on T3) is
- * replaced, the same track's added to (the owner: "l'enregistrement de T2 vient écraser l'enregistrement de T3 fait
- * via T1 et réciproquement") */
-static void sq_bass_from(cr_seq_t *s, uint32_t t)
+#if CR_NLANE > 1
+int cr_seq_bass_other(const cr_seq_t *s, uint32_t t)
+{
+    const sq_track_t *b = &s->p.t[SQ_T_BASS];
+    return t < SQ_T_BASS && sq_has(b) && (b->flags & SQ_TF_SRC) != SQ_SRC_OF(t);
+}
+void cr_seq_keys(const cr_seq_t *s, cr_t *c) { cr_set_key_nobass(c, cr_seq_bass_other(s, s->sel)); }
+#endif
+
+/* T3 about to take track t's bass line: 1 when it may. An empty T3 becomes t's line, t's own is added to; a line of
+ * another source (played on T3, or the other chord track's) is kept, the bass dropped (0.46-seq.8, the owner: "T3
+ * protégée"; 0.46-seq.5 replaced it: "l'enregistrement de T2 vient écraser l'enregistrement de T3 fait via T1") */
+static int sq_bass_from(cr_seq_t *s, uint32_t t)
 {
     sq_track_t *b = &s->p.t[SQ_T_BASS];
-    if ((b->flags & SQ_TF_SRC) == SQ_SRC_OF(t)) return;
-    if (sq_has(b)) sq_zero(b->s, sizeof b->s);
-    b->flags = (uint8_t)((b->flags & ~SQ_TF_SRC) | SQ_SRC_OF(t));
-    cr_seq_changed(s);
+    if (sq_has(b) && (b->flags & SQ_TF_SRC) != SQ_SRC_OF(t)) return 0;
+    if ((b->flags & SQ_TF_SRC) != SQ_SRC_OF(t)) {
+        b->flags = (uint8_t)((b->flags & ~SQ_TF_SRC) | SQ_SRC_OF(t));
+        cr_seq_changed(s);
+    }
+    return 1;
 }
 
 void cr_seq_gesture(cr_seq_t *s, uint32_t gid, int16_t root, uint8_t q, uint8_t ext, uint8_t vel, int on)
@@ -614,10 +628,10 @@ void cr_seq_gesture_b(cr_seq_t *s, uint32_t gid, int16_t root, uint8_t q, uint8_
     }
     if (on == 1) {
         if (!sq_takes(s)) bass = -1;                 /* (only played: T3 is left as it is) */
+        if (bass >= 0 && !sq_bass_from(s, t)) bass = -1;   /* (T3 holds another line: kept) */
         if (!cw && bass < 0) return;
         if (t == SQ_T_BASS && sq_takes(s) && !sq_has(&s->p.t[t]))
             s->p.t[t].flags &= (uint8_t)~SQ_TF_SRC;  /* (an empty T3 played into on T3: nobody's line) */
-        if (bass >= 0) sq_bass_from(s, t);
         for (i = 0; i < 4u; i++)
             if (!s->open[i].used) { slot = i; break; }
         if (slot == 4u) slot = 3u;                   /* (more than four held: the last one's slot) */

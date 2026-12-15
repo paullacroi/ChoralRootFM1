@@ -1224,7 +1224,7 @@ are the ones of the moment it plays. Change the sound or turn KNOB 1 while a pat
 | --- | --- | --- | --- |
 | T1 | `T1 Chords` | the chord sound | a chord, a single note or a progression's chord |
 | T2 | `T2 Chords` | **a chord sound of its own** ([T2's sound](#t2s-sound)) | the same as T1 |
-| T3 | `T3 Bass` | the bass sound, with its own engine ([T3, the bass line](#t3-the-bass-line)) | a bass note. With Bass on, the bass of what you record on T1 or T2 goes here by itself |
+| T3 | `T3 Bass` | the bass sound, with its own engine ([T3, the bass line](#t3-the-bass-line)) | a bass note. With Bass on, the bass of what you record on T1 or T2 goes here by itself, while T3 is empty |
 | T4 | `T4 Drums` | the drums ([The drums](#the-drums)) | any of five lanes: KICK, SNARE, CLAP, HAT (closed), OPEN (hat) |
 
 - The two chord tracks and the bass share eight voices. When all eight sound, a new note takes the voice that would
@@ -1273,12 +1273,15 @@ its own sound and you can change it on its own.
   live recording, step entry or a held step in the GRID. The note is the one the chord's bass plays (Bass Behaviour,
   the bass register). A bass-side key played with Split Bass while T1 or T2 records goes to T3 the same way. Chords
   only played, with nothing recording, leave T3 as it is; a tap in the GRID does not write T3 either.
-- **T3 holds one line**: recording T2 with Bass on replaces the line T1 put there, and the other way round. Recording
-  the same track again adds to its line. A line played on T3 by hand is replaced too: **to keep it, turn Bass off
-  before recording T1 or T2**.
+- **T3 keeps the line it holds** (since 0.46-seq.8): the bass goes into T3 only while T3 is empty, or holds the
+  line of the track you record. A line played on T3 by hand, or the line T1 put there when you record T2 (and the
+  other way round), stays as it is. Recording the same track again adds to its line. To give T3 another line, clear
+  it first: in the GRID, GLO held + A#3. Until 0.46-seq.7 the new line replaced the old one.
 - **Once T3 holds steps, T1 and T2 play without their own bass**, as if Bass were off for them: the bass you hear is
-  T3's. Mute T3 and no bass plays; clear T3 and T1 and T2 play their bass again. What you play on the keys keeps its
-  bass.
+  T3's. Mute T3 and no bass plays; clear T3 and T1 and T2 play their bass again.
+- **What you play on the keys of T1 or T2 sounds without its bass while T3 holds another line** (played on T3, or
+  the other chord track's), so you hear what will play back. On the track whose line T3 holds, the keys keep their
+  bass. A bass-side key (Split Bass) still sounds, but T3 does not record it.
 - **T3 has its own sound**: select T3 (A#3 in the GRID, or in the PATTERN menu) and PRESETS picks the bass sound, OPT +
   PRESETS its engine, EDIT edits it, SAVE saves it. These do what ALGORITHM, OPT + ALGORITHM, BASS + EDIT and BASS +
   SAVE do, which still work.

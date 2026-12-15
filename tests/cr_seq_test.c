@@ -435,9 +435,10 @@ int main(void)
     ok(S.rec == SQ_REC_OFF, "stop: the take ends");
 
 #if CR_NLANE > 1
-    /* ---- the chords' bass into T3 (0.46-seq.5, the owner: with Bass on, T1's or T2's bass line goes to T3; one
-     * track's line replaces the other's; T3 holding steps, the chords play without their bass; T3 selected, the keys
-     * play the bass alone) */
+    /* ---- the chords' bass into T3 (0.46-seq.5, the owner: with Bass on, T1's or T2's bass line goes to T3; T3 holding
+     * steps, the chords play without their bass; T3 selected, the keys play the bass alone). Since 0.46-seq.8 ("T3
+     * protégée") a line T3 holds is never replaced: only an empty T3 or the same track's line takes the bass, and the
+     * keys of the other chord track sound no bass meanwhile */
     {
         sq_track_t *b = &S.p.t[SQ_T_BASS];
         reset();
@@ -476,20 +477,31 @@ int main(void)
         cr_set_bass_mode(&C, CR_BASS_CHORDS_ONLY);
         b->flags &= (uint8_t)~SQ_TF_MUTE;
 
-        S.sel = 1;                                   /* T2 recorded, Bass on: T1's line replaced */
+        S.sel = 1;                                   /* T2 recorded, Bass on: T1's line kept, T2's chord without bass */
         cr_set_key_lane(&C, 1);
+        cr_seq_keys(&S, &C);                         /* (as SQ_OP_SEL does) */
         cr_seq_rec(&S, &C);
+        nlog = 0;
+        t0 = S.rt;
         chord(67, CR_MOD_MAJ, 30);
+        ok(ons(CR_STREAM_BASS, t0, S.rt) == 0 && hits(CR_STREAM_LANE, t0, S.rt) == 1,
+           "T2 selected, T3 holding T1's line: T2's chord sounds without its bass");
         cr_seq_step(&S, SQ_STEP_KEYSUP);
         cr_seq_rec(&S, &C);
-        ok(S.p.t[1].s[0].vel && b->s[0].vel && b->s[0].root == 43 && !b->s[1].vel &&
-           (b->flags & SQ_TF_SRC) == SQ_SRC_OF(1), "T2 recorded with Bass on: T3 now T2's line alone (G2)");
-        ok(cr_seq_undo(&S) == SQ_DID_UNDO && !S.p.t[1].s[0].vel && b->s[1].vel && b->s[0].root == 36 &&
-           (b->flags & SQ_TF_SRC) == SQ_SRC_OF(0), "REC held: T2's run taken back, and T3 with it (T1's line)");
-        cr_seq_undo(&S);                             /* (redo: T2's line again) */
+        ok(S.p.t[1].s[0].vel && b->s[0].root == 36 && b->s[1].root == 41 && !b->s[2].vel &&
+           (b->flags & SQ_TF_SRC) == SQ_SRC_OF(0), "T2 recorded with Bass on: T2's step, T3 still T1's line (C2, F2)");
+        ok(cr_seq_undo(&S) == SQ_DID_UNDO && !S.p.t[1].s[0].vel && b->s[0].root == 36 && b->s[1].root == 41,
+           "REC held: T2's run taken back, T3 as it was");
+        cr_seq_undo(&S);                             /* (redo: T2's step again) */
 
-        S.sel = 0;                                   /* T1 again: T2's line replaced, a second T1 run adds to it */
+        S.sel = 0;                                   /* T1 again: its own line, added to */
         cr_set_key_lane(&C, 0);
+        cr_seq_keys(&S, &C);
+        nlog = 0;
+        t0 = S.rt;
+        chord(64, CR_MOD_MIN, 30);                   /* (only played: T1's keys sound their bass again, T3 left) */
+        ok(ons(CR_STREAM_BASS, t0, S.rt) == 1 && b->s[0].root == 36 && !b->s[2].vel,
+           "T1 selected, T3 holding T1's line: T1's chord sounds its bass; only played, T3 left");
         cr_seq_rec(&S, &C);
         chord(62, CR_MOD_MIN, 30);
         cr_seq_step(&S, SQ_STEP_KEYSUP);
@@ -500,8 +512,8 @@ int main(void)
         chord(64, CR_MOD_MIN, 30);
         cr_seq_step(&S, SQ_STEP_KEYSUP);
         cr_seq_rec(&S, &C);
-        ok(b->s[0].root == 38 && !b->s[1].vel && b->s[2].vel && b->s[2].root == 40 &&
-           (b->flags & SQ_TF_SRC) == SQ_SRC_OF(0), "T1 again: T2's line replaced (D2); T1's next run adds to it (E2)");
+        ok(b->s[0].root == 38 && b->s[1].root == 41 && b->s[2].vel && b->s[2].root == 40 &&
+           (b->flags & SQ_TF_SRC) == SQ_SRC_OF(0), "T1 again: its line takes D2 at step 1, its next run E2 at step 3");
 
         nlog = 0;                                    /* only played (no REC, no held step): T3 left as it is */
         chord(69, CR_MOD_MIN, 30);
@@ -528,7 +540,7 @@ int main(void)
            first_note(CR_STREAM_BASS, t0, S.rt) == 50, "T3 selected, Bass off: a key plays the bass alone, in its octave");
         cr_seq_clear(&S, SQ_T_BASS);
         ok(!(b->flags & SQ_TF_SRC), "T3 cleared: nobody's line");
-        cr_seq_rec(&S, &C);                          /* a line played on T3, then T1 recorded with Bass on: replaced */
+        cr_seq_rec(&S, &C);                          /* a line played on T3, then T1 recorded with Bass on: kept */
         chord(45, CR_MOD_MAJ, 30);
         cr_seq_step(&S, SQ_STEP_KEYSUP);
         cr_seq_rec(&S, &C);
@@ -536,11 +548,28 @@ int main(void)
         S.sel = 0;
         cr_set_key_solo(&C, 0);
         cr_set_bass(&C, 1);
+        cr_seq_keys(&S, &C);
+        cr_seq_clear(&S, 0);
         cr_seq_rec(&S, &C);
+        nlog = 0;
+        t0 = S.rt;
         chord(60, CR_MOD_MAJ, 30);
+        ok(ons(CR_STREAM_BASS, t0, S.rt) == 0 && hits(CR_STREAM_MAIN, t0, S.rt) == 1,
+           "T1 selected, T3 holding its own line: T1's chord sounds without its bass");
         cr_seq_step(&S, SQ_STEP_KEYSUP);
         cr_seq_rec(&S, &C);
-        ok(b->s[0].root == 36 && (b->flags & SQ_TF_SRC) == SQ_SRC_OF(0), "then T1 with Bass on: T3's own line replaced");
+        ok(S.p.t[0].s[0].vel && S.p.t[0].s[0].root == 60 && b->s[0].root == 45 && !b->s[1].vel &&
+           !(b->flags & SQ_TF_SRC), "then T1 with Bass on: T1's step C, T3's own line kept (A1)");
+        cr_seq_clear(&S, SQ_T_BASS);                 /* T3 cleared: T1's keys sound their bass and write T3 again */
+        cr_seq_rec(&S, &C);
+        nlog = 0;
+        t0 = S.rt;
+        step(1);                                     /* (a tick: the keys follow T3) */
+        chord(62, CR_MOD_MIN, 30);
+        cr_seq_step(&S, SQ_STEP_KEYSUP);
+        cr_seq_rec(&S, &C);
+        ok(ons(CR_STREAM_BASS, t0, S.rt) == 1 && b->s[0].root == 38 && (b->flags & SQ_TF_SRC) == SQ_SRC_OF(0),
+           "T3 cleared: T1's chord sounds its bass again, T3 takes it (D2), T1's line");
         ok(!dup_on && !stray_off, "no note twice, no stray end");
 
         S.sel = SQ_T_BASS;                           /* T3 selected, the Prog keyboard: a progression's chord gives T3 the

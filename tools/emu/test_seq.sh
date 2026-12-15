@@ -211,6 +211,20 @@ run seq_bass_prog
     ok "T3 selected, the Prog keyboard, live: C4 and D4 play the bass alone, T3's steps 1 and 2 take their bass" ||
     bad "T3 with Prog: T3 $(T seq_bass_prog 1 3) then $(T seq_bass_prog 2 3), parts $(P seq_bass_prog 1 0) / $(P seq_bass_prog 1 1)"
 
+# ---- T3 keeps its line (0.46-seq.8, "T3 protégée"): T1 then T2 recorded over it with Bass on, the Prog keyboard
+run seq_bass_keep
+ST() { grep "^  seqS$3:" "$OUT/$1.log" | sed -n "$2p" | sed 's/^  seqS[0-9]: *//'; }   # ST NAME N TRACK: its held steps
+[ "$(ST seq_bass_keep 1 3)" = "1=36/00/100/1 2=45/00/100/1" ] && [ "$(ST seq_bass_keep 2 3)" = "$(ST seq_bass_keep 1 3)" ] &&
+    [ "$(T seq_bass_keep 2 1)" = "xx.............." ] && ok "T3 played by hand (C2, A2), then T1 recorded with Bass on: T1's steps, T3's line kept" ||
+    bad "T3 under T1: $(ST seq_bass_keep 1 3) then $(ST seq_bass_keep 2 3), T1 $(T seq_bass_keep 2 1)"
+[ "$(v "$(P seq_bass_keep 3 1)")" = 0 ] && [ "$(v "$(P seq_bass_keep 3 2)")" -gt 0 ] 2>/dev/null &&
+    ok "T2 selected, T3 holding its own line: G4 plays T2's chord (part 2) without its bass (part 1 silent)" ||
+    bad "T2's key over T3's line: parts $(P seq_bass_keep 3 1) / $(P seq_bass_keep 3 2)"
+[ "$(T seq_bass_keep 4 2)" = "xx.............." ] && [ "$(ST seq_bass_keep 4 3)" = "$(ST seq_bass_keep 1 3)" ] &&
+    [ "$(grep '^  seqT3:' "$OUT/seq_bass_keep.log" | sed -n 4p | awk '{print $7}')" = 0 ] &&
+    ok "then T2 recorded with Bass on: T2's steps 1 and 2, T3 still its own line (flags 0)" ||
+    bad "T3 under T2: $(ST seq_bass_keep 4 3), T2 $(T seq_bass_keep 4 2)"
+
 # ---- T4 sounds from power-on: the kit in RAM before any beat setting is touched (the WAV's peak after the hits)
 "$EMU" --headless --script "$S/seq_kick.txt" --wav "$OUT/seq_kick.wav" >"$OUT/seq_kick.log" 2>&1 || bad "seq_kick: exit status"
 pk=$(python3 -I -c '

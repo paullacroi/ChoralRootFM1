@@ -696,6 +696,7 @@ static void cr_loop_op(const cr_ev_in_t *e)       /* (CRE_LOOP: the sequencer's)
 #if CR_NLANE > 1
             cr_set_key_lane(&cr, e->v == (int)SQ_T_LANE1);   /* (T2: the keys play its sound, part 2) */
             cr_set_key_solo(&cr, e->v == (int)SQ_T_BASS);    /* (T3: the keys play the bass alone, Bass Solo's way) */
+            cr_seq_keys(&csq, &cr);                          /* (T1 / T2 while T3 holds another line: no bass) */
 #endif
         }
         break;

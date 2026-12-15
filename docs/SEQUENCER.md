@@ -335,9 +335,15 @@ controls act on the bass sound, as T2's do on part 2.
 - **Into T3.** While T1 or T2 is played into (a held step, step entry, a live take), the bass goes to T3 at the same
   place: the held steps, the cursor, or live T3's nearest step (`open[].kb`), its length at the end
   (`sq_quarters`). A bass-side key (Split Bass, `CR_GX_BASS`) on T1 / T2 goes to T3 alone. A tap does not write T3.
-- **Whose line** (`SQ_TF_SRC`, T3's flags bits 1-2: 0 its own, 1 T1's, 2 T2's). `sq_bass_from`: a line of another
-  source is emptied before the first note goes in; the same source adds to it. An empty T3 written on T3 (or
-  cleared) is nobody's. The mute op keeps the bits (`SQT_FLAGS` writes bit 0 alone).
+- **Whose line** (`SQ_TF_SRC`, T3's flags bits 1-2: 0 its own, 1 T1's, 2 T2's). `sq_bass_from`: an empty T3
+  becomes the recorded track's line, the same source adds to it, and a line of another source is kept, the bass
+  dropped (`cr_seq_bass_other`). An empty T3 written on T3 (or cleared) is nobody's. The mute op keeps the bits
+  (`SQT_FLAGS` writes bit 0 alone). Until 0.46-seq.7 a line of another source was emptied before the first note went
+  in (the owner's rule of 0.46-seq.5); on 0.46-seq.7 the owner recorded T3 by hand, then T1 and T2 with Bass on, and
+  found T3 replaced twice ("des accords ... qui semblaient venir de T3 ou T1"). Asked, they chose "T3 protégée".
+- **The keys' bass** (0.46-seq.8). While T3 holds a line that is not the selected chord track's, that track's keys
+  sound no bass, as with Bass off: `cr_seq_keys` sets `cr_set_key_nobass` (a key's voice starts with `CR_VX_NOBASS`)
+  on each tick and on `SQ_OP_SEL`. A bass-side key still sounds (`crx_bass_ok` reads the zone first).
 - **Playback.** A chord track's step whose pattern's T3 holds a step starts its voice with `CR_VX_NOBASS`
   (`cr_loop_event_vl`'s `nobass`, `pv[].nob`): `crx_bass_ok` 0, so no bass, muted T3 or not.
 - **T3's keys.** `SQ_OP_SEL` on T3 sets `cr_set_key_solo`: a key's voice carries `CR_VX_SOLO` (`cr_voice_t.xf`), the

@@ -429,7 +429,7 @@ static const int16_t *crx_pf_par(const cr_t *c, int part, int mode) { return par
 #define CRX_MS(v) ((v)->lane ? CR_STREAM_LANE : CR_STREAM_MAIN)   /* a voice's MAIN stream: its lane's (cr_engine.h) */
 #define CRX_PFS(v, part) ((part) ? CR_STREAM_BASS : CRX_MS(v))
 #define CRX_LANE(v, l) ((v)->lane = (uint8_t)(l))
-#define CRX_KEYED(v) ((v)->lane = c->key_lane, (v)->xf = (uint8_t)(c->key_solo ? CR_VX_SOLO : 0u))   /* a key's voice */
+#define CRX_KEYED(v) ((v)->lane = c->key_lane, (v)->xf = c->key_xf)   /* a key's voice */
 #define CRX_XF(v, f) ((v)->xf & (f))
 #else
 static int crx_pf_stream(int part) { return part ? CR_STREAM_BASS : CR_STREAM_MAIN; }
@@ -691,9 +691,9 @@ static int crx_bass_wanted(const cr_t *c, const cr_voice_t *v)
 }
 static int crx_bass_ok(const cr_t *c, const cr_voice_t *v)
 {
-    if (CRX_XF(v, CR_VX_NOBASS)) return 0;                          /* (another track plays its bass) */
     if ((v->zone & CR_Z_BASS) || CRX_XF(v, CR_VX_SOLO)) return c->stream_on[CR_STREAM_BASS];   /* (whatever Bass on /
                                                                                               * off says) */
+    if (CRX_XF(v, CR_VX_NOBASS)) return 0;                          /* (another track plays its bass) */
     return c->bass_on && c->stream_on[CR_STREAM_BASS] && crx_bass_wanted(c, v);
 }
 static int crx_bass_pitch(const cr_t *c, const cr_voice_t *v)
@@ -1785,7 +1785,9 @@ int cr_loop_event_v(cr_t *c, int lv, int16_t root, uint8_t q, uint8_t ext, uint8
     return cr_loop_event_vl(c, lv, root, q, ext, vel, on, voic, 0, 0);
 }
 void cr_set_key_lane(cr_t *c, int lane) { c->key_lane = (uint8_t)(lane > 0 && lane < CR_NLANE ? lane : 0); }
-void cr_set_key_solo(cr_t *c, int on) { c->key_solo = (uint8_t)(on != 0); }
+static void crx_key_xf(cr_t *c, uint8_t f, int on) { c->key_xf = (uint8_t)(on ? c->key_xf | f : c->key_xf & ~f); }
+void cr_set_key_solo(cr_t *c, int on) { crx_key_xf(c, CR_VX_SOLO, on); }
+void cr_set_key_nobass(cr_t *c, int on) { crx_key_xf(c, CR_VX_NOBASS, on); }
 int cr_loop_event_vl(cr_t *c, int lv, int16_t root, uint8_t q, uint8_t ext, uint8_t vel, int on, int voic, int lane,
                      int nobass)
 #else

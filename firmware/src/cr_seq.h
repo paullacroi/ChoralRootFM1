@@ -153,10 +153,16 @@ void cr_seq_queue(cr_seq_t *s, cr_t *c, const sq_pat_t *p);
  * too). Recorded as the transport says: live at the nearest step, step entry at the cursor, into the held steps */
 void cr_seq_gesture(cr_seq_t *s, uint32_t gid, int16_t root, uint8_t q, uint8_t ext, uint8_t vel, int on);
 /* .. with the bass the chord sounds (cr_t.gest_bass, -1 none): while T1 or T2 is played into (recording, or a held
- * step), T3 takes it at the same place, as it takes a bass-side key (Split Bass); a line of another source in T3 is
- * replaced (SQ_TF_SRC) */
+ * step), T3 takes it at the same place, as it takes a bass-side key (Split Bass), when T3 is empty or holds that
+ * track's line; a line of another source in T3 is kept, the bass dropped (SQ_TF_SRC, cr_seq_bass_other) */
 void cr_seq_gesture_b(cr_seq_t *s, uint32_t gid, int16_t root, uint8_t q, uint8_t ext, uint8_t vel, int on, int bass);
 void cr_seq_drum(cr_seq_t *s, uint32_t lane, uint8_t vel);
+#if CR_NLANE > 1
+/* T3 holds a line that is not chord track t's (played on T3, or the other chord track's): t's chords leave it as it
+ * is (0.46-seq.8, the owner: "T3 protégée"), and its keys sound no bass (cr_seq_keys) */
+int  cr_seq_bass_other(const cr_seq_t *s, uint32_t t);
+void cr_seq_keys(const cr_seq_t *s, cr_t *c);   /* the keys' bass as the selected track and T3 say (each tick, a select) */
+#endif
 
 /* editing the open pattern (the GRID). A tap: an empty step takes what was last played on the track, a full one
  * empties (T5: the lane toggles in the step). Returns 1 when the step holds something after it */

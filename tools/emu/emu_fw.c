@@ -694,6 +694,15 @@ void emu_fw_dump(void)
                 putchar(!tr->s[k].vel ? '.' : t == SQ_T_DRUM ? "0123456789ABCDEFGHIJKLMNOPQRSTUV"[tr->s[k].root & 31u] : 'x');
             putchar('\n');
         }
+        for (t = 0; t < SQ_TRACKS; t++) {           /* .. and each held step: step + 1 = root / qx / velocity / length */
+            const sq_track_t *tr = &csq.p.t[t];
+            printf("  seqS%u:", t + 1u);
+            for (k = 0; k < SQ_STEPS; k++)
+                if (tr->s[k].vel)
+                    printf(" %u=%u/%02X/%u/%u", k + 1u, (unsigned)tr->s[k].root, (unsigned)tr->s[k].qx, (unsigned)tr->s[k].vel,
+                           (unsigned)tr->s[k].len);
+            putchar('\n');
+        }
         /* the beat (the SEQ layer, cr_drum.c): the preset, the beat on, the drums on in the looper and running, the
          * kit, the layer's page, the step playing + 1, the hits so far (kick snare hats), the Beat page's knobs, the
          * level, each drum's Chorus/Delay/Reverb sends and Level (kick snare hats, 3y303), Filter and Drive (3y304), the chip's beat */

@@ -177,6 +177,22 @@ esac
 [ "$(BS seq_bass 4)" = 1 ] && [ "$(v "$(P seq_bass 4 0)")" -gt 0 ] 2>/dev/null && [ "$(v "$(P seq_bass 4 1)")" = 0 ] &&
     [ "$(FL seq_bass 4 3)" = 3 ] && ok "T3 holding the line (muted), Bass on: T1's step plays Dm without bass" ||
     bad "T1 without its bass: bass $(BS seq_bass 4) / $(P seq_bass 4 0) / $(P seq_bass 4 1) / T3 flags $(FL seq_bass 4 3)"
+# ---- the GRID's pages on a short track: SELECT turns them (not the tempo), a page after the end shows empty, a tap there
+# brings the end to it
+run seq_pages
+SR() { grep '^  screen reads:' "$OUT/$1.log" | sed -n "$2p" | sed -n "s/.*value '\([^']*\)'.*/\1/p"; }   # SR NAME N: value
+BPM() { grep '^  cr: key' "$OUT/$1.log" | sed -n "$2p" | sed -n 's/.* bpm \([0-9]*\) .*/\1/p'; }
+[ "$(SR seq_pages 1)" = "page 1/1" ] && [ "$(f "$(Q seq_pages 2)" page)" = 2 ] &&
+    case "$(SR seq_pages 2)" in "page 2 "*"past the end") true ;; *) false ;; esac &&
+    [ "$(T seq_pages 2 1)" = "x.x............." ] &&
+    ok "a 16-step track, P2: page 2 shown past the end (empty), the track kept at 16 steps" ||
+    bad "P2 on a short track: $(SR seq_pages 1) / $(SR seq_pages 2) / page $(f "$(Q seq_pages 2)" page) / $(T seq_pages 2 1)"
+[ "$(f "$(Q seq_pages 3)" page)" = 3 ] && [ "$(BPM seq_pages 3)" = 120 ] && [ "$(f "$(Q seq_pages 4)" page)" = 1 ] &&
+    [ "$(SR seq_pages 4)" = "page 1/1" ] && ok "SELECT in the GRID turns the page (3, then 1), the tempo kept at 120" ||
+    bad "SELECT in the GRID: page $(f "$(Q seq_pages 3)" page) bpm $(BPM seq_pages 3), then page $(f "$(Q seq_pages 4)" page)"
+[ "$(T seq_pages 5 1)" = "x.x................x............" ] && [ "$(SR seq_pages 5)" = "page 2/2" ] &&
+    ok "a tap on page 2 past the end: the track to 32 steps, step 20 on" ||
+    bad "a tap past the end: $(T seq_pages 5 1) / $(SR seq_pages 5)"
 run seq_bass_prog
 [ "$(T seq_bass_prog 1 3)" = "x..............." ] && [ "$(v "$(P seq_bass_prog 1 1)")" -gt 0 ] 2>/dev/null &&
     [ "$(v "$(P seq_bass_prog 1 0)")" = 0 ] && [ "$(T seq_bass_prog 2 3)" = "xx.............." ] &&

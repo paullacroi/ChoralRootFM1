@@ -157,11 +157,13 @@ white   1     2     3     4     5     6     7     8     9     10    11    12    
 - **The black keys, with no step held:**
   - T1-T5 pick the track;
   - P1-P4 show a page. Holding a page key for 0.5 s makes the track end with that page: 16, 32, 48 or 64 steps. The
-    PATTERN menu sets any length;
+    PATTERN menu sets any length. A page after the end shows empty rows down to it (`page 2 · past the end`; steps
+    kept there from a longer track dim); a tap there first sets the end to that page's (0.46-seq.6);
   - MUTE mutes or unmutes the track at once;
   - LANE (T5 only) picks the lane a tap toggles: KICK → SNARE → CLAP → HAT → OPEN → KICK.
 - **Clear a track:** GLO held + its track key. REC held undoes it.
 - **OCT- / OCT+** keep their job (the octave of what the keys play). Both together are still PANIC.
+- **SELECT**, no step held, turns the page shown, as the page keys do (0.46-seq.6; it was the tempo there).
 
 The page follows the playhead while playing, unless a page key was tapped since PLAY. Tapping the page the playhead is
 on follows it again.

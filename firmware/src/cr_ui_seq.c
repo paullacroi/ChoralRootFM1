@@ -429,6 +429,12 @@ static void cu_sq_track(uint32_t t)
 /* ------------------------------------------------------------ the GRID --- */
 static const sq_step_t *cu_sq_st(uint32_t t, uint32_t k) { return &csq.p.t[t % SQ_TRACKS].s[k % SQ_STEPS]; }
 static uint32_t cu_sq_len(uint32_t t) { return csq.p.t[t % SQ_TRACKS].len; }
+static void cu_sq_page(uint32_t p)                 /* the page shown (a page key, SELECT): it follows the playhead when
+                                                    * the step playing is on it */
+{
+    cu_sq.page = (uint8_t)(p & 3u);
+    cu_sq.follow = (uint8_t)(cu_playing() && cr_snap.sq_k[cu_sq_t()] / 16u == cu_sq.page);
+}
 static void cu_sq_set(uint32_t t, uint32_t k, uint32_t f, uint32_t v)   /* a field of step k (SQS_*) */
 {
     cr_post(CRE_LOOP, SQ_OP_STEPSET, k, (int32_t)(t << 12 | f << 8 | (v & 0xFFu)));
@@ -459,6 +465,12 @@ static int cu_sq_grid_press(uint32_t k)
     }
     if (w >= 0) {                                  /* a step: held (a tap at its release) */
         uint32_t st = cu_sq.page * 16u + (uint32_t)w;
+        if (st >= cu_sq_len(t)) {                  /* past the track's end: the track to this page's end first (the
+                                                    * owner, 0.46-seq.6: pages after the end shown empty) */
+            uint32_t len = (cu_sq.page + 1u) * 16u;
+            cr_post(CRE_LOOP, SQ_OP_TRACK, t, (int32_t)(SQT_LEN << 8 | len));
+            cu_slot_msg("", len - 1u, " steps", CR_COL_WHITE);
+        }
         cu_sq.hk = (uint8_t)(k + 1u);
         cu_sq.hstep = (uint8_t)st;
         cu_sq.hused = 0;
@@ -475,8 +487,7 @@ static int cu_sq_grid_press(uint32_t k)
         } else
             cu_sq_track((uint32_t)b);
     } else if (b <= SQB_P4) {                      /* a page: shown now, its end at the hold */
-        cu_sq.page = (uint8_t)(b - SQB_P1);
-        cu_sq.follow = (uint8_t)(cu_playing() && cr_snap.sq_k[t] / 16u == cu_sq.page);
+        cu_sq_page((uint32_t)(b - SQB_P1));
         cu_sq.pk = (uint8_t)(k + 1u);
         cu_sq.pk_t = cu_now();
     } else if (b == SQB_MUTE) {
@@ -662,8 +673,16 @@ static int cu_sq_knob(uint32_t role, int32_t s)
             cu_sq_menu_knob(knob, s);
         return 1;
     }
-    if (!cu_sq.hk || cu_layer() || cu.page != PG_NONE || cu.opt_open)
+    if (cu_layer() || cu.page != PG_NONE || cu.opt_open)
         return 0;
+    if (!cu_sq.hk) {                               /* the GRID, no step held: SELECT turns the page shown (the owner,
+                                                    * 0.46-seq.6: it changed the tempo there) */
+        if (role != EN_SELECT || !cu_sq.grid)
+            return 0;
+        cu_sq_page((uint32_t)cu_sq_clamp((int32_t)cu_sq.page + (s > 0 ? 1 : -1), 0, 3));
+        cu_trace("seq: page %u\n", (unsigned)cu_sq.page + 1u);
+        return 1;
+    }
     if (role == EN_SELECT) {
         cu_sq.kpage ^= 1u;
         cu_sq.hused = 1;
@@ -744,11 +763,16 @@ static void cu_sq_name(const sq_step_t *e, uint32_t t, char *d, uint32_t n)   /*
 /* the track's steps into the panel's step grid (CR_LM_STEPS): four rows of 16, a row a page */
 static void cu_sq_steps(cr_screen_t *s, uint32_t t, uint32_t now)
 {
-    uint32_t len = cu_sq_len(t), k, lane = t == SQ_T_DRUM ? 1u << cu_sq.lane : 0u, ph = cr_snap.sq_k[t];
+    uint32_t len = cu_sq_len(t), k, lane = t == SQ_T_DRUM ? 1u << cu_sq.lane : 0u, ph = cr_snap.sq_k[t],
+             pages = (len + 15u) / 16u ? (len + 15u) / 16u : 1u, past = cu_sq.page >= pages;
     s->lm_mid = CR_LM_STEPS;
     s->lm_beats = 16;
-    s->lm_bars = (uint8_t)((len + 15u) / 16u ? (len + 15u) / 16u : 1u);
-    s->lm_steps = (uint8_t)(len % 16u ? len : 0u);
+    s->lm_bars = (uint8_t)(past ? cu_sq.page + 1u : pages);   /* a page after the track's end: rows down to it, its
+                                                                * steps empty (what is kept there dim) */
+    s->lm_steps = (uint8_t)(!past && len % 16u ? len : 0u);
+    for (k = len; past && k < (cu_sq.page + 1u) * 16u && k < SQ_STEPS; k++)
+        if (cu_sq_st(t, k)->vel)
+            s->lm_lane[1] |= (uint64_t)1 << k;
     for (k = 0; k < len && k < SQ_STEPS; k++) {
         const sq_step_t *e = cu_sq_st(t, k);
         uint32_t v, ch, cond;
@@ -883,7 +907,12 @@ static void cu_sq_grid_screen(cr_screen_t *s, uint32_t now)   /* the GRID (no la
     }
     if (t == SQ_T_DRUM)
         cu_cpy(s->sub, CU_SQ_LANE[cu_sq.lane], sizeof s->sub);
-    cu_sq_value(s, "page ", cu_sq.page + 1u, (cu_sq_len(t) + 15u) / 16u);
+    if (cu_sq.page * 16u >= cu_sq_len(t)) {         /* after the track's end (a tap there brings the end to it) */
+        cu_cpy(s->value, "page ", sizeof s->value);
+        cu_int(s->value + 5, (int32_t)cu_sq.page + 1, 0, sizeof s->value - 5u);
+        cu_cat(s->value, " \267 past the end", sizeof s->value);
+    } else
+        cu_sq_value(s, "page ", cu_sq.page + 1u, (cu_sq_len(t) + 15u) / 16u);
     if (csq.p.t[t].flags & SQ_TF_MUTE)
         cu_cat(s->value, " \267 muted", sizeof s->value);
     cu_cpy(s->foot, t == SQ_T_DRUM ? "tap: lane on / off \267 F#5: lane \267 hold: set it"

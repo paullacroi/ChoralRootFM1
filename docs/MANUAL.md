@@ -178,7 +178,7 @@ None of them can be pressed. A turn (of any knob but MASTER) shows its value lar
 | Knob | Turn | With OPT held |
 | --- | --- | --- |
 | MASTER | the volume | |
-| SELECT | the tempo, 20 to 300 BPM; in a layer or a menu: moves the picker (the KEY layer: turns its page) | the metronome's level |
+| SELECT | the tempo, 20 to 300 BPM; in a layer or a menu: moves the picker (the KEY layer: turns its page; the sequencer's GRID: the page shown) | the metronome's level |
 | PRESETS | the chord sound: the next or previous one of its engine | the chord sound's engine |
 | ALGORITHM | the bass sound: off, then the bass engine's sounds | the bass sound's engine (with BASS held instead: the bass level) |
 | KNOB 1 | the chord's voicing (on the Full keyboard too, since 0.24) | the Single Notes split point |
@@ -1315,6 +1315,9 @@ white   1     2     3     4     5     6     7     8     9     10    11    12    
     cleared`); REC held brings it back.
   - **P1 to P4** (F#4, G#4, A#4, C#5) show steps 1-16, 17-32, 33-48 or 49-64. **Hold one for half a second** and the
     track ends with that page: 16, 32, 48 or 64 steps (`32 steps`). The PATTERN menu sets any length.
+  - A page after the track's end shows empty, with `page 2 · past the end` under it. **Tap a step there** and the track
+    grows to that page's end (`32 steps`), so the step plays.
+- **SELECT** turns the page shown too, P1 to P4, while no step is held (it does not change the tempo in the GRID).
   - **MUTE** (D#5) mutes the track or brings it back, at once (`muted`, `unmuted`).
   - **LANE** (F#5), on T4: the lane a tap places, KICK, SNARE, CLAP, HAT, OPEN and round again.
 - While the pattern plays, the page shown follows the step playing. Tap another page's key to stay on it; tap the

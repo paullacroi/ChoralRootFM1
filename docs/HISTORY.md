@@ -9078,7 +9078,7 @@ la valeur par défaut soit la mesure x1 mais que plutôt que x2 tu mettes 1/2".
   sound, T1 without bass), `seq_t2.txt` moved to a step a bar, web/test_backup.mjs (version 4 records checked byte for
   byte against `cr_seq_pack`) and web/test_manager.mjs (T3's source in the summary).
 
-**The fork: T3 records a progression's bass (0.46-seq.6).** The owner, on 0.46-seq.5: "J'ai essayé d'enregistrer sur T3
+**The fork: T3 records a progression's bass; the GRID's pages (0.46-seq.6).** The owner, on 0.46-seq.5: "J'ai essayé d'enregistrer sur T3
 avec T1 et T2 vide et il ne s'est rien passé... Le Rec est vide" (a live take on T3, the bass heard, no step). With T3
 selected, a progression key (the Prog keyboard) played its chord's lowest note on the bass, but its gesture carried the
 progression's reference (`CR_Q_PROG`), which T3 dropped.
@@ -9088,3 +9088,10 @@ progression's reference (`CR_Q_PROG`), which T3 dropped.
 - Tests: `tests/cr_seq_test.c` (T3 with Prog: the bass alone, step entry C3 then A3, a live take at step 3; both fail
   on 0.46-seq.5), `tools/emu/scripts/seq_bass_prog.txt` in `tools/emu/test_seq.sh` (Keyboard Prog, a live take on T3:
   steps 1 and 2).
+- **The GRID's pages.** The owner: "dans SEQ la touche select ne permet pas de naviguer"; "la navigation avec les notes
+  # duplique la page 1/4 sur 2/4, 3/4 et 4/4 quand le length est court. Je m'attends à ne l'avoir que sur 1/4 et 2/4,
+  3/4, 4/4 vides". SELECT changed the tempo in the GRID; it now turns the page shown (`cu_sq_knob`, `cu_sq_page`). A
+  page after the track's end drew the track's rows alone, the page's bar off them, so page 2 of a 16-step track looked
+  like page 1: the screen now draws empty rows down to the page shown (`page 2 · past the end`; steps kept there from
+  a longer track dim), and a tap on a step there first sets the track's end to that page's (`32 steps`), so the step
+  plays. Tests: `tools/emu/scripts/seq_pages.txt` in `tools/emu/test_seq.sh`.

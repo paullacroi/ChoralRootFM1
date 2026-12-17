@@ -1,5 +1,5 @@
 # Run 2 of the patterns across a relaunch (tools/emu/test_seq.sh): the flash file of seq_persist_set.txt. The dump at
-# power-on: patterns 1 and 2 used; the PATTERN menu: F3 opens pattern 1 (T1 x...x, T4 KICK on 1), G3 pattern 2 (T4 KICK on 3).
+# power-on: pattern 3 open (the one left open, 0.46-seq.9), patterns 1 and 2 used; the PATTERN menu: F3 opens pattern 1 (T1 x...x, T4 KICK on 1), G3 pattern 2 (T4 KICK on 3).
 wait 500
 dump                          # 1: at power-on
 btn PLAY down

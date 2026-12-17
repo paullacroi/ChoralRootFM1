@@ -1,0 +1,4 @@
+# Run 2 of seq_auto_set.txt, on the same flash file: at power-on pattern 2 open as it was left, pattern 1 kept.
+wait 1500
+dump                          # 1: power-on
+quit

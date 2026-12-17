@@ -57,6 +57,9 @@ par_build cc -std=c99 -Wall -Wextra -Werror -pedantic -O2 -DCR_NLANE=2 -o build/
 t ./build/host/cr_seq_test
 par_build cc -std=c11 -Wall -Wextra -Werror -pedantic -O2 -o build/host/cr_settings_test tests/cr_settings_test.c firmware/src/cr_settings.c firmware/src/cr_engine.c
 t ./build/host/cr_settings_test
+# .. on the sequencer's build (CR_SEQ: 16 patterns; the pattern open is automatic there, 0.46-seq.9)
+par_build cc -std=c11 -Wall -Wextra -Werror -pedantic -O2 -DCR_SEQ=1 -o build/host/cr_settings_test_seq tests/cr_settings_test.c firmware/src/cr_settings.c firmware/src/cr_engine.c
+t ./build/host/cr_settings_test_seq
 # the favourites' store (firmware/src/cr_favs.c on storage.c and a simulated NOR): set, clear, a power cycle, a torn
 # write, an unknown version, ids out of range (docs/PRESETS.md "Favourites")
 par_build cc -std=c11 -Wall -Wextra -Werror -pedantic -O2 -o build/host/cr_favs_test tests/cr_favs_test.c

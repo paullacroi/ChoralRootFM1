@@ -102,11 +102,17 @@ A pattern also has:
   - stopped: it loads at once;
   - playing: it starts at the end of the bar (the queued pattern blinks);
   - the same key again before then: it starts now.
-- **Saving.** Patterns are saved as loops were (docs/LOOPER.md "Slots and the record"):
+- **Saving.** Patterns are saved:
   - by the global save (SAVE held);
-  - and when you leave a pattern that has unsaved changes;
+  - when you leave a pattern that has unsaved changes;
+  - by itself, stopped (0.46-seq.9, `cr_ui_seq.c cu_sq_auto`): the open pattern with changes, once the settings'
+    quiet rule allows an erasing write (`cr_settings_quiet` → storage.c `st_write_due` with the spare not blank:
+    nothing changed for 1.5 s, nothing sounded and no input for 4 s, no USB recording, no restore; not during a
+    count-in or a take). A flash error: tried again 1.5 s later;
   - never while playing: a pattern left while playing is packed into a pending buffer and written at the next stop.
-- **Revert.** GLO + SAVE brings the saved pattern back.
+- **The pattern open** (`cs.loop_slot`) is an automatic setting on the sequencer's build since 0.46-seq.9
+  (`cr_settings_auto`): written by itself like the Options, so the FM-1 opens it at power-on without SAVE held.
+- **Revert.** GLO + SAVE brings the pattern back as last written.
 - **Size.** Even a pattern with every step of all four tracks set, each with its own chance, condition, ratchet or
   voicing, packs to 1,400 bytes (1,796 with the five tracks of 0.46-seq.3 and before), so two patterns always fit in
   one 4 KB flash copy. Nothing is ever refused for

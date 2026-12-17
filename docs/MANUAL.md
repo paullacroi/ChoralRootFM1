@@ -1459,11 +1459,17 @@ length becomes 32. REC held takes it back. Chaos plays no part in the fill.
 ### Saving
 
 The open pattern is in memory: what you change, you change there. Patterns are written to the FM-1's flash:
+- **By itself, once you stop** (new in 0.46-seq.9): when the open pattern has changes and the sequencer is stopped, it
+  is written as soon as nothing sounds and you have not touched the FM-1 for about 4 seconds (`saved`). That covers
+  a recording you just stopped and what you change while stopped (the GRID, the PATTERN menu, step entry). Waiting
+  for the quiet keeps the write (about 45 ms without sound) off a ringing note and off the next one you play. If you
+  switch off before that, the last changes are lost.
 - **When you leave a pattern** that has changes: at once when stopped; while playing, when you next stop (`saved`).
 - **SAVE held** (the global save, [What the FM-1 remembers](#what-the-fm-1-remembers)), with everything else. While the
   pattern plays it waits for the stop (`saves at stop`).
-- **GLO + SAVE** held for a second brings back the pattern as last saved, with everything else.
-- At power-on the FM-1 opens the pattern you had open.
+- **GLO + SAVE** held for a second brings back the pattern as last written, with everything else.
+- At power-on the FM-1 opens the pattern you had open: its number is stored by itself, like the Options (new in
+  0.46-seq.9; until then only SAVE held kept it).
 - Nothing is ever refused for room: all 16 patterns fit, every step of every track set.
 - Nothing is written while the sequencer plays, so it never interrupts the sound.
 
@@ -2199,7 +2205,7 @@ with Standard chosen, the default) puts Dual Core back as your settings say.
 | the effects in full: on or off, the page picked, every cell of the reverb, the chorus and the delay, both parts' sends | | |
 | which sound each part plays and each engine's last place; **each part's sound as it is, with changes you have not saved as a preset**; the parts' Level and Pan | | |
 | the tempo; the metronome's time signature and level; the beat's preset and the drums: the kit, their level, the Beat page, each drum's knobs, sends, Level, Filter and Drive. **The click is off at every power-on** (new in 0.40) | | |
-| the sequencer's Count-in and Level, the pattern open, and **the pattern in memory** (its tracks, steps, swing and transpose) | | |
+| the sequencer's Count-in and Level, and **the pattern in memory** (its tracks, steps, swing and transpose; also stored by itself, [Saving](#saving)) | **the pattern open** (new in 0.46-seq.9) | |
 | the **view** and its lock | | |
 
 Three settings can be reached both from the Options and from a layer: **Bass Behaviour** (the BASS layer), **Single
@@ -2214,7 +2220,8 @@ effects, the voicing ...), and the pattern. Only what changed is written; a save
 In silence you hear nothing. Into a held chord or a ringing tail you hear one to three short gaps, about a twentieth
 of a second each; the sound goes on after them. The FM-1 does not wait for silence, because you pressed and expect it
 saved now. It never writes while the sequencer plays or counts in: SAVE held then answers `saves at stop` and the save
-happens when it stops. What the FM-1 stores by itself (the Options) still waits for silence, always.
+happens when it stops. What the FM-1 stores by itself (the Options, the pattern open and its changes) still waits for
+silence, always.
 
 - **A new FM-1**, or one that has never been saved, starts with the defaults.
 - **Options > Reset Settings** resets both columns and stores the result at once: no SAVE held is needed after it.
@@ -2787,7 +2794,7 @@ More: [BOOT-SAFETY.md](BOOT-SAFETY.md), [INSTALL-COMPAT.md](INSTALL-COMPAT.md), 
 | My edit is gone | unsaved changes are lost with the next sound, and at power-off unless you held SAVE | SAVE tap to make it a preset; SAVE held to keep the part as it is |
 | `no free slot` | all 128 saved sounds are used | delete one (SAVE held in the save dialog), or use the device manager |
 | A setting did not survive switching off | it was not saved: only the Options are stored by themselves (a moment after the instrument falls quiet, never while the sequencer plays or a computer records the FM-1's audio) | hold SAVE before switching off |
-| My pattern's changes are gone after switching off | a pattern is saved when you leave it or with SAVE held, not when it stops | hold SAVE before switching off |
+| My pattern's changes are gone after switching off | the FM-1 was switched off within a few seconds of the stop or of the last change, or while something still sounded (until 0.46-seq.9 a pattern was saved only when you left it or with SAVE held) | wait for `saved` after you stop, or hold SAVE, before switching off |
 | I recorded over a track I liked | | REC held: the last recording, track or pattern clear, or fill is taken back; GLO + SAVE held for a second: the pattern as last saved (with everything else as last saved) |
 | My old loops are gone | the sequencer does not play loops | they are in a backup made before installing it; restored onto a looper version, they come back |
 | `saves at stop` | SAVE was held while the sequencer played: nothing is written then | stop it: `saved` |

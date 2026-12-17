@@ -175,6 +175,10 @@ void cr_settings_auto(cr_settings_t *dst, const cr_settings_t *src)
         dst->midi_ch[i] = src->midi_ch[i];
     }
     dst->clock_mode = src->clock_mode;
+#if CR_SEQ
+    dst->loop_slot = src->loop_slot;               /* (0.46-seq.9: the open pattern, as its changes are saved by
+                                                    * themselves, cr_ui_seq.c cu_sq_auto) */
+#endif
     dst->raw_sound = src->raw_sound;
     dst->motion = src->motion;
     dst->leds = src->leds;
@@ -1513,6 +1517,18 @@ static void crs_when(st_when_t *w, uint32_t change_ms, uint32_t obj)
     (void)obj;
 #endif
 }
+#if CR_SEQ
+/* the open pattern's automatic write (cr_ui_seq.c cu_sq_auto, 0.46-seq.9): an object that erases (crl_fl_save), so
+ * the whole rule: nothing changed for ST_SETTLE_MS since change_ms, nothing sounded and no input for
+ * ST_ERASE_IDLE_MS, not busy (a pattern playing, a restore, a USB recording) */
+static int cr_settings_quiet(uint32_t change_ms)
+{
+    st_when_t w;
+    crs_when(&w, change_ms, OBJ_SETTINGS);
+    w.ready = 0;
+    return st_write_due(&w);
+}
+#endif
 #if FELUCCA_FLASH
 #ifdef CR_FAVS
 static const uint8_t CRQ_OBJ[] = {OBJ_SESSION, OBJ_FAVS};   /* (not the settings: storage.c st_ahead_ix) */

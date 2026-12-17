@@ -64,7 +64,11 @@ static struct {
     uint8_t cpy;                                   /* the PATTERN menu: a copy into this pattern + 1 waits for OCT+ */
     uint32_t clr_t0;                               /* GLO and REC went down together (| 1): held, the pattern cleared */
     uint32_t did_seen;
+    uint32_t auto_ms;                              /* the open pattern changed, stopped: since then (| 1; 0: nothing) */
 } cu_sq;
+#if CR_HAVE_SETTINGS
+static int cr_settings_quiet(uint32_t change_ms);  /* (cr_settings.c, after this file: the quiet writes' rule) */
+#endif
 
 static void cu_gsave_now(void);
 static int cu_playing(void) { return cr_snap.lstate == CRL_PLAYING; }
@@ -697,6 +701,33 @@ static int cu_sq_knob(uint32_t role, int32_t s)
 }
 
 /* ------------------------------------------------------------ the frame --- */
+/* THE OPEN PATTERN SAVED BY ITSELF (0.46-seq.9, the owner: "J'ai l'impression qu'il ne garde plus en mémoire mes
+ * loop au démarrage"; asked, "Auto à l'arrêt"; until then only SAVE held or leaving the pattern wrote it, the rule the
+ * looper had since 2026-10-11). Changed and stopped (no count-in, no take), it is written once the settings' quiet
+ * rule says so (cr_settings_quiet: nothing changed for 1.5 s, nothing sounded and no input for 4 s, no USB recording,
+ * no restore), so the erase (~45 ms without audio) never falls on a sound or the next note. A flash error: tried
+ * again 1.5 s later. The open pattern's number is an automatic setting meanwhile (cr_settings_auto) */
+static void cu_sq_auto(void)
+{
+#if CR_HAVE_SETTINGS
+    int rc;
+    if (!cr_snap.ldirty || cu_playing() || cu_sq.pend || cr_snap.lcap == CRL_CAP_COUNTIN || cr_snap.lcap == CRL_CAP_OD) {
+        cu_sq.auto_ms = 0;
+        return;
+    }
+    if (!cu_sq.auto_ms)
+        cu_sq.auto_ms = cu_now() | 1u;
+    if (!cr_settings_quiet(cu_sq.auto_ms))
+        return;
+    rc = cu_sq_keep();
+    if (rc > 0) {
+        cu_message("saved", CR_COL_GREEN);
+        cu_trace("seq: pattern %u saved by itself\n", (unsigned)cs.loop_slot + 1u);
+    } else if (rc < 0) {
+        cu_sq.auto_ms = cu_now() | 1u;
+    }
+#endif
+}
 static void cu_loop_frame(void)
 {
     static const char *const DID[] = {"", "play", "stop", "count-in", "step entry", "steps recorded", "recording",
@@ -731,6 +762,7 @@ static void cu_loop_frame(void)
     if (cu_sq.pend && !cu_playing())               /* stopped: the pattern left while playing, to flash */
         if (cu_loop_flush("at the stop") == 0)
             cu_message("saved", CR_COL_GREEN);
+    cu_sq_auto();
     if (cu.gsave_pend && !cu_playing() && cr_snap.lcap != CRL_CAP_COUNTIN && cr_snap.lcap != CRL_CAP_OD)
         cu_gsave_now();
 }

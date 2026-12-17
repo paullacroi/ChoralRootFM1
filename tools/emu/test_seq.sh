@@ -255,12 +255,37 @@ rm -f "$FLASH"
 a=$(Q seq_persist_1 3)
 [ "$(f "$a" pattern)" = 3 ] && [ "$(f "$a" used)" = 0003 ] && grep -q "^seq: save pattern 1 " "$OUT/seq_persist_1.log" &&
     grep -q "^seq: save pattern 2 " "$OUT/seq_persist_1.log" && ok "run 1: patterns 1 and 2 saved as they were left (used 0003)"     || bad "run 1: $a"
+a=$(grep '^  settings:' "$OUT/seq_persist_1.log" | sed -n 4p)
+[ -n "$a" ] && echo "$a" | grep -q ' slot 2 pending 0 ' &&
+    ok "run 1: 6 s of quiet on pattern 3: its number written with the automatic settings (slot 2, nothing pending)" || bad "run 1 the open pattern's number: $a"
 a=$(Q seq_persist_2 1)
-[ "$(f "$a" used)" = 0003 ] && [ "$(f "$a" pattern)" = 1 ] && [ "$(T seq_persist_2 1 1)" = "x...x..........." ] &&
-    [ "$(T seq_persist_2 1 4)" = "1..............." ] && ok "run 2: at power-on patterns 1 and 2 used, pattern 1 open as saved"     || bad "run 2 at power-on: $a / $(T seq_persist_2 1 1) / $(T seq_persist_2 1 4)"
+b=$(Q seq_persist_2 2)
+[ "$(f "$a" used)" = 0003 ] && [ "$(f "$a" pattern)" = 3 ] && [ "$(T seq_persist_2 1 1)" = "................" ] &&
+    [ "$(f "$b" pattern)" = 1 ] && [ "$(T seq_persist_2 2 1)" = "x...x..........." ] && [ "$(T seq_persist_2 2 4)" = "1..............." ] &&
+    ok "run 2: at power-on patterns 1 and 2 used, pattern 3 open (the one left open); F3: pattern 1 as saved" ||
+    bad "run 2 at power-on: $a / then $b / $(T seq_persist_2 2 1) / $(T seq_persist_2 2 4)"
 a=$(Q seq_persist_2 3)
 [ "$(f "$a" pattern)" = 2 ] && [ "$(T seq_persist_2 3 4)" = "..1............." ] && [ "$(T seq_persist_2 3 1)" = "................" ] &&
     ok "run 2: pattern 2 read from flash (T4 KICK on step 3)" || bad "run 2 pattern 2: $a / $(T seq_persist_2 3 4)"
+
+# ---- the open pattern saved by itself (0.46-seq.9, "Auto à l'arrêt"): run 1 changes pattern 1, leaves it for 2, records
+# on 2 and stops, then 8 s of quiet; never SAVE held. Run 2 on the same file: pattern 2 open as it was left
+FLASH=$OUT/seq_auto_flash.bin
+rm -f "$FLASH"
+"$EMU" --headless --flash "$FLASH" --script "$S/seq_auto_set.txt" >"$OUT/seq_auto_1.log" 2>&1 || bad "seq_auto_set: exit status"
+"$EMU" --headless --flash "$FLASH" --script "$S/seq_auto_check.txt" >"$OUT/seq_auto_2.log" 2>&1 || bad "seq_auto_check: exit status"
+L=$OUT/seq_auto_1.log
+[ "$(f "$(Q seq_auto_1 1)" dirty)" = 1 ] && [ "$(f "$(Q seq_auto_1 2)" dirty)" = 1 ] &&
+    [ "$(grep -c '^seq: save pattern 2 ' "$L")" = 1 ] && [ "$(sed -n '/^seq: save pattern 2 /,$p' "$L" | grep -c '^  seq: ')" = 1 ] &&
+    ok "run 1: nothing written while the input is recent or the notes sound; pattern 2 written once, in the quiet after the stop" ||
+    bad "run 1 timing: $(grep -E '^seq: save|^  seq: ' "$L" | cut -c1-60 | tr '\n' '/')"
+a=$(Q seq_auto_1 3)
+[ "$(f "$a" dirty)" = 0 ] && [ "$(f "$a" used)" = 0003 ] && grep -q '^seq: pattern 2 saved by itself$' "$L" &&
+    ok "run 1: 8 s of quiet after the stop: pattern 2 saved by itself (used 0003, no SAVE held)" || bad "run 1 after the quiet: $a"
+a=$(Q seq_auto_2 1)
+[ "$(f "$a" pattern)" = 2 ] && [ "$(f "$a" used)" = 0003 ] && [ "$(T seq_auto_2 1 1)" = "x..............." ] &&
+    ok "run 2: at power-on pattern 2 open as it was left (its number saved by itself too), pattern 1 kept" ||
+    bad "run 2 at power-on: $a / $(T seq_auto_2 1 1)"
 
 echo
 if [ $fail -eq 0 ]; then echo "test_seq: all checks passed"; else echo "test_seq: FAILED"; fi

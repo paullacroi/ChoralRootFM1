@@ -10,6 +10,9 @@
 #include <string.h>
 #include "../firmware/src/cr_engine.h"
 #include "../firmware/src/cr_settings.h"
+#ifndef CR_SEQ
+#define CR_SEQ 0                 /* (the looper's build; run_cr_tests.sh builds it again with -DCR_SEQ=1) */
+#endif
 
 static int passed, failed;
 static void ok(int c, const char *n)
@@ -1411,11 +1414,11 @@ static void t_auto(void)
        "manual: Key Mode and the KEY layer (tonic, scale, Transpose, Single, the split, Key plays, Keyboard), the bass "
        "behaviour and register, Perform and its parameters, LATCH, the tempo: left as last saved");
     ok(m.loop_sync == 0 && m.loop_quant == 0 && m.loop_count_in == 1 && m.loop_level == 100 && m.metro_on == 0 &&
-       m.metro_sig == 0 && m.metro_vol == 70 && m.loop_slot == 0 && m.loop_rec == 0 && m.fx_on == 1 &&
+       m.metro_sig == 0 && m.metro_vol == 70 && m.loop_slot == (CR_SEQ ? 6u : 0u) && m.loop_rec == 0 && m.fx_on == 1 &&
        m.chord_sound == d.chord_sound && m.bass_sound == d.bass_sound && crs_pool_get(&m, 0, 3) == CRS_POOL_DEFAULT &&
        crs_pool_get(&m, 1, 10) == CRS_POOL_DEFAULT,
-       "manual: the looper's settings and slot, the record mode and the layers' keys, the metronome, FX on, each "
-       "part's sound and pool places: left as last saved");
+       "manual: the looper's settings and slot (the sequencer's build: its open pattern automatic, 0.46-seq.9), the "
+       "record mode and the layers' keys, the metronome, FX on, each part's sound and pool places: left as last saved");
     ok(CRS_VIEW(&m) == 0 && CRS_VIEW_LOCK(&m) == 0, "manual: the view and its lock (Dual Core, in the same byte, is automatic)");
     for (i = 12; i < CRS_SIZE; i++) {              /* each byte of the block: a's or b's, by one rule */
         cr_settings_t x, y, z;
@@ -1429,7 +1432,8 @@ static void t_auto(void)
     }
     printf("     block: %u automatic bytes, %u manual, %u shared (the view's: Dual Core in bit 6; pick_roots': Output in bit 1, USB Rate in bit 2, Chord Names in bit 3, 6th with 7th in bit 4; bass_on's: Key Touch and the Sens in bits 2 .. 7; sticky's: the chord layouts' Options in bits 1 .. 6, 0.24)\n", (unsigned)nauto,
            (unsigned)nman, (unsigned)both);
-    ok(nauto == 17u && both == 4u && nauto + nman + both == CRS_SIZE - 12u, "auto: 17 bytes and four bytes' bits of the block's 180 are automatic (0.24: sticky's bits 1 .. 6)");
+    ok(nauto == 17u + (CR_SEQ ? 1u : 0u) && both == 4u && nauto + nman + both == CRS_SIZE - 12u,
+       "auto: 17 bytes (the sequencer's build: 18, the open pattern) and four bytes' bits of the block's 180 are automatic (0.24: sticky's bits 1 .. 6)");
     m = b;
     cr_settings_auto(&m, &b);
     ok(!memcmp(&m, &b, sizeof b), "auto: copying a record's own Options into it changes nothing");

@@ -9124,3 +9124,17 @@ of 0.46-seq.5). Asked, the owner chose "T3 protégée".
 - Tests: `tests/cr_seq_test.c` (T2 over T1's line, T1 over a line played on T3, the keys' bass, T3 cleared),
   `tools/emu/scripts/seq_bass_keep.txt` in `tools/emu/test_seq.sh` (the owner's order: T3 by hand, T1, T2, Bass on,
   the Prog keyboard).
+
+**The fork: the open pattern saves itself (0.46-seq.9).** The owner, on 0.46-seq.8: "J'ai l'impression qu'il ne garde
+plus en mémoire mes loop au démarrage". Not a regression: since 0.46-seq.1 a pattern was written only when it was left
+or by SAVE held (the looper's rule since 2026-10-11), and the pattern open only by SAVE held. Reproduced in the
+emulator: T1 recorded, stopped, power cycle without SAVE held, the pattern empty. Asked, the owner chose "Auto à
+l'arrêt".
+- **The pattern:** stopped and changed, the open pattern is written once the settings' quiet rule allows an erasing
+  write (`cu_sq_auto` → `cr_settings_quiet` → `st_write_due`: 1.5 s without a change, 4 s without a sound or an
+  input), so the 45 ms erase never cuts a ringing tail or the next note. `saved` on the screen.
+- **The pattern open:** `loop_slot` joined the automatic settings on the sequencer's build (`cr_settings_auto`), so it
+  is stored by itself like the Options. The looper's build (the SMKs) is unchanged.
+- Tests: `tests/cr_settings_test.c` built twice (`-DCR_SEQ=1` in `tests/run_cr_tests.sh`),
+  `tools/emu/scripts/seq_auto_set.txt` / `seq_auto_check.txt` (record, stop, quiet, power cycle without SAVE held) and
+  the pattern open across a power cycle in `seq_persist_set.txt`, in `tools/emu/test_seq.sh`.

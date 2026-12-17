@@ -275,7 +275,8 @@ int  cr_settings_equal(const cr_settings_t *a, const cr_settings_t *b);   /* the
  * play, written only by the global save (SAVE held). cr_settings_auto copies the automatic fields of *src into *dst
  * and leaves dst's manual ones (not sealed): flash's block with the Options as they are now is what an automatic
  * write stores, and what a revert (GLO + SAVE) applies */
-void cr_settings_auto(cr_settings_t *dst, const cr_settings_t *src);
+void cr_settings_auto(cr_settings_t *dst, const cr_settings_t *src);   /* (CR_SEQ, 0.46-seq.9: loop_slot, the pattern
+                                                                       * open, is automatic too) */
 /* the pool position of part (0 chord, 1 bass) on the engine of pool_pos slot r (0..CRS_NENG-1) */
 static inline uint8_t crs_pool_get(const cr_settings_t *s, unsigned part, unsigned r)
 {

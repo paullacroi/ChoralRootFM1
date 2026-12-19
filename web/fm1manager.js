@@ -8,7 +8,7 @@
 // No DOM: the page (manager.html) draws, this decides. Every name here is unique across fm1backup.js / fm1sounds.js /
 // fm1prog.js: make_site.py inlines them (and fm1dnsnd.js) into one script. The progressions (object 24, issue 64) are
 // read and written here like the other objects; fm1prog.js encodes, decodes and edits them.
-import { BACKUP_CMD, bkU32, bkR32, bkPack, bkUnpack, bkCrc, bkManifest, objectName, readBackup, CR_LOOP_IDS, CR_BACKUP_IDS, loopHeader, LOOP_PPQN, LOOP_SIGS } from "./fm1backup.js";
+import { BACKUP_CMD, bkU32, bkR32, bkPack, bkUnpack, bkCrc, bkManifest, objectName, readBackup, CR_LOOP_IDS, CR_BACKUP_IDS, loopHeader, LOOP_PPQN, LOOP_SIGS, CR_PAT_IDS, patternParts, patternObject, patternHeader, patternRecord, PAT_SPEEDS, PAT_SPEED_NEW, PAT_SOURCES, PAT_TRACK_NAMES, PAT_PACK_MAX } from "./fm1backup.js";
 import { nameValid, SOUND_IDS, POOL_IDS, ENGINE_NAMES, FACTORY_PRESETS, FACTORY_FIRST, FACTORY_IDS, SOUND_TEMPLATES, SOUND_FORMAT, PATCH_SIZE, poolOf, engineRetired, patchKindOf, parseSoundObjects, exportSound, readSoundFile, renameSound, deleteSound, writeSounds, placeSound, bindSound, swapSounds, firstFreeSlot, rawBindings, recordValid, slotLabel, isPool, parseSyx, syxCount, soundFromSyx, soundFromDnsnd, quadV6Of, vaV6Of, JU06_ENGINE, hasJu06, factoryOf } from "./fm1sounds.js";
 import { parseDnsnd, parseDnSyx, isDnSyx } from "./fm1dnsnd.js";
 import { isJunoSyx, parseJunoSyx, soundFromJuno } from "./fm1juno.js";
@@ -28,17 +28,22 @@ export const managerEngines = (objs, ju06 = !objs) => MANAGER_ENGINES.filter((e)
 // (fm1sounds.js importSound writes it as a VA sound there)
 const mgPoolOf = (engine, opts) => poolOf(engine === JU06_ENGINE && opts && opts.ju06 === false ? 13 : engine);
 export const FAVS_ID = 23;                       // the favourites (0.22, cr_favs.c; a firmware before it does not list 23)
-export const MANAGER_IDS = [...SOUND_IDS, ...POOL_IDS, FAVS_ID, PROG_ID, ...CR_LOOP_IDS];   // (0.22: the pool's banks, 50..62;
-// 24: the progressions, where the firmware lists them: progressionsListed)
+export const MANAGER_IDS = [...SOUND_IDS, ...POOL_IDS, FAVS_ID, PROG_ID, ...CR_LOOP_IDS, ...CR_PAT_IDS];   // (0.22: the pool's
+// banks, 50..62; 24: the progressions, where the firmware lists them: progressionsListed; 64..71: the step sequencer's
+// patterns, where the firmware lists them in the loops' place: patternsListed)
 export const UNDO_DEPTH = 20;
 export const LOOP_FORMAT = "choralroot-loop";
+export const PATTERN_FORMAT = "choralroot-pattern";
 export const PACK_FORMAT = "choralroot-pack";
 // the stores before the banks, the pool's banks (0.22: record and patch in one), the favourites after the sounds they
 // mark (the backup's order), loops last
-const MG_WRITE_ORDER = [9, 10, 11, 12, 13, 22, 6, 7, ...POOL_IDS, FAVS_ID, PROG_ID, ...CR_LOOP_IDS];
+const MG_WRITE_ORDER = [9, 10, 11, 12, 13, 22, 6, 7, ...POOL_IDS, FAVS_ID, PROG_ID, ...CR_LOOP_IDS, ...CR_PAT_IDS];
 // the FM-1 has progressions (its firmware lists object 24, with what it plays); a session read from one that does not:
 // the page hides them
 export const progressionsListed = (session) => !!(session && session.listed && session.listed.includes(PROG_ID));
+// the FM-1 runs the step sequencer (docs/SEQUENCER.md: its firmware lists the pattern objects, not the loop slots): the
+// page's loops tab is its patterns' then
+export const patternsListed = (session) => !!(session && session.listed && session.listed.includes(CR_PAT_IDS[0]));
 // the progressions' bytes -> an edit's result (one object; the page's Send). An empty object: back to the factory set
 export const managerProgWrite = (objs, bytes) => {
   const m = new Map(objs); m.set(PROG_ID, bytes);
@@ -494,6 +499,84 @@ export function swapLoops(objs, a, b) {
   return mgResult(new Map(objs), m);
 }
 
+// ---- the step sequencer's patterns (objects 64..71, two patterns an object: fm1backup.js patternParts): a pattern as
+// a file, a file into a pattern, delete, swap. A pattern record without a step counts as empty (the FM-1 writes one
+// for a pattern emptied on it)
+const mgPatGet = (objs, n) => {
+  const id = CR_PAT_IDS[(n - 1) >> 1], parts = patternParts((objs instanceof Map ? objs.get(id) : objs[id]) || mgEmpty());
+  return { id, parts, rec: parts ? ((n - 1) & 1 ? parts.b : parts.a) : null };
+};
+const mgPatSet = (m, n, rec) => {
+  const { id, parts } = mgPatGet(m, n), p = parts || { a: null, b: null };
+  m.set(id, (n - 1) & 1 ? patternObject(p.a, rec) : patternObject(rec, p.b));
+};
+const mgPatN = (n) => { if (!Number.isInteger(n) || n < 1 || n > 16) throw new Error("A pattern is 1..16"); return n; };
+// the 16 patterns: [{slot 1..16, id, used (it holds steps), header (patternHeader) | null; bad: its object is unreadable}]
+export function managerPatterns(objs) {
+  return Array.from({ length: 16 }, (_, i) => {
+    const { id, parts, rec } = mgPatGet(objs, i + 1), h = parts ? patternHeader(rec) : { valid: false, size: 0 };
+    return { slot: i + 1, id, used: !!(h && h.valid && h.steps), header: h };
+  });
+}
+// (the swing: one for the pattern when every track has the same, else each track's, 50 % left out)
+const mgSameSwing = (h) => h.tracks.every((t) => t.swing === h.tracks[0].swing);
+export const patternSummary = (h) => (!h || (h.valid && !h.steps) ? "empty" : !h.valid ? "unreadable record" :
+  `${h.steps} step${h.steps === 1 ? "" : "s"} · ` + h.tracks.map((t, i) => (t.steps ? `${PAT_TRACK_NAMES[i]} ${t.steps}${t.len !== 16 ? `/${t.len}` : ""}` +
+  `${t.speed !== PAT_SPEED_NEW[i] ? ` ${PAT_SPEEDS[t.speed]}` : ""}${t.src ? ` (${PAT_SOURCES[t.src]}'s bass)` : ""}` +
+  `${!mgSameSwing(h) && t.swing !== 50 ? ` swing ${t.swing}%` : ""}${t.muted ? " muted" : ""}` : "")).filter(Boolean).join(" · ") +
+  (mgSameSwing(h) && h.tracks[0].swing !== 50 ? ` · swing ${h.tracks[0].swing}%` : "") +
+  (h.transpose ? ` · transpose ${h.transpose > 0 ? "+" : ""}${h.transpose}` : ""));
+export function keepPattern(objs, slot, { firmware = null, created } = {}) {
+  const { parts, rec } = mgPatGet(objs, mgPatN(slot)), h = patternHeader(rec);
+  if (!parts || (h && !h.valid)) throw new Error(`Pattern ${slot} does not hold a readable pattern`);
+  if (!h || !h.steps) throw new Error(`Pattern ${slot} is empty`);
+  return { format: PATTERN_FORMAT, version: 1, firmware, created: created || new Date().toISOString(), slot, steps: h.steps,
+    tracks: h.tracks.map((t) => t.steps), data: mgB64(rec) };
+}
+export const patternFileName = (slot, created = new Date()) => `${PATTERN_FORMAT}-${slot}-${created.toISOString().slice(0, 10).replace(/-/g, "")}.json`;
+export function readPatternFile(file) {
+  if (typeof file === "string") { try { file = JSON.parse(file); } catch (_) { throw new Error("Not a pattern file (not JSON)"); } }
+  if (file && file.format === LOOP_FORMAT) throw new Error("A loop file: loops do not play on the step sequencer (its patterns are another record)");
+  if (!file || file.format !== PATTERN_FORMAT) throw new Error("Not a ChoralRoot pattern file");
+  if (file.version !== 1 || typeof file.data !== "string") throw new Error("Unsupported pattern file");
+  const bytes = mgUnB64(file.data), h = patternHeader(bytes);
+  if (!h || !h.valid || bytes.length > PAT_PACK_MAX) throw new Error("The pattern file's record is not a valid pattern");
+  return { bytes, header: h };
+}
+export function placePattern(objs, slot, pat) {
+  mgPatN(slot);
+  const { bytes } = pat && pat.bytes instanceof Uint8Array ? pat : readPatternFile(pat);
+  const m = new Map(objs); mgPatSet(m, slot, bytes.slice());
+  return mgResult(new Map(objs), m);
+}
+export function deletePatterns(objs, slots) {
+  const m = new Map(objs);
+  for (const n of slots) mgPatSet(m, mgPatN(n), null);
+  return mgResult(new Map(objs), m);
+}
+export function swapPatterns(objs, a, b) {
+  if (mgPatN(a) === mgPatN(b)) throw new Error("Swap needs two different patterns");
+  const m = new Map(objs), x = mgPatGet(objs, a), y = mgPatGet(objs, b);
+  if (!x.parts || !y.parts) throw new Error("A pattern object is unreadable: delete it first");
+  mgPatSet(m, a, y.rec); mgPatSet(m, b, x.rec);
+  return mgResult(new Map(objs), m);
+}
+// the loops tab's kind on this FM-1 ("pattern" where patternsListed, else "loop"): its rows, a row's summary, a slot as
+// a file, a file into a slot, a file's name, delete, swap; the page calls these and does not tell the two apart
+export const slotKind = (session) => (patternsListed(session) ? "pattern" : "loop");
+export const kindRows = (kind, objs) => (kind === "pattern" ? managerPatterns(objs) : managerLoops(objs));
+export const kindSummary = (kind, h) => (kind === "pattern" ? patternSummary(h) : loopSummary(h));
+export const kindKeep = (kind, objs, slot, opts) => (kind === "pattern" ? keepPattern(objs, slot, opts) : keepLoop(objs, slot, opts));
+export const kindPlace = (kind, objs, slot, file) => (kind === "pattern" ? placePattern(objs, slot, file) : placeLoop(objs, slot, file));
+export const kindDelete = (kind, objs, slots) => {
+  if (kind === "pattern") return deletePatterns(objs, slots);
+  let m = new Map(objs);
+  for (const n of slots) m = deleteLoop(m, n).objs;
+  return mgResult(new Map(objs), m);
+};
+export const kindSwap = (kind, objs, a, b) => (kind === "pattern" ? swapPatterns(objs, a, b) : swapLoops(objs, a, b));
+export const kindFileName = (file) => (file.format === PATTERN_FORMAT ? patternFileName(file.slot || 0) : loopFileName(file.slot || 0));
+
 // ---- loops as a Standard MIDI File: loops (one or several, each played N times, in the order given) -> one .mid with a
 // Chords track (channel 1) and a Bass track (channel 2), a marker per section, the time signature of each loop, at a
 // tempo the user gives (the record has none: its times are beats). What a loop stores is played as recorded: the chords
@@ -631,7 +714,7 @@ export async function readManagerObjects(request, onProgress = () => {}) {
   }
   return { objs, listed: ids };
 }
-export const BUSY_TEXT = "Stop the loop on the FM-1 first";
+export const BUSY_TEXT = "Stop the loop or the sequencer on the FM-1 first";
 export const writeErrorText = (e) => (e && e.rc === 3 ? `${BUSY_TEXT} (it is playing or recording)` : e && e.message || String(e));
 
 // ---- the session: the objects as last read, undo, every write followed by a read-back
@@ -676,7 +759,8 @@ export class ManagerSession {
   }
 }
 
-// ---- the library: items {key, type: "sound" | "loop", name, engine, source, file (the choralroot-sound / -loop object)}
+// ---- the library: items {key, type: "sound" | "loop" | "pattern", name, engine, source, file (the choralroot-sound /
+// -loop / -pattern object)}
 // a sound read with readSoundFile -> a choralroot-sound object (for the library and for Save as a file)
 export function soundToFile(sound, extra = {}) {
   return { format: SOUND_FORMAT, version: 1, firmware: null, created: new Date().toISOString(), slot: null, name: sound.name,
@@ -700,17 +784,20 @@ export function libraryItemsFromFile(name, content) {
   }
   const text = content instanceof Uint8Array ? new TextDecoder().decode(content) : content;
   let j;
-  try { j = JSON.parse(text); } catch (_) { throw new Error(`${name}: not a sound, loop, pack, backup or .syx file`); }
+  try { j = JSON.parse(text); } catch (_) { throw new Error(`${name}: not a sound, loop, pattern, pack, backup or .syx file`); }
   if (j && j.format === SOUND_FORMAT) return [mgItemOfSound(j, source)];
   if (j && j.format === LOOP_FORMAT) { const l = readLoopFile(j); return [{ type: "loop", name: `loop ${j.slot || ""}`.trim(), header: l.header, source, file: j }]; }
+  if (j && j.format === PATTERN_FORMAT) { const p = readPatternFile(j); return [{ type: "pattern", name: `pattern ${j.slot || ""}`.trim(), header: p.header, source, file: j }]; }
   if (j && j.format === PACK_FORMAT) return readPack(j).map((f) => mgItemOfSound(f, j.name || source));
   if (j && j.format === "felucca-backup") {
     const b = readBackup(j), objs = new Map(b.objects.map((o) => [o.id, o.bytes])), items = [];
     for (const s of parseSoundObjects(objs).slots) if (s.used) items.push(mgItemOfSound(exportSound(objs, s.slot, { firmware: j.firmware }), `${source} ${s.label}`));
     for (const l of managerLoops(objs)) if (l.used && l.header.valid) items.push({ type: "loop", name: `loop ${l.slot}`, header: l.header, source, file: keepLoop(objs, l.slot, { firmware: j.firmware }) });
+    if (CR_PAT_IDS.some((id) => objs.has(id)))
+      for (const p of managerPatterns(objs)) if (p.used) items.push({ type: "pattern", name: `pattern ${p.slot}`, header: p.header, source, file: keepPattern(objs, p.slot, { firmware: j.firmware }) });
     return items;
   }
-  throw new Error(`${name}: not a sound, loop, pack, backup or .syx file`);
+  throw new Error(`${name}: not a sound, loop, pattern, pack, backup or .syx file`);
 }
 // a Digitone .dnsnd's (or a Digitone II .dn2pst / .dn2snd's) bytes -> one library item (an FM TONE sound) with `notes`: what was lost or approximated
 // (docs/SOUNDS.md ".dnsnd import"); a bad file throws with the reason
@@ -926,6 +1013,20 @@ export function pickUnit(units, { remembered = null, ask = () => null } = {}) {
 
 // the objects a 0.22 FM-1 (the sound pool) lists: the legacy sound objects replaced by the pool's banks
 export const SIM_POOL_IDS = [...CR_BACKUP_IDS.filter((id) => !SOUND_IDS.includes(id)), ...POOL_IDS];
+// the step sequencer's firmware (0.46-seq): the pool's, the pattern objects in the loop slots' place
+export const SIM_SEQ_IDS = [...SIM_POOL_IDS.filter((id) => !CR_LOOP_IDS.includes(id)), ...CR_PAT_IDS];
+// the simulated sequencer's patterns: 1 (chords on T1, their bass in T3), 2 (drums), 6 (a 12-step T2 at 1/24); no loop
+export function simPatterns(objs) {
+  const m = new Map(objs);
+  for (const id of CR_LOOP_IDS) m.delete(id);
+  const p1 = patternRecord({ tracks: [{ steps: [0, 4, 8, 12].map((k) => ({ k, root: 60 + k, vel: 100, len: 4 })) }, {},
+    { src: 1, steps: [0, 4, 8, 12].map((k) => ({ k, root: 36 + k, vel: 100, len: 4 })) }] });
+  const p2 = patternRecord({ swing: 58, tracks: [{}, {}, {}, { steps: Array.from({ length: 16 }, (_, k) => ({ k, root: k % 4 ? 8 : 1 | (k % 8 === 4 ? 2 : 0), vel: 100 })) }] });
+  const p6 = patternRecord({ transpose: 2, tracks: [{}, { len: 12, speed: 8, steps: [{ k: 0, root: 62, vel: 90, len: 6 }, { k: 6, root: 65, vel: 80, len: 6, st0: 1 }] }] });
+  m.set(64, patternObject(p1, p2)); m.set(66, patternObject(null, p6));
+  for (const id of CR_PAT_IDS) if (!m.has(id)) m.set(id, mgEmpty());
+  return m;
+}
 // a pool bank's PUT as cr_backup.c takes it (3y78): each used slot (byte 0 0xA5) a valid record whose patch header is
 // none or an engine's with that engine's length (FM TONE also 0.21's 80); unused slots are not read
 function simBankOk(v, ju06 = true) {
@@ -941,6 +1042,8 @@ function simBankOk(v, ju06 = true) {
 }
 // .. and stores it (crb_bank_fill): the used slots as sent, every other slot 384 zeros; a PUT of length 0 writes the
 // bank empty (it stays a written bank: 3840 zeros), or nothing when the bank was never written
+// a pattern object as cr_backup.c takes it (cu_sq_rec_used): the lengths add up, each record unpacks to its last byte
+const simPatsOk = (v) => { const p = patternParts(v); return !!p && [p.a, p.b].every((r) => !r || patternHeader(r).valid); };
 const simBankFill = (v) => {
   const out = new Uint8Array(POOL_PER_BANK * POOL_SLOT_BYTES);
   for (let j = 0; j < POOL_PER_BANK && v.length; j++) if (v[j * POOL_SLOT_BYTES] === POOL_USED) out.set(v.subarray(j * POOL_SLOT_BYTES, (j + 1) * POOL_SLOT_BYTES), j * POOL_SLOT_BYTES);
@@ -970,7 +1073,8 @@ export function makeSimFM1(objs = simObjects(), { version = "ChoralRoot 0.15", i
       if (op === 0) {
         const size = bkR32(a, 2), pool = POOL_IDS.includes(id);
         sim.staged = { id, size, crc: bkR32(a, 7), bytes: [] };
-        const rc = ids.includes(id) && id !== 8 && (!pool || !size || size === POOL_PER_BANK * POOL_SLOT_BYTES) && (id !== PROG_ID || size <= PROG_SIZE) ? 0 : 1;
+        const rc = ids.includes(id) && id !== 8 && (!pool || !size || size === POOL_PER_BANK * POOL_SLOT_BYTES) && (id !== PROG_ID || size <= PROG_SIZE) &&
+          (!CR_PAT_IDS.includes(id) || !size || (size >= 4 && size <= 4 + 2 * PAT_PACK_MAX)) ? 0 : 1;   // (cr_backup.c crb_size_ok)
         if (!rc) sim.puts.push({ id, size });
         return [op, id, rc];
       }
@@ -978,7 +1082,7 @@ export function makeSimFM1(objs = simObjects(), { version = "ChoralRoot 0.15", i
       if (op === 1) { sim.staged.bytes.push(...bkUnpack(a.slice(7), Math.min(256, sim.staged.size - bkR32(a, 2)))); return [op, id, 0]; }
       if (op === 2) {
         const v = Uint8Array.from(sim.staged.bytes), ok = v.length === sim.staged.size && (v.length ? bkCrc(v) : 0) === sim.staged.crc &&
-          (!CR_LOOP_IDS.includes(id) || !v.length || loopHeader(v).valid);
+          (!CR_LOOP_IDS.includes(id) || !v.length || loopHeader(v).valid) && (!CR_PAT_IDS.includes(id) || simPatsOk(v));
         sim.staged = null;
         if (!ok) return [op, id, 2];
         if (POOL_IDS.includes(id)) {                    // (cr_backup.c crb_commit, the pool's branch)

@@ -531,6 +531,10 @@ static uint8_t crd_pert[3] CRD_BSS;              /* this bar's perturbations */
 static int32_t crd_rng CRD_DATA = 0x1F3D5B79;    /* Chaos's dice */
 static volatile uint8_t crd_now CRD_BSS;         /* the step last played + 1 (0: none since the beat stopped): the UI */
 static volatile uint8_t crd_hitn[3] CRD_BSS;     /* hits so far, per drum (the screens' thump: a change is a hit) */
+#if CR_SEQ
+static volatile uint8_t crd_shitn[DSS_N] CRD_BSS;   /* .. per sound, heard ones (T4's kit on the View: cr_ui_seq.c
+                                                     * cu_sq_kit) */
+#endif
 static volatile uint8_t crd_acc[3] CRD_BSS;      /* .. the last hit's accent */
 
 /* Grids' U8Mix: a .. b by balance 0..255 */
@@ -572,6 +576,9 @@ static uint32_t crd_beat_at(uint32_t d, uint32_t st)
     return lv > 255u - crd_dens[d % 3u] ? (lv > 192u ? 2u : 1u) : 0u;
 }
 
+#if CR_SEQ
+static uint8_t crd_solo CRD_BSS;                 /* crd_hits: the snare and the clap each at its own level */
+#endif
 /* a hit of sound sn (the ISR): its drum's knobs; acc: an accent (the full level; else 70 %). The snare's Character past
  * 64 fades the snare out and the clap in; the closed hat chokes the open one */
 static __attribute__((noinline)) void crd_hit(uint32_t sn, int acc)
@@ -584,7 +591,11 @@ static __attribute__((noinline)) void crd_hit(uint32_t sn, int acc)
     c = kn->chr;
     lvl = (uint32_t)crd_level * (acc ? 100u : 70u) / 100u;
     m = c;
+#if CR_SEQ
+    if ((sn == DSS_SNARE || sn == DSS_CLAP) && !crd_solo) {
+#else
     if (sn == DSS_SNARE || sn == DSS_CLAP) {
+#endif
         xf = c > 64u ? (c - 64u) * 127u / 63u : 0u;           /* the clap's share, 0..127 */
         if (sn == DSS_SNARE) {
             m = c < 64u ? c * 2u : 127u;
@@ -597,6 +608,9 @@ static __attribute__((noinline)) void crd_hit(uint32_t sn, int acc)
     lv = crd_lvl[CRD_DRUM_OF[sn]];
     if (!lvl || !lv)
         return;
+#if CR_SEQ
+    crd_shitn[sn]++;
+#endif
     if (sn == DSS_HATC)
         crd_v[DSS_HATO].choke = 1;
     ds_strike(&crd_v[sn], &crd_kit, sn, (int32_t)m, kn->tune, kn->decay, lvl);
@@ -604,10 +618,41 @@ static __attribute__((noinline)) void crd_hit(uint32_t sn, int acc)
         crd_v[sn].out = (crd_v[sn].out * (int32_t)lv) >> 6;
 }
 
+#if CR_SEQ
+/* the step sequencer's T5 (cr_seq.c; the ISR: choralroot.c mix_block): lanes, bit 0 the kick .. 4 the open hat, and the
+ * accented ones. The snare and the clap are lanes of their own: each at its own level (no crossfade between them), its
+ * Character its morph */
+static __attribute__((noinline)) void crd_hits(uint32_t lanes, uint32_t acc)
+{
+    static const uint8_t SN[5] = {DSS_KICK, DSS_SNARE, DSS_CLAP, DSS_HATC, DSS_HATO}, DR[5] = {0, 1, 1, 2, 2};
+    uint32_t i;
+    if (!crd_kit_ok)
+        return;
+    crd_solo = 1;
+    for (i = 0; i < 5u; i++)
+        if ((lanes >> i) & 1u) {
+            crd_hit(SN[i], (int)((acc >> i) & 1u));
+            crd_acc[DR[i]] = (uint8_t)((acc >> i) & 1u);
+            crd_hitn[DR[i]]++;
+        }
+    crd_solo = 0;
+    crd_now = 1;
+}
+#endif
+
+#if CR_SEQ
+/* the drum machine's last step as T4's lanes (bit 0 the kick .. 4 the open hat) and the accented ones: REC writes them
+ * into T4 (choralroot.c mix_block -> cr_seq.c cr_seq_beat_rec). Its snare strikes the snare and the clap crossfaded by
+ * the Character, T4's lanes each at full level: the one that dominates (the clap from 96); a hat is a full hit */
+static uint8_t crd_mlanes CRD_BSS, crd_macc CRD_BSS;
+#endif
 /* the beat's step st (0..31) now (the ISR, cr_loop.c's grid: choralroot.c mix_block) */
 static __attribute__((noinline)) void crd_beat_step(uint32_t st)
 {
     uint32_t d;
+#if CR_SEQ
+    crd_mlanes = crd_macc = 0;
+#endif
     if (!crd_map_ok || !crd_kit_ok)
         return;
     st &= 31u;
@@ -629,6 +674,14 @@ static __attribute__((noinline)) void crd_beat_step(uint32_t st)
         } else {
             crd_hit(acc ? DSS_HATO : DSS_HATC, 1);
         }
+#if CR_SEQ
+        {
+            uint32_t b = d == 0u ? 1u : d == 1u ? (crd_knob[CRD_SNARE].chr >= 96u ? 4u : 2u) : acc ? 16u : 8u;
+            crd_mlanes |= (uint8_t)b;
+            if (acc || d == 2u)
+                crd_macc |= (uint8_t)b;
+        }
+#endif
         crd_acc[d] = (uint8_t)acc;
         crd_hitn[d]++;
     }

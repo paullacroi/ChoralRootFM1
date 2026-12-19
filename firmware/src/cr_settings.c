@@ -135,7 +135,11 @@ void cr_settings_factory(cr_settings_t *s)
 {
     uint8_t slot = s->loop_slot;
     cr_settings_defaults(s);
+#if CR_SEQ
+    if (slot <= 15u)                               /* (the open pattern) */
+#else
     if (slot <= 9u)
+#endif
         s->loop_slot = slot;
     cr_settings_seal(s);
 }
@@ -171,6 +175,10 @@ void cr_settings_auto(cr_settings_t *dst, const cr_settings_t *src)
         dst->midi_ch[i] = src->midi_ch[i];
     }
     dst->clock_mode = src->clock_mode;
+#if CR_SEQ
+    dst->loop_slot = src->loop_slot;               /* (0.46-seq.9: the open pattern, as its changes are saved by
+                                                    * themselves, cr_ui_seq.c cu_sq_auto) */
+#endif
     dst->raw_sound = src->raw_sound;
     dst->motion = src->motion;
     dst->leds = src->leds;
@@ -250,7 +258,11 @@ static void crs_sanitize(cr_settings_t *s)
     CRS_FIX(metro_on, 0, 1);
     CRS_FIX(metro_sig, 0, 2);
     CRS_FIX(metro_vol, 0, 100);
+#if CR_SEQ
+    CRS_FIX(loop_slot, 0, 15);                    /* (the sequencer: the open pattern, 16) */
+#else
     CRS_FIX(loop_slot, 0, 9);
+#endif
     CRS_FIX(pick_roots, 0, 255);                   /* (bits 5..7: Velocity Curve, CRS_VCURVE) */
     if (((s->pick_roots >> 5) & 7u) == 4u)         /* -4: not a curve: -3 */
         s->pick_roots = (uint8_t)((s->pick_roots & 0x1Fu) | (5u << 5));                    /* (bit 1: Output Classic, CRS_OUT_CLASSIC; bit 2: USB Rate, CRS_USB_48K;
@@ -775,11 +787,20 @@ static int crs_sound(uint32_t part, uint16_t v)
     uint32_t e = v >> 8, pos = v & 0xFFu;
     if (v == CRS_SOUND_DEFAULT || !cu_engine_melodic(e) || pos >= pool_count(e))
         return 0;
-    if (e != trk[part ? CR_PART_BASS : CR_PART_CHORD].eng_req || pos != cu_part_pos(part))
+    if (e != trk[part ? CR_PART_BASS : CU_PC].eng_req || pos != cu_part_pos(part))
         cu_pool_load(part, e, pos);
     return 1;
 }
 
+/* T1's PRESETS place and pool memory (the block's chord_sound, pool_pos[0]) while T2's part is the one shown (cr_ui.c
+ * cu_lane_swap: every frame reads them, so no swap here) */
+#if CR_NLANE > 1
+#define CRS_SOUND0 (cu_pc == CR_PART_CHORD ? cs.sound : cu_lane_alt.sound)
+#define CRS_POS0(i) (cu_pc == CR_PART_CHORD ? cs.pool_pos[0][i] : cu_lane_alt.pos[i])
+#else
+#define CRS_SOUND0 cs.sound
+#define CRS_POS0(i) cs.pool_pos[0][i]
+#endif
 /* the UI's mirror -> the record (with the engine's fields read under the IRQ lock) */
 static void crs_capture(cr_settings_t *s)
 {
@@ -846,14 +867,14 @@ static void crs_capture(cr_settings_t *s)
     s->leds = (uint8_t)((cs.leds ? CRS_LEDS_STOCK : 0u) | (s->leds & CRS_KEYS_MOVED));   /* (the record's mark, as
                                                     * the import left it: set, but on the SMK-37) */
     s->fx_on = cs.fx_on;
-    s->chord_sound = (uint16_t)((trk[CR_PART_CHORD].eng_req % NENGINES) << 8 | (cs.sound & 0xFFu));
+    s->chord_sound = (uint16_t)((trk[CR_PART_CHORD].eng_req % NENGINES) << 8 | (CRS_SOUND0 & 0xFFu));
     s->bass_sound = (uint16_t)((trk[CR_PART_BASS].eng_req % NENGINES) << 8 |
                                cs.pool_pos[1][eng_rank(trk[CR_PART_BASS].eng_req % NENGINES)]);
     for (i = 0; i < (uint32_t)NENG_SHOWN; i++) {
         int32_t k = crs_slot(i);
         if (k < 0)
             continue;
-        crs_pool_set(s, 0, (unsigned)k, cs.pool_pos[0][i]);
+        crs_pool_set(s, 0, (unsigned)k, CRS_POS0(i));
         crs_pool_set(s, 1, (unsigned)k, cs.pool_pos[1][i]);
     }
     cr_settings_seal(s);
@@ -913,7 +934,7 @@ static void css_fxg_defaults(void)                 /* a new unit's effects (cr_o
 /* a part's sound as it is -> its record (as the engine picker's snapshot, cr_ui.c cu_pick_begin) */
 static void css_part_get(uint32_t part, css_part_t *r)
 {
-    const track_t *t = &trk[part ? CR_PART_BASS : CR_PART_CHORD];
+    const track_t *t = &trk[part ? CR_PART_BASS : CU_PC];
     const eng_deep_t *d = cp_deep(t);
     uint32_t i;
     r->valid = 1;
@@ -945,7 +966,7 @@ static int css_trim_row(unsigned e, unsigned fk)   /* cr_bank.c's table, for cr_
  * this blob, a pool entry that cannot be): the part keeps the sound the block's chord_sound / bass_sound loaded */
 static int css_part_put(uint32_t part, const css_part_t *r)
 {
-    track_t *t = &trk[part ? CR_PART_BASS : CR_PART_CHORD];
+    track_t *t = &trk[part ? CR_PART_BASS : CU_PC];
     const eng_deep_t *d;
     uint32_t i, e = r->eng;
 #if FELUCCA_PROPHET
@@ -1138,8 +1159,20 @@ static void css_capture(cr_session_t *x)
     for (i = 0; i < NELEM(CSS_FXG); i++)
         if (!CSS_FXG[i].opt || *css_fxg_p(i) != XFP[CSS_FXG[i].id].def)   /* (opt: a default is not written) */
             cr_session_fx_set(x, CSS_FXG[i].tag, *css_fxg_p(i));
+#if CR_NLANE > 1
+    {
+        uint32_t ln = cu_pc != CR_PART_CHORD;
+        cu_lane_swap(0);
+        css_part_get(0, &x->part[0]);
+        css_part_get(1, &x->part[1]);
+        cu_lane_swap(1);
+        css_part_get(0, &x->part2);                /* T2's sound (its part's, CU_PC now) */
+        cu_lane_swap(ln);
+    }
+#else
     css_part_get(0, &x->part[0]);
     css_part_get(1, &x->part[1]);
+#endif
     x->perf_x = (uint8_t)(CSS_PERF_STORED | (cu_pf_off(CU_PF_CHORD) ? CSS_PERF_CHORD_OFF : 0u) |
                           (cu_pf_off(CU_PF_BASS) ? 0u : CSS_PERF_BASS_ON) | (cs.bass_keys ? CSS_BASS_KEYS : 0u) |
                           (cs.bfollow ? CSS_BASS_FOLLOW : 0u));
@@ -1170,8 +1203,19 @@ static void css_apply(const cr_session_t *x)
 {
     uint32_t i, m, got[2];
     int v;
+#if CR_NLANE > 1
+    uint32_t ln = cu_pc != CR_PART_CHORD;
+    cu_lane_swap(0);
+#endif
     got[0] = (uint32_t)css_part_put(0, &x->part[0]);
     got[1] = (uint32_t)css_part_put(1, &x->part[1]);
+#if CR_NLANE > 1
+    cu_lane_swap(1);                               /* T2's sound: its record, or a record without one (before
+                                                    * 0.46-seq.4) T1's; neither: the power-on sound stays */
+    if (!(x->part2.valid && css_part_put(0, &x->part2)) && got[0])
+        css_part_put(0, &x->part[0]);
+    cu_lane_swap(ln);
+#endif
     for (i = 0; i < NELEM(CSS_FXG); i++)             /* (a tag not stored, a value out of range: the default stays; a
                                                     * 0.17 / early 0.18 record's retired tags are not read) */
         if (cr_session_fx_get(x, CSS_FXG[i].tag, &v) && css_fxg_ok(i, v))
@@ -1476,6 +1520,18 @@ static void crs_when(st_when_t *w, uint32_t change_ms, uint32_t obj)
     (void)obj;
 #endif
 }
+#if CR_SEQ
+/* the open pattern's automatic write (cr_ui_seq.c cu_sq_auto, 0.46-seq.9): an object that erases (crl_fl_save), so
+ * the whole rule: nothing changed for ST_SETTLE_MS since change_ms, nothing sounded and no input for
+ * ST_ERASE_IDLE_MS, not busy (a pattern playing, a restore, a USB recording) */
+static int cr_settings_quiet(uint32_t change_ms)
+{
+    st_when_t w;
+    crs_when(&w, change_ms, OBJ_SETTINGS);
+    w.ready = 0;
+    return st_write_due(&w);
+}
+#endif
 #if FELUCCA_FLASH
 #ifdef CR_FAVS
 static const uint8_t CRQ_OBJ[] = {OBJ_SESSION, OBJ_FAVS};   /* (not the settings: storage.c st_ahead_ix) */
@@ -1698,6 +1754,16 @@ static int cr_settings_commit(void)
 static void crs_reinit(void)
 {
     uint32_t i, k;
+#if CR_NLANE > 1
+    uint32_t ln = cu_pc != CR_PART_CHORD;
+    cu_lane_swap(0);                               /* (T1's part shown while the parts are reset; as it was after) */
+    for (i = 0; i < P_E0; i++)
+        trk[CR_PART_LANE].p[i] = TP[i].def;
+    trk[CR_PART_LANE].p[P_LEVEL] = (int16_t)(TP[P_LEVEL].def - 12);
+    cu_lane_swap(1);
+    cu_pool_load(0, ENGI_FM6, cu_pool_find(ENGI_FM6, "TINE EP"));
+    cu_lane_swap(0);
+#endif
     for (k = 0; k < 2u; k++)
         for (i = 0; i < P_E0; i++)
             trk[k ? CR_PART_BASS : CR_PART_CHORD].p[i] = TP[i].def;
@@ -1719,6 +1785,9 @@ static void crs_reinit(void)
 #if BOARD_SMK37
     cs.smk_pedal = 0;                              /* Options > Pedal: Sustain */
     smk_ut_off = 0;                                /* Options > TRS MIDI Out: On */
+#endif
+#if CR_NLANE > 1
+    cu_lane_swap(ln);
 #endif
 }
 

@@ -1,0 +1,18 @@
+# T4's drums sound from power-on (CR_SEQ): nothing of the beat touched, T4 picked in the GRID (C#4), the GRID closed,
+# C4 (KICK) and D4 (SNARE) played four times. The WAV must not be silent (the kit was not in RAM at power-on before
+# 0.46-seq.1: T4 was silent until a beat setting was touched).
+wait 400
+btn SEQ
+wait 100
+btn C#4
+wait 100
+btn SEQ
+wait 300
+btn C4
+wait 250
+btn D4
+wait 250
+btn C4
+wait 250
+btn D4
+wait 600

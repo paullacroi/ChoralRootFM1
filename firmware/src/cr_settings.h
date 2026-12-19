@@ -275,7 +275,8 @@ int  cr_settings_equal(const cr_settings_t *a, const cr_settings_t *b);   /* the
  * play, written only by the global save (SAVE held). cr_settings_auto copies the automatic fields of *src into *dst
  * and leaves dst's manual ones (not sealed): flash's block with the Options as they are now is what an automatic
  * write stores, and what a revert (GLO + SAVE) applies */
-void cr_settings_auto(cr_settings_t *dst, const cr_settings_t *src);
+void cr_settings_auto(cr_settings_t *dst, const cr_settings_t *src);   /* (CR_SEQ, 0.46-seq.9: loop_slot, the pattern
+                                                                       * open, is automatic too) */
 /* the pool position of part (0 chord, 1 bass) on the engine of pool_pos slot r (0..CRS_NENG-1) */
 static inline uint8_t crs_pool_get(const cr_settings_t *s, unsigned part, unsigned r)
 {
@@ -321,7 +322,11 @@ static inline void crs_pool_set(cr_settings_t *s, unsigned part, unsigned r, uin
 #define CSS_BASS_FOLLOW 0x08u           /* .. the bass Follows the chord's (cs.bfollow; after 0.34) */             /* .. the BASS layer's keys pick (cs.bass_keys; 0: they play) */
 #define CSS_PERF_STORED 0x80u           /* .. bperf_sel and bpar are written (0: an older record, the defaults) */
 #define CSS_VERSION 1u
+#if CR_NLANE > 1
+#define CSS_SIZE 1408u                  /* (the sequencer's build: T2's sound after the 1024, part2 below) */
+#else
 #define CSS_SIZE 1024u
+#endif
 #define CSS_HDR 12u
 #define CSS_NP 96                       /* a part's parameters (core.h P_COUNT, 91 today: cr_settings.c checks) */
 #define CSS_BLOB 160                    /* .. its deep patch (core.h ENG_BLOB_MAX) */
@@ -479,6 +484,11 @@ typedef struct {
     uint8_t prog_on, prog_sel, prog_win, prog_vel, prog_hum;
     int8_t prog_tr;
     uint8_t rsv_end[12];
+#if CR_NLANE > 1
+    /* the step sequencer's build (0.46-seq.4): T2's sound, part 2's (cr_ui.c CU_PC), bytes 1024 .. 1407: a record of an
+     * older build ends before it (0 here: valid 0, T2 takes T1's sound); an older build reads this one's first 1024 */
+    css_part_t part2;
+#endif
 } cr_session_t;
 
 void cr_session_defaults(cr_session_t *x);         /* nothing stored: the unit as it powers on without a session */

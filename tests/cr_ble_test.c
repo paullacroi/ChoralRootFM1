@@ -64,6 +64,7 @@ static int st_save(uint32_t obj, const void *src, uint32_t len)
 }
 static int st_read(uint32_t off, void *dst, uint32_t n) { (void)off; memset(dst, 0xFF, n); return 0; }  /* an empty VM */
 static int flash_ok = 1, cr_safe, cr_res_ok = 1, parts_busy, crl_stage_busy;
+#define CR_STAGE_BUSY crl_stage_busy   /* (cr_out.c's: the looper's flag, or the sequencer's csq_stage_busy) */
 static struct { uint32_t failed; } bootguard;
 static int cr_parts_busy(void) { return parts_busy; }
 enum { CRL_IDLE, CRL_PLAYING };

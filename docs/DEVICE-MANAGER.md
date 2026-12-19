@@ -11,8 +11,10 @@ of presets per engine (docs/PRESETS.md) and of loops in ten slots (docs/LOOPER.m
 
 - The backup protocol over USB MIDI SysEx (web/fm1backup.js, docs/SOUNDS.md): every stored object by id: the
   settings (1), the 32 user sound records (6), the patch stores of VA (7), FM6 (9..13), CZ-1 (14..21), FM TONE
-  (22), the loop slots (40..49); GET / PUT per object, no restart for sounds; the FM-1 answers busy while a loop
-  plays (RC 3).
+  (22), the loop slots (40..49), or on the step sequencer's firmware its 16 patterns (64..71, two an object:
+  docs/SEQUENCER.md "Data"; the page's LOOPS tab is then PATTERNS: Keep, Place, Swap, Delete, the
+  `choralroot-pattern` file, no MIDI export yet; `?sim=seq` simulates it); GET / PUT per object, no restart for
+  sounds; the FM-1 answers busy while a loop or the sequencer plays (RC 3).
 - web/fm1sounds.js: a sound = its record + its engine's patch; export / import / rename / delete per slot as
   `choralroot-sound` JSON; the pool binding of each record ("overwrites FM6 02 FM BELL" / "added"); the factory
   preset names per engine (`FACTORY_PRESETS`, pinned to the firmware by `sound_templates --check`); .syx for FM6

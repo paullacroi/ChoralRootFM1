@@ -8976,3 +8976,233 @@ going-back note; web/releases-smk37.json's 0.47-smk37 (Pro 580f47a6...3d8e / 527
 version 0.47; SMK37.md for 0.47-smk37. FM-1 XIP 572,668 of 573,440; SMK-37 Pro and Elite 573,040, MKE-P37 573,024
 (400 spare). Both boards built twice (build.sh --release and hub_build.sh) to the same SHA256SUMS.
 `CR_VERSION=0.47 sh tests/run_all.sh`.
+
+## 2026-12-14 (the fork)
+
+**The fork: the step sequencer in the looper's place (0.46-seq.1).** The owner (2026-12-14): the sequencer "est très
+dure à prendre en main"; they asked what MONO2K (InigoHernandez/mono2k), Sloop (isod89/sloop-fm1) or Melodee
+(keremimo/melodee) would cost in room and effort in place of ChoralRoot's, keeping every engine and ChoralRoot's
+harmony. The evaluation: none can be taken as it is (each is a whole firmware, its sequencer welded to its own
+tracks, voices and store, and none keeps a chord as a chord); the app slot had 412 B left (XIP 573 028 of 573 440),
+and the looper's recording, playback, editor and UI were 30-40 KB of it; MONO2K's model (the white keys as the steps,
+tap to place, hold to set) was the easiest to pick up and its core the most portable. The owner: "JE voudrais
+remplacer le looper, le sequencer et l'interface, oui", with 4 to 6 tracks and the drums on one, the grid plus
+quantized live recording, the old loops abandoned, the FM-1 only and parameter locks later. The plan and
+docs/SEQUENCER.md (mock-ups design/choralroot-fm1-seq-screens.png) approved.
+
+Built on the fork's branch `feature/seq`, under `CR_SEQ` (= !BOARD_SMK37; the SMK-37 keeps the looper):
+- `firmware/src/cr_seq.[ch]`: five tracks of 64 steps (T1-T3 chords, T4 bass, T5 drums as five lanes), each track's
+  length, speed and mute, a step's chord kept as a loop event kept it with the loop editor's step settings, swing,
+  transpose, step entry, live recording to the nearest step, one undo, the pattern queued for the bar; the clock
+  copied from cr_loop.c so the SMK's looper stays as it is. `tests/cr_seq_test.c`.
+- The ISR (`cr_out.c` csq, `SQ_OP_*`), the UI (`firmware/src/cr_ui_seq.c`: the GRID, a step held, the PATTERN menu,
+  the fill of T5 from Grids' map), 16 patterns in the loop sectors (eight objects of two, A / B copies), backup
+  objects **64-71** (not 40-49 as the plan said: a looper's archive and a sequencer's then skip each other's objects,
+  "not used by this firmware", instead of failing at the commit), the clients (`web/fm1backup.js`, the device
+  manager's PATTERNS tab, `tools/fm1_install.py`), `tests/cr_seq_backup_test.c`, the emulator (`EMU_SEQ=1`,
+  `tools/emu/test_seq.sh`).
+- Docs: MANUAL.md section 10 is "The sequencer" (screenshots from the sequencer's emulator, docs/manual/shots_seq.txt),
+  and the looper's section moved to docs/MANUAL-LOOPER.md for the SMK-37; FLASH.md (0xD8000-0xDBFFF free on the
+  FM-1), LICENSING.md (MONO2K's model, no source copied).
+- Found while writing the manual and fixed before 0.46-seq.1: at power-on the sequencer never loaded the kit, the
+  drums' knobs and Grids' map (the looper's `cu_loop_conf` did, through `cu_beat_post`), so T5 was silent and the fill
+  empty until a beat setting was touched; GLO + SEQ said `drums on` for the click; ALGORITHM could switch the drums'
+  layer to Metronome and hide its pages. test_seq.sh checks the three (a WAV of T5 right after power-on: peak 0
+  before, about 10 000 after).
+- Not built yet: the PATTERN menu's copy and clear (docs/SEQUENCER.md "As built"), parameter locks, song mode. Not
+  checked yet: the SMK-37 packages byte for byte.
+- Size (0.46-seq.0, Actions): XIP 566 636 of 573 440 (6.8 KB free), RAM 92 160 of 98 304, POOL 333 276 of 344 064,
+  RAMTEXT 23 652 of 24 576, the resource regions unchanged.
+
+**The fork: copy and clear a pattern (0.46-seq.2).** The owner (2026-12-14), offered them after 0.46-seq.1: "Oui,
+ajoute-les". As docs/SEQUENCER.md designed them, with what "As built" says:
+- **Copy:** in the PATTERN menu, GLO held + a white key copies the open pattern into that one (`cu_sq_copy`), packed
+  into `cu_sq_pend` and written at once, or at the stop while playing (the pattern left while playing waits there the
+  same way). Into a pattern that holds steps it asks (`copy over P5? OCT+`, the foot `OCT+: copy over it · OCT-: no`);
+  OCT+ copies, OCT- or another key drops it.
+- **Clear:** GLO held + REC, both held a second (`cu_sq_clr_arm` / `cu_sq_clr_poll`, as the revert's GLO + SAVE),
+  wherever GLO + REC was the looper's next record mode: `cr_seq.c cr_seq_clear_all` empties the pattern and resets its
+  settings. Its undo is the whole pattern, kept in POOL (`cr_out.c csq_pundo`, 1,944 B; undo_t `SQ_UNDO_PAT`); REC held
+  swaps the two byte by byte (no pattern on the ISR's stack), so held again it clears again; another pattern taken
+  ends it.
+- Both refused while a pattern waits for the bar (`busy: one moment`).
+- Tests: `tests/cr_seq_test.c` (68 checks: the clear, its undo and redo, one level, no copy given) and
+  `tools/emu/scripts/seq_copy.txt` in `tools/emu/test_seq.sh` (the copy into an empty pattern, the question and OCT+,
+  the clear, its undo, a short hold, a copy while playing written at the stop). MANUAL.md "The PATTERN menu",
+  docs/manual/pattern-menu.png (its new foot).
+
+**The fork: the owner's first test of the sequencer (0.46-seq.3).** After 0.46-seq.2 on the FM-1 the owner wrote:
+"lorsque je suis dans le menu seq je ne parviens pas à passer de métronome à drum. Je n'ai pas compris la diff entre
+track et transport...", then "Je voudrais aussi que l'unité speed à 1 soit la mesure et non pas la double croche".
+Asked, they chose the drum machine by itself beside T5 and three pages in the PATTERN menu.
+- **The drum machine again:** SEQ held, ALGORITHM picks Metronome or Drums as on the looper, and PRESETS (or GLO + SEQ,
+  or the Metronome page's Beat) starts the click or the map's beat, which now plays by itself beside T5 (`cr_seq.c
+  sq_tick1` posts `dstep`, `choralroot.c mix_block` and the emulator's copy call `crd_beat_step`; `cr_out.c`
+  `SQC_DRUMS`). The kit and the map are loaded at power-on on either preset, for T5 (`cr_ui.c cu_beat_post`); the
+  drums' Level and Kit cells show on the Metronome preset too (`CU_DR_ALL`). 0.46-seq.1 and .2 fixed the preset on
+  Drums and ran no beat.
+- **The PATTERN menu's pages:** the track's (`T1 Chords` ..: Length, Speed, Mute), Pattern (Swing, Transpose, Level)
+  and Metronome (Beat Off / Click / Drums, Count-in, Click level, Meter), in place of Track and Transport
+  (`cr_ui_seq.c cu_sq_menu_knob`, `CU_SQ_NMPG`). Mute on the menu is the GRID's MUTE (`cu_sq_mute`).
+- **The speeds count steps in a bar of 4/4:** x1 (a bar), x2, x3, x4, x6, x8, x12, x16 (a sixteenth, a new track's),
+  x24, x32 (`cr_seq.c SQ_ST`, `SQ_NSPEED` 10, `SQ_SPEED_DEF`); the step's and the ratchet's tick counts are 16-bit now
+  (384 ticks a bar step). The pattern record is version 2; version 1's speeds (x1/8 .. x2 of a sixteenth) load with
+  the same ticks (`SQ_SPEED_V1`; web/fm1backup.js `PAT_SPEED_V1`). Swing moves only tracks of eighths or shorter.
+- **Not done: a sound per track.** The owner also wrote "je m'attends à pouvoir changer de son (moteur engine et
+  preset) sur chaque track". T2 and T3 on parts 2 and 3 need a part's engine state each (6.9 KB, `engines.c
+  eng_state`) and the VA, QUAD and GRAIN pools for them; 0.46-seq.2 left 652 B of POOL above the 8 KB floor and 6.1 KB
+  of RAM. Left for the owner to choose what gives way (docs/SEQUENCER.md "As built").
+- Tests: `tests/cr_seq_test.c` (the speeds, x1 not swung, version 1 records), `tools/emu/scripts/seq_drums.txt` and
+  `seq_menu.txt` in `tools/emu/test_seq.sh` (the drum machine heard in the WAV with T5 empty, Metronome back, the
+  three pages), web/test_backup.mjs (both record versions) and web/test_manager.mjs. docs/manual/pattern-menu.png and
+  seq-beat.png re-shot.
+
+**The fork: four tracks, and T2 has a sound of its own (0.46-seq.4).** A sound per track did not fit (a part's engine
+state and pools are about 13.4 KB of POOL; 0.46-seq.3 had 8.8 KB free for an 8 KB floor). Asked what gives way, the
+owner chose "On supprime T3 et on aurait donc 4 pistes, T1 et T2 qui ont chacun leur son, T3 pour la basse et T4 pour
+la batterie", then "Trois sons, delay à 0,55 s".
+- **Four tracks:** T1 Chords, T2 Chords, T3 Bass, T4 Drums (`cr_seq.h SQ_TRACKS` 4, `SQ_T_BASS` 2, `SQ_T_DRUM` 3,
+  `SQ_T_LANE1` 1). The GRID's track keys are F#3 G#3 A#3 C#4; D#4 does nothing (`cr_ui_seq.c CU_SQ_BK`). The pattern
+  record is version 3 with 4 tracks; versions 1 and 2 load with their T3 dropped, their T4 and T5 becoming T3 and T4
+  (`cr_seq_unpack`; web/fm1backup.js `patternHeader`). A full pattern packs to 1,400 bytes (`SQ_PACK_OUT`).
+- **T2's sound is part 2:** the chord engine has two lanes on this build (`CR_NLANE` 2); a lane-1 voice's MAIN notes
+  go out on `CR_STREAM_LANE`, which cr_out.c sends to part 2 (`CR_PART_LANE`). The engines hold a third part's state
+  (`ENG_STATE_NPART`, `VA_NPART`, `QUAD_NPART`, `GRAIN_NPART`, `VB_NPART` 3); part 2 renders on core 0 during core 1's
+  bass (fx.c `mix_parts_split`), inside the chord voices' budget (`VB_SAME`).
+- **Choosing it:** while T2 is selected every sound control acts on part 2 (`cr_ui.c CU_PC`, `cu_lane_swap`): PRESETS,
+  OPT + PRESETS, EDIT, SAVE, the main screen's name, and the keys play it (`cr_set_key_lane`). The FX layer's chord
+  sends go to both chord parts. The session record keeps T2's sound after its first 1,024 bytes (`CSS_SIZE` 1,408 on
+  this build, `part2`); an older record gives T2 the chord sound.
+- **The delay:** its lines go from 0.743 to 0.557 s on this build (`XD_N` 24576 / `CR_FX_DELAY_DS`), freeing the 16 KB
+  of POOL part 2 needs. cr_fx.c wraps a ring that is not a power of two by one subtraction (`XD_POW2` 0, `xd_mod`);
+  every other build keeps the power-of-two code as it was.
+- **Fixed on the way:** a sound picked for part 2 wrote its name past `psnd[]` (`cu_pool_load` / `cu_user_load`
+  indexed it by the part's number): `CU_PSI` maps a part to its record.
+- Tests: `tests/cr_seq_test.c` (built with `CR_NLANE` 2: T2's hits on the lane stream, five-track records of versions
+  1-3), `tests/cr_fx_test.c` and `run_cr_tests.sh`'s `cr_fx_test_seq` (the 0.55 s delay), `tools/emu/scripts/seq_t2.txt`
+  and `seq_t2_check.txt` in `tools/emu/test_seq.sh` (T2's sound picked, played on part 2 while T1's plays on part 0,
+  kept across a relaunch), web/test_backup.mjs (records checked byte for byte against `cr_seq_pack`) and
+  web/test_manager.mjs. The SMK-37 builds are unchanged (`CR_NLANE` 1, `XD_N` as before).
+
+**The fork: T3 takes the chords' bass, and speeds as parts of a bar (0.46-seq.5).** The owner: "la ligne de basse des
+chords T1 ou T2 ... s'enregistre automatiquement dans T3", "l'enregistrement de T2 vient écraser l'enregistrement de T3
+fait via T1 et réciproquement", "T3 doit pouvoir avoir son propre moteur et revient à avoir ENV activé en mode solo",
+"si une ligne de basse a été enregistrée en T3, cela revient à désactiver ENV sur T1 et T2"; and for the speeds, "que
+la valeur par défaut soit la mesure x1 mais que plutôt que x2 tu mettes 1/2".
+- **The chords' bass into T3:** with Bass on, what is recorded on T1 or T2 (live, step entry, a held step) writes the
+  bass it sounds into T3 at the same place (`cr_t.gest_bass`, `cr_seq_gesture_b`). T3 holds one source
+  (`SQ_TF_SRC`): another track's line, or one played on T3, is replaced; the same track's is added to. Undo takes
+  T3 back with the run (`undo3`).
+- **T1 and T2 without bass while T3 holds steps** (`CR_VX_NOBASS`, muted T3 included).
+- **T3 as Bass Solo:** with T3 selected the keys play the bass alone, Bass on or off (`CR_VX_SOLO`,
+  `cr_set_key_solo`), and PRESETS, OPT + PRESETS, EDIT and SAVE act on the bass sound (`cr_ui.c CU_T3`).
+- **Speeds shown as 1, 1/2 .. 1/32** of a bar (were ×1 .. ×32); a new pattern's T1-T3 are at 1, T4 at 1/16
+  (`SQ_SPEED_NEW`). The pattern record is version 4 (T3's source); versions 1-3 still load.
+- **Fixed on the way:** the mute op wrote the whole flags byte, which would have dropped T3's source.
+- Tests: `tests/cr_seq_test.c` (the bass into T3 by step entry, held steps and Split Bass rules, one source at a time,
+  undo of both, playback without bass, T3's keys, version 4), `tools/emu/scripts/seq_bass.txt` in
+  `tools/emu/test_seq.sh` (ENV, a chord into T1's held step, T3's step and source, T3's keys alone, PRESETS on the bass
+  sound, T1 without bass), `seq_t2.txt` moved to a step a bar, web/test_backup.mjs (version 4 records checked byte for
+  byte against `cr_seq_pack`) and web/test_manager.mjs (T3's source in the summary).
+
+**The fork: T3 records a progression's bass; the GRID's pages (0.46-seq.6).** The owner, on 0.46-seq.5: "J'ai essayé d'enregistrer sur T3
+avec T1 et T2 vide et il ne s'est rien passé... Le Rec est vide" (a live take on T3, the bass heard, no step). With T3
+selected, a progression key (the Prog keyboard) played its chord's lowest note on the bass, but its gesture carried the
+progression's reference (`CR_Q_PROG`), which T3 dropped.
+- **Fixed:** `crx_gesture` (cr_engine.c) gives a T3 key's voice (`CR_VX_SOLO`) as the note the bass plays
+  (`crx_bass_pitch` without the register), whatever played it: a root key, a progression key, a pad. Nothing else
+  changes (T1 / T2 and their bass into T3 as in 0.46-seq.5).
+- Tests: `tests/cr_seq_test.c` (T3 with Prog: the bass alone, step entry C3 then A3, a live take at step 3; both fail
+  on 0.46-seq.5), `tools/emu/scripts/seq_bass_prog.txt` in `tools/emu/test_seq.sh` (Keyboard Prog, a live take on T3:
+  steps 1 and 2).
+- **The GRID's pages.** The owner: "dans SEQ la touche select ne permet pas de naviguer"; "la navigation avec les notes
+  # duplique la page 1/4 sur 2/4, 3/4 et 4/4 quand le length est court. Je m'attends à ne l'avoir que sur 1/4 et 2/4,
+  3/4, 4/4 vides". SELECT changed the tempo in the GRID; it now turns the page shown (`cu_sq_knob`, `cu_sq_page`). A
+  page after the track's end drew the track's rows alone, the page's bar off them, so page 2 of a 16-step track looked
+  like page 1: the screen now draws empty rows down to the page shown (`page 2 · past the end`; steps kept there from
+  a longer track dim), and a tap on a step there first sets the track's end to that page's (`32 steps`), so the step
+  plays. Tests: `tools/emu/scripts/seq_pages.txt` in `tools/emu/test_seq.sh`.
+
+**The fork: each sequencer track its own swing (0.46-seq.7).** The owner: "Est-ce que le swing pourrait être individuel
+pour chaque piste plutôt que global ?"; asked what the Pattern page's Swing becomes: "Oui, avec « toutes »".
+- **A swing per track** (`sq_track_t.swing`, the track's spare byte), played by `sq_fire`. The PATTERN menu's track
+  page has it on KNOB 3 (`SQT_SWING`), empty until now.
+- **Swing all:** the Pattern page's KNOB 1 sets every track's swing and the pattern's (`SQC_SWING`); it reads `mixed`
+  once a track has its own. The Grids fill keeps T4's swing.
+- **Pattern record version 5:** each track's swing in its fourth byte (0 before). Versions 1-4 load with the pattern's
+  swing on every track, so they sound as before; the record is the same size. web/fm1backup.js reads and writes
+  version 5; the manager's summary shows each track's swing when they differ.
+- No RAM added.
+- Tests: `tests/cr_seq_test.c` (T1 straight beside T3 at 75, the version 5 fields and their limits, version 4 on every
+  track), `tools/emu/scripts/seq_swing.txt` in `tools/emu/test_seq.sh` (KNOB 3 on T1's page, Swing all `mixed` then 53
+  on all four), web/test_backup.mjs (version 5 records byte for byte against `cr_seq_pack`), web/test_manager.mjs.
+
+**The fork: T3 keeps its line (0.46-seq.8).** The owner, on 0.46-seq.7: "Si j'enregistre la basse d'abord, aucun
+souci pour jouer T1 par-dessus. En revanche, quand j'enregistre T2 j'avais des accords joués sur cette piste qui
+semblaient venir de T3 ou T1. J'imagine que T3 n'est pas pleinement indépendant". Reproduced with Bass on: recording
+T1 replaced the line played on T3 by T1's bass line, then recording T2 emptied T3 and put T2's bass there (the rule
+of 0.46-seq.5). Asked, the owner chose "T3 protégée".
+- **The rule:** T3 takes a chord track's bass only while it is empty or holds that track's line (`sq_bass_from`,
+  `cr_seq_bass_other`). A line played on T3, or the other chord track's, is kept and the bass is dropped.
+- **The keys:** T1's or T2's keys sound no bass while T3 holds a line that is not theirs, so what you hear is what
+  plays back (`cr_seq_keys` → `cr_set_key_nobass`, `CR_VX_NOBASS` on a key's voice; `cr_t.key_solo` became
+  `key_xf`). A bass-side key still sounds.
+- The emulator's dump prints each held step (`seqSn: step=root/qx/velocity/length`).
+- Tests: `tests/cr_seq_test.c` (T2 over T1's line, T1 over a line played on T3, the keys' bass, T3 cleared),
+  `tools/emu/scripts/seq_bass_keep.txt` in `tools/emu/test_seq.sh` (the owner's order: T3 by hand, T1, T2, Bass on,
+  the Prog keyboard).
+
+**The fork: the open pattern saves itself (0.46-seq.9).** The owner, on 0.46-seq.8: "J'ai l'impression qu'il ne garde
+plus en mémoire mes loop au démarrage". Not a regression: since 0.46-seq.1 a pattern was written only when it was left
+or by SAVE held (the looper's rule since 2026-10-11), and the pattern open only by SAVE held. Reproduced in the
+emulator: T1 recorded, stopped, power cycle without SAVE held, the pattern empty. Asked, the owner chose "Auto à
+l'arrêt".
+- **The pattern:** stopped and changed, the open pattern is written once the settings' quiet rule allows an erasing
+  write (`cu_sq_auto` → `cr_settings_quiet` → `st_write_due`: 1.5 s without a change, 4 s without a sound or an
+  input), so the 45 ms erase never cuts a ringing tail or the next note. `saved` on the screen.
+- **The pattern open:** `loop_slot` joined the automatic settings on the sequencer's build (`cr_settings_auto`), so it
+  is stored by itself like the Options. The looper's build (the SMKs) is unchanged.
+- Tests: `tests/cr_settings_test.c` built twice (`-DCR_SEQ=1` in `tests/run_cr_tests.sh`),
+  `tools/emu/scripts/seq_auto_set.txt` / `seq_auto_check.txt` (record, stop, quiet, power cycle without SAVE held) and
+  the pattern open across a power cycle in `seq_persist_set.txt`, in `tools/emu/test_seq.sh`.
+
+**The fork: the screen follows the selected track, T4's kit (0.47-seq.10).** The owner, on 0.46-seq.9: "lorsque je
+lance play il semblerait que l'écran essaye d'afficher les notes de toutes les pistes. Je voudrais qu'il se cantonne à
+la dernière piste sélectionnée. pour la piste de batterie, ce serait cool un visuel d'une batterie de derrière où on
+higlighterait le kick quand joué, la snare quand joué, etc..."
+- **The chord shown:** each sequencer voice took the screen as it started (`cr_loop_event_vl` set `disp_vi`), so with
+  T1 and T2 playing the name and the keys jumped between their chords. The engine now knows the track shown
+  (`cr_set_show`, posted with `SQ_OP_SEL`: at power-on and at each track change): a loop voice of another track never
+  takes the screen nor lights the keys (`crx_shown`); a chord played on the keys still does. A track picked while its
+  chord sounds shows it at once; else the last chord stays, let go. The looper's build (the SMKs) has no `show`
+  (`crx_shown` is 1).
+- **T4's kit:** with T4 selected the View (CHORD, KEYBOARD and NOTES; GEEK and SCOPE stay) draws the kit from the
+  stool (`CR_K_KIT`, `cr_draw.c cr_p_kit`): the kick's head, the snare, the hi-hat on its stand, the CLAP pad, two
+  rack toms and the floor tom. A piece turns magenta as its sound is heard (from the steps, the drum keys or the beat)
+  and fades over 160 ms, at once with Motion off; the open hat lifts the top cymbal. `cr_drum.c crd_hit` counts each
+  sound heard (`crd_shitn`), `cr_ui_seq.c cu_sq_kit` turns them into lights.
+- Tests: `tools/emu/scripts/seq_show.txt` in `tools/emu/test_seq.sh` (T1 and T2 playing, T1's chord kept; T2 picked
+  while its chord sounds; the kit's lights at KICK and CLAP), `docs/manual/seq-kit.png`.
+
+**The fork: the drums' layer without Metronome, REC takes the drum machine's beat (0.47-seq.10).** The owner, the same
+day: "Quand je lance le sequenceur et que je créé une drum, je voudrais pouvoir le rec en piste de drum" (asked: "REC
+enregistre le beat"); "en maintenant SEQ j'ai l'option métronome et drum. Sauf que si je sélectionne METRONOME je peux
+quand même naviguer dans batterie. Supprime métronome, je l'utiliserai seulement dans la vue rec"; "les options de
+kick mix, snare mix et hat mix ne permettent pas de modifier les effets".
+- **The drums' layer** (SEQ held) is the drum machine's alone on the sequencer's build: ALGORITHM picks nothing on its
+  first page; PRESETS, KNOB 4, a tap of SEQ there and GLO + SEQ start and stop the drum machine (`cu_metro_toggle`
+  sets the preset to Drums: started while the click is on, the drums take its place). The click stays the PATTERN
+  menu's Beat (Off, Click, Drums).
+- **REC takes the beat:** `crd_beat_step` keeps its step's hits as T4's lanes (`crd_mlanes`, `crd_macc`); the audio
+  block hands them to `cr_seq_beat_rec`, which writes them, while T4 is selected and records live, at the nearest step
+  as a drum key's (the step skipped this pass when ahead: heard once). The machine's snare goes on SNARE, or CLAP from
+  Character 96; a step with an accent or a hat at velocity 110, else 90.
+- **A drum's send turned switches FX on**, as a chord's does: with FX off the Mix pages read `off` and their sends did
+  nothing.
+- **Not reproduced: "Quand j'active les effets via le bouton FX T1 s'éteint"** (T1's sound gone while FX is on, back
+  with FX off, the other tracks playing). In the emulator T1 keeps sounding with FX on and off on all seven engines,
+  alone and with T2 and T4 playing; no voice is shed and the device estimate stays under 30 %. Still open: the
+  emulator runs core 1's job in line, so a fault of the two cores together would not show there.
+- Tests: `seq_drums.txt` (no Metronome, a drum's send with FX off), `seq_beat.txt` (GLO + SEQ: the drums),
+  `seq_beatrec.txt` (REC on T1 leaves T4 empty, on T4 writes the machine's hits) in `tools/emu/test_seq.sh`; the
+  emulator's dump gives each part's peak.

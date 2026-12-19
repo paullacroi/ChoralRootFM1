@@ -51,8 +51,15 @@ par_build cc -std=c99 -Wall -Wextra -Werror -pedantic -O2 -o build/host/cr_engin
 t ./build/host/cr_engine_test
 par_build cc -std=c99 -Wall -Wextra -Werror -pedantic -O2 -o build/host/cr_loop_test tests/cr_loop_test.c firmware/src/cr_loop.c firmware/src/cr_engine.c
 t ./build/host/cr_loop_test
+# the step sequencer (firmware/src/cr_seq.c, docs/SEQUENCER.md; the FM-1's, CR_SEQ): playback, polymeter, swing,
+# conditions, ratchets, the drums, taps, step entry, live recording, the queue, undo, the record, MIDI Clock In
+par_build cc -std=c99 -Wall -Wextra -Werror -pedantic -O2 -DCR_NLANE=2 -o build/host/cr_seq_test tests/cr_seq_test.c firmware/src/cr_seq.c firmware/src/cr_engine.c
+t ./build/host/cr_seq_test
 par_build cc -std=c11 -Wall -Wextra -Werror -pedantic -O2 -o build/host/cr_settings_test tests/cr_settings_test.c firmware/src/cr_settings.c firmware/src/cr_engine.c
 t ./build/host/cr_settings_test
+# .. on the sequencer's build (CR_SEQ: 16 patterns; the pattern open is automatic there, 0.46-seq.9)
+par_build cc -std=c11 -Wall -Wextra -Werror -pedantic -O2 -DCR_SEQ=1 -o build/host/cr_settings_test_seq tests/cr_settings_test.c firmware/src/cr_settings.c firmware/src/cr_engine.c
+t ./build/host/cr_settings_test_seq
 # the favourites' store (firmware/src/cr_favs.c on storage.c and a simulated NOR): set, clear, a power cycle, a torn
 # write, an unknown version, ids out of range (docs/PRESETS.md "Favourites")
 par_build cc -std=c11 -Wall -Wextra -Werror -pedantic -O2 -o build/host/cr_favs_test tests/cr_favs_test.c
@@ -114,6 +121,11 @@ par_build cc -std=gnu11 -O2 -w -Ibuild/gen -Ifirmware/src -Itests -o build/host/
 t logged_count_last cr_output_test
 par_build cc -std=gnu11 -O2 -w -Ibuild/gen -Ifirmware/src -Itests -o build/host/cr_fx_test tests/cr_fx_test.c -lm
 t logged_count_last cr_fx_test build/fx-review
+# the FM-1's sequencer build: the delay's lines 0.557 s (choralroot.c XD_N 12288 at the half rate, not a power of two:
+# cr_fx.c's XD_POW2 0 path, its write index wrapped at the line's end)
+par_build cc -std=gnu11 -O2 -w -Ibuild/gen -Ifirmware/src -Itests -DXD_N=12288u -o build/host/cr_fx_test_seq tests/cr_fx_test.c -lm
+mkdir -p build/fx-review-seq
+t logged_count_last cr_fx_test_seq build/fx-review-seq
 # 0.19: what does not pass the master lined up with it (the click, the USB recording's part pairs), the chorus's test
 # switch, MASTER at power-on (docs/AUDIO-QUALITY.md "Round 3"), on the emulator's firmware build
 par_build cc -std=gnu11 -O1 -w -Ibuild/gen -Ifirmware/src -Itests -o build/host/cr_align_test tests/cr_align_test.c -lm
@@ -121,6 +133,9 @@ t align
 # backup / restore SysEx (cr_backup.c) on the emulator's firmware build (tools/emu/emu_firmware.h; macOS: os_unfair_lock)
 par_build cc -std=gnu11 -O1 -w -Ibuild/gen -Ifirmware/src -Itests -DCZ_FACTORY_RAW -o build/host/cr_backup_test tests/cr_backup_test.c -lm
 t ./build/host/cr_backup_test
+# the pattern objects 64..71 (the step sequencer's firmware, CR_SEQ 1: LIST, GET, PUT, refused, busy)
+par_build cc -std=gnu11 -O1 -w -Ibuild/gen -Ifirmware/src -Itests -DCZ_FACTORY_RAW -o build/host/cr_seq_backup_test tests/cr_seq_backup_test.c -lm
+t ./build/host/cr_seq_backup_test
 par_build cc -std=gnu11 -O1 -w -Ibuild/gen -Ifirmware/src -Itests -o build/host/cr_pool_test tests/cr_pool_test.c -lm
 t ./build/host/cr_pool_test
 # the FM-1's second resource region refused (cr_res.h CR_RES2, HISTORY 3y296): the factory presets' lists, FM6's voices

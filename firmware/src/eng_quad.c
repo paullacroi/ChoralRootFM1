@@ -45,7 +45,9 @@
 #ifndef ENGI_QUAD
 #define ENGI_QUAD 15u            /* engines.c ENGINES[] (append-only): 15 on ChoralRoot (after CZ-1, 14) */
 #endif
+#ifndef QUAD_NPART
 #define QUAD_NPART 2u            /* parts with a QUAD patch (ChoralRoot: chord, bass) */
+#endif
 #define QUAD_POLY 8              /* engine_t.poly (docs/QUAD.md: CPU) */
 #define QUAD_VOICE_US 200u       /* a chord voice at the unit's worst (WOBBLE: part0 1509 us for 8, ~190; DRIVE PRE
                                   * ~+20): engine_t.split, fx.c p5x_assign (3y206) */

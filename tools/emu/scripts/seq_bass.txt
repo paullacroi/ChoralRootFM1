@@ -1,0 +1,52 @@
+# T3 takes the chords' bass (0.46-seq.5, the owner: "la ligne de basse des chords T1 ou T2 ... s'enregistre
+# automatiquement dans T3"), on build/host/emu_seq. A. ENV: Bass on. The GRID (SEQ), T1: F3 held (step 1), MIN (G#3) +
+# D4 played into it: T1's step 1 Dm, T3's step 1 its bass, D (dump 1: T3 holds T1's line, flags 2). B. A#3: T3; the GRID
+# closed; ENV again: Bass off. C4 held: the bass alone, part 1, whatever Bass says (dump 2). C. PRESETS +1 with T3
+# selected: the bass sound one on, the chord part's as it was; Bass on again, as ALGORITHM turns it on (dump 3). D. The
+# GRID: D#5 mutes T3, F#3: T1; PLAY: T1's step 1 plays Dm without its bass, Bass on (T3 holds the line, muted: no bass
+# at all) (dump 4); PLAY: stop.
+wait 400
+btn ENV
+wait 200
+btn SEQ
+wait 100
+btn F3 down
+wait 60
+btn G#3 down
+wait 40
+btn D4 down
+wait 120
+btn D4 up
+btn G#3 up
+wait 60
+btn F3 up
+wait 200
+dump                          # 1: T1 step 1, T3 step 1 (T1's line)
+btn A#3
+wait 100
+btn SEQ
+wait 200
+btn ENV
+wait 200
+btn C4 down
+wait 150
+dump                          # 2: the bass alone on part 1, part 0 silent
+btn C4 up
+wait 400
+knob PRESETS +1
+wait 300
+dump                          # 3: the bass sound one on, part 0 as it was
+btn SEQ
+wait 100
+btn D#5
+wait 100
+btn F#3
+wait 100
+btn SEQ
+wait 200
+btn PLAY
+wait 200
+dump                          # 4: T1's step 1 on part 0, no bass
+btn PLAY
+wait 300
+quit

@@ -1,0 +1,31 @@
+# The GRID's pages on a short track (0.46-seq.6, the owner on 0.46-seq.5: "dans SEQ la touche select ne permet pas de
+# naviguer"; "la navigation avec les notes # duplique la page 1/4 sur 2/4, 3/4 et 4/4 quand le length est court").
+# On build/host/emu_seq. The GRID, T1 (16 steps): F3 and A3 tapped (steps 1 and 3) (dump 1: page 1/1). G#4 (P2): page
+# 2, after the track's end: shown empty, "page 2 · past the end", the track 16 steps still (dump 2). SELECT +1: page 3,
+# the tempo kept at 120 (dump 3). SELECT -1 twice: page 1 (dump 4). SELECT +1, B3 tapped (page 2's step 4, step 20):
+# the track to 32 steps, step 20 on, "page 2/2" (dump 5).
+wait 400
+btn SEQ
+wait 200
+btn F3
+wait 100
+btn A3
+wait 200
+dump                          # 1: page 1/1
+btn G#4
+wait 200
+dump                          # 2: page 2, past the end
+knob SELECT +1
+wait 300
+dump                          # 3: page 3, 120 BPM
+knob SELECT -1
+wait 200
+knob SELECT -1
+wait 300
+dump                          # 4: page 1
+knob SELECT +1
+wait 200
+btn B3
+wait 300
+dump                          # 5: 32 steps, step 20
+quit

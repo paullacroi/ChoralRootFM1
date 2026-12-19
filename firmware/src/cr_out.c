@@ -15,7 +15,7 @@
  * Included after voice.c, fx.c, usb.c and cr_engine.c.
  *
  * Felucca's sequencer (seq.c with song_chain.c, chord.c, motion.c, midi_control.c, midi_clock.c) is not in the unit (its
- * sources left the tree in 3y232; core.h FELUCCA_SEQ 0). What the kept files called of it is here, under
+ * sources left the tree in 3y232; core.h CR_SEQ 0). What the kept files called of it is here, under
  * the same names (docs/INTEGRATION.md section 1): events_block (fx.c, every block: the engine switches, the releases
  * a sound load asks for with panic_req), midi_event (the parts' MIDI in, below), and the few names upreset.c, main.c
  * and audio.c still use (transport_req, trk_index, drum_track, motion_base_value, chain_defaults). */
@@ -231,16 +231,49 @@ typedef struct {
 } cr_route_t;
 /* written by the UI (Options), read by the ISR: a byte each, a change applies to the next note */
 static volatile cr_route_t cr_route = {{CR_PART_CHORD, CR_PART_BASS, CR_NOPART}, {1, 1, 1}, {0, 1, 2}, 0, 0};
+/* the chord's lane 1 (cr_engine.h CR_NLANE: the sequencer's T2, 0.46-seq.4): its own part, 2, while the MAIN stream
+ * plays one (none: none), and the MAIN stream's MIDI. CR_RS: the route a stream reads; CR_RPART: the part it plays */
+#if CR_NLANE > 1
+#define CR_PART_LANE 2u
+#define CR_RS(s) ((uint32_t)(s) == (uint32_t)CR_STREAM_LANE ? (uint32_t)CR_STREAM_MAIN : (uint32_t)(s))
+#define CR_RPART(s) ((uint32_t)(s) == (uint32_t)CR_STREAM_LANE \
+                     ? (cr_route.part[CR_STREAM_MAIN] == CR_NOPART ? CR_NOPART : CR_PART_LANE) : cr_route.part[s])
+#else
+#define CR_RS(s) (s)
+#define CR_RPART(s) cr_route.part[s]
+#endif
 
 static cr_t cr;                                  /* the engine (owned by the audio ISR) */
+#if CR_SEQ
+static cr_seq_t csq;                             /* the step sequencer (cr_seq.c, docs/SEQUENCER.md; the audio ISR's too) */
+static sq_pat_t csq_pundo __attribute__((section(".pool"), aligned(4)));   /* the open pattern before it was cleared
+                                                  * (GLO + REC held; REC held swaps it back: cr_seq.c pundo) */
+static sq_pat_t csq_stage;                       /* a pattern loaded by the UI, waiting to be taken (CRE_LOOP SQ_OP_SET /
+                                                  * SQ_OP_QUEUE) */
+static sq_track_t csq_tstage;                    /* a track made by the UI (Grids' fill), waiting to be taken */
+static volatile uint8_t csq_stage_busy;          /* 1: posted, 2: queued for the bar; 0: the UI's again */
+#define CR_CLICK csq.click
+#define CR_METRO_VOL csq.metro_vol
+#define CR_BPOS csq.bpos
+#define CR_STAGE_BUSY csq_stage_busy
+#define CR_EXT_ON csq.ext_on
+#define CR_SEQ_PLAYING (csq.state == SQ_PLAYING)
+#else
 static cr_loop_t crl;                            /* the looper (cr_loop.c; the audio ISR's too) */
 static crl_data_t crl_stage;                     /* a slot loaded by the UI, waiting to be taken (CRE_LOOP) */
 static volatile uint8_t crl_stage_busy;          /* 1: posted, 2: queued for the cycle's end; 0: the UI's again */
+#define CR_CLICK crl.click
+#define CR_METRO_VOL crl.metro_vol
+#define CR_BPOS crl.bpos
+#define CR_STAGE_BUSY crl_stage_busy
+#define CR_EXT_ON crl.ext_on
+#define CR_SEQ_PLAYING (crl.state == CRL_PLAYING)
+#endif
 static volatile uint8_t crl_did;                 /* the last transport result (CRL_DID_*) .. */
 static volatile uint32_t crl_did_n;              /* .. and a count of them (the UI's message) */
 /* each sounding note of a stream: its MIDI channel + 1 (bits 0-4: its note-off goes there) and its part + 1 (bits 5-7:
  * a re-route never strands one); one byte for both (RAM) */
-static uint8_t cr_ono[CR_NSTREAM][128];
+static uint8_t cr_ono[CR_NREG][128];
 #define CR_OCH(s, n) (cr_ono[s][n] & 31u)
 #define CR_OPART(s, n) ((uint32_t)cr_ono[s][n] >> 5)
 #define CR_OCH_SET(s, n, v) (cr_ono[s][n] = (uint8_t)((cr_ono[s][n] & 0xE0u) | (v)))
@@ -349,7 +382,7 @@ static void cr_smk_unhold(uint32_t s, uint32_t note)   /* the held note's part n
 
 static void cr_cb_note_on(void *ud, cr_stream_t s, uint8_t note, uint8_t vel)
 {
-    uint32_t p = cr_route.part[s], old;
+    uint32_t p = CR_RPART(s), old;
     (void)ud;
     note &= 0x7Fu;
 #if BOARD_SMK37
@@ -375,8 +408,8 @@ static void cr_cb_note_on(void *ud, cr_stream_t s, uint8_t note, uint8_t vel)
         trk_note_on(&trk[p], cr_tr_note(p, note), vel);
         CR_OPART_SET(s, note, p + 1u);
     }
-    if (cr_route.midi_en[s]) {
-        uint32_t ch = cr_route.ch[s] & 15u;
+    if (cr_route.midi_en[CR_RS(s)]) {
+        uint32_t ch = cr_route.ch[CR_RS(s)] & 15u;
         cr_midi(0x90u | ch, note, vel ? vel : 1u);
         CR_OCH_SET(s, note, ch + 1u);
     }
@@ -407,14 +440,14 @@ static void cr_cb_note_off(void *ud, cr_stream_t s, uint8_t note)
 /* panic (the engine calls it for all three streams): every voice of the part released, CC 123 on the channel */
 static void cr_cb_all_off(void *ud, cr_stream_t s)
 {
-    uint32_t n, p = cr_route.part[s];
+    uint32_t n, p = CR_RPART(s);
     (void)ud;
     for (n = 0; n < 128u; n++) {
         if (CR_OPART(s, n))
             cr_tr_end(CR_OPART(s, n) - 1u);
         if (CR_OPART(s, n) && CR_OPART(s, n) - 1u != p)
             trk_all_off(&trk[CR_OPART(s, n) - 1u]);
-        if (CR_OCH(s, n) && CR_OCH(s, n) - 1u != (cr_route.ch[s] & 15u))
+        if (CR_OCH(s, n) && CR_OCH(s, n) - 1u != (cr_route.ch[CR_RS(s)] & 15u))
             cr_midi(0xB0u | (CR_OCH(s, n) - 1u), 123, 0);
         cr_ono[s][n] = 0;
     }
@@ -423,14 +456,20 @@ static void cr_cb_all_off(void *ud, cr_stream_t s)
 #endif
     if (p < NPART)
         trk_all_off(&trk[p]);
-    cr_midi(0xB0u | (cr_route.ch[s] & 15u), 123, 0);   /* (always: the channel may hold another device's notes) */
+    cr_midi(0xB0u | (cr_route.ch[CR_RS(s)] & 15u), 123, 0);   /* (always: the channel may hold another device's notes) */
 }
 
 /* a chord gesture began / ended: the looper's capture */
 static void cr_cb_gesture(void *ud, uint32_t gid, int16_t root, uint8_t q, uint8_t ext, uint8_t vel, int on)
 {
     (void)ud;
+#if CR_SEQ && CR_NLANE > 1
+    cr_seq_gesture_b(&csq, gid, root, q, ext, vel, on, cr.gest_bass);   /* (the chord's bass: T3 may take it) */
+#elif CR_SEQ
+    cr_seq_gesture(&csq, gid, root, q, ext, vel, on);
+#else
     cr_loop_gesture(&crl, gid, root, q, ext, vel, on);
+#endif
 }
 
 static const cr_out_t CR_OUT = {cr_cb_note_on, cr_cb_note_off, cr_cb_all_off, 0, cr_cb_gesture};
@@ -480,6 +519,9 @@ static void cr_touch_at(uint32_t v)
     v &= 0x7Fu;
     mod_midi(&trk[0], 0xD0u, v, 0);
     mod_midi(&trk[1], 0xD0u, v, 0);
+#if CR_NLANE > 1
+    mod_midi(&trk[CR_PART_LANE], 0xD0u, v, 0);   /* (T2's part too) */
+#endif
     for (s = 0; s < 2u; s++) {
         if (!cr_route.midi_en[s])
             continue;
@@ -530,12 +572,32 @@ enum {
     CRE_PROGTR,       /* v: the progression's own Transpose -24..24 (cr_set_prog_transpose) */
     CRE_PERF_RESTART  /* v: Options > Perform Switch, 0 Next Chord / 1 Restart (cr_set_perform_restart) */
 };
+#if !CR_SEQ
 /* CRE_LOOP's operations */
 enum { LP_REC, LP_PLAY, LP_UNDO, LP_CLEAR, LP_SET, LP_QUEUE, LP_CONF, LP_METRO,
        LP_STEP, LP_PREVIEW, LP_DRUMS };                         /* LP_SET / QUEUE: b 1 = empty; LP_STEP: v CRL_STEP_*;
                                                                  * LP_PREVIEW: the loop editor's cursor step heard;
                                                                  * LP_DRUMS: the drums on / off (cr_drum.c) */
 enum { LC_SYNC, LC_QUANT, LC_COUNTIN, LC_LEVEL, LC_SIG, LC_VOL, LC_MODE, LC_RATE };   /* LP_CONF: b, v */
+#else
+/* .. the step sequencer's (CR_SEQ: CRE_LOOP's a). b the step: SQ_OP_TAP (v = track << 8 | lane), SQ_OP_STEPSET
+ * (v = track << 12 | field << 8 | value: SQS_*); SQ_OP_HELD (v: the step held + 1, 0 none); b the track: SQ_OP_TRACK
+ * (v = field << 8 | value: SQT_*), SQ_OP_CLEAR, SQ_OP_FILL; SQ_OP_CONF (b SQC_*, v); SQ_OP_CLRPAT the open pattern */
+enum { SQ_OP_PLAY, SQ_OP_REC, SQ_OP_UNDO, SQ_OP_STEP, SQ_OP_SET, SQ_OP_QUEUE, SQ_OP_CONF, SQ_OP_TAP, SQ_OP_CLEAR,
+       SQ_OP_HELD, SQ_OP_SEL, SQ_OP_DRUM, SQ_OP_STEPSET, SQ_OP_TRACK, SQ_OP_FILL, SQ_OP_CUR, SQ_OP_SAVED, SQ_OP_CLRPAT };
+enum { SQS_ROOT, SQS_QX, SQS_VEL, SQS_LEN, SQS_ST0, SQS_ST1 };
+enum { SQT_LEN, SQT_SPEED, SQT_FLAGS, SQT_SWING };
+enum { SQC_METRO, SQC_COUNTIN, SQC_LEVEL, SQC_SIG, SQC_VOL, SQC_SWING, SQC_TRANSPOSE, SQC_DRUMS };
+/* the looper's operations that cr_ui.c still posts, as the sequencer's (the same meaning) */
+#define LP_PLAY SQ_OP_PLAY
+#define LP_UNDO SQ_OP_UNDO
+#define LP_STEP SQ_OP_STEP
+#define LP_CONF SQ_OP_CONF
+#define LC_SIG SQC_SIG
+#define LC_VOL SQC_VOL
+_Static_assert(CRL_STEP_KEYSUP == SQ_STEP_KEYSUP && CRL_STEP_REST == SQ_STEP_REST && CRL_STEP_BACK == SQ_STEP_BACK,
+               "step entry: the looper's ops are the sequencer's");
+#endif
 typedef struct { uint8_t op, a, b, rsv; int16_t v; } cr_ev_in_t;
 #define CR_EVQ 128u                              /* a power of two */
 static cr_ev_in_t cr_evq[CR_EVQ];
@@ -608,6 +670,92 @@ static void cr_loop_did(int r)
     crl_did = (uint8_t)r;
     crl_did_n++;
 }
+#if CR_SEQ
+static void cr_loop_op(const cr_ev_in_t *e)       /* (CRE_LOOP: the sequencer's) */
+{
+    uint32_t k = e->b & 63u, t = ((uint32_t)e->v >> 12) & 7u, f = ((uint32_t)e->v >> 8) & 15u, v = (uint32_t)e->v & 0xFFu;
+    switch (e->a) {
+    case SQ_OP_PLAY: cr_loop_did(cr_seq_play(&csq, &cr)); break;
+    case SQ_OP_REC: cr_loop_did(cr_seq_rec(&csq, &cr)); break;
+    case SQ_OP_UNDO: cr_loop_did(cr_seq_undo(&csq)); break;
+    case SQ_OP_STEP: cr_seq_step(&csq, e->v); break;
+    case SQ_OP_SET:
+        cr_seq_set(&csq, &cr, e->b ? 0 : &csq_stage);
+        csq_stage_busy = 0;
+        break;
+    case SQ_OP_QUEUE:
+        cr_seq_queue(&csq, &cr, e->b ? 0 : &csq_stage);
+        csq_stage_busy = csq.next_on ? 2u : 0u;    /* (the block frees it once the pattern is taken) */
+        break;
+    case SQ_OP_TAP: cr_seq_tap(&csq, ((uint32_t)e->v >> 8) & 7u, k, v); break;
+    case SQ_OP_CLEAR: if (e->b < SQ_TRACKS) cr_seq_clear(&csq, e->b); break;
+    case SQ_OP_CLRPAT: cr_seq_clear_all(&csq); break;
+    case SQ_OP_HELD: csq.held = e->v > 0 && e->v <= (int)SQ_STEPS ? (uint64_t)1 << (e->v - 1) : 0u; break;
+    case SQ_OP_SEL:
+        if (e->v >= 0 && e->v < (int)SQ_TRACKS) {
+            csq.sel = (uint8_t)e->v;
+#if CR_NLANE > 1
+            cr_set_key_lane(&cr, e->v == (int)SQ_T_LANE1);   /* (T2: the keys play its sound, part 2) */
+            cr_set_key_solo(&cr, e->v == (int)SQ_T_BASS);    /* (T3: the keys play the bass alone, Bass Solo's way) */
+            cr_seq_keys(&csq, &cr);                          /* (T1 / T2 while T3 holds another line: no bass) */
+            cr_set_show(&cr, e->v + 1);                      /* (the screen: the selected track's chords only) */
+#endif
+        }
+        break;
+    case SQ_OP_DRUM: cr_seq_drum(&csq, e->b, (uint8_t)e->v); break;   /* (b the lane, v the velocity) */
+    case SQ_OP_STEPSET:                          /* a field of a step (the GRID's knobs; the editor checks the value) */
+        if (t < SQ_TRACKS && f <= SQS_ST1 && csq.p.t[t].s[k].vel) {
+            ((uint8_t *)&csq.p.t[t].s[k])[f] = (uint8_t)(f == SQS_VEL && !v ? 1u : v);
+            cr_seq_changed(&csq);
+        }
+        break;
+    case SQ_OP_TRACK:
+        if (e->b < SQ_TRACKS) {
+            sq_track_t *tr = &csq.p.t[e->b];
+            if (f == SQT_LEN && v >= 1u && v <= SQ_STEPS) tr->len = (uint8_t)v;
+            else if (f == SQT_SPEED && v < SQ_NSPEED) tr->speed = (uint8_t)v;
+            else if (f == SQT_FLAGS) tr->flags = (uint8_t)((tr->flags & ~SQ_TF_MUTE) | (v & SQ_TF_MUTE));   /* (the
+                                                     * mute alone: T3's source kept) */
+            else if (f == SQT_SWING && v >= SQ_SWING_MIN && v <= SQ_SWING_MAX) tr->swing = (uint8_t)v;
+            cr_seq_changed(&csq);
+        }
+        break;
+    case SQ_OP_FILL:                             /* T4 from the staged track (Grids' fill), undo keeping it as it was */
+        if (e->b < SQ_TRACKS) {
+            cr_seq_keep(&csq, e->b);
+            csq.p.t[e->b] = csq_tstage;
+            cr_seq_changed(&csq);
+        }
+        csq_stage_busy = 0;
+        break;
+    case SQ_OP_CUR: csq.cur = (uint8_t)(e->v >= 0 && e->v < (int)SQ_STEPS ? e->v : 0); csq.cur_w = 0; break;
+    case SQ_OP_SAVED: csq.dirty = 0; break;
+    case SQ_OP_CONF:
+        switch (e->b) {
+        case SQC_METRO: csq.metro = (uint8_t)(e->v != 0); csq.met0 = csq.rt; break;
+        case SQC_DRUMS: csq.drums = (uint8_t)(e->v != 0); csq.met0 = csq.rt; break;   /* (the grid from now, stopped) */
+        case SQC_COUNTIN: csq.count_in = (uint8_t)(e->v != 0); break;
+        case SQC_LEVEL: csq.level = (uint8_t)(e->v < 0 ? 0 : e->v > 100 ? 100 : e->v); break;
+        case SQC_SIG: csq.sig = (uint8_t)(e->v >= 0 && e->v < CRL_NSIG ? e->v : 0); break;
+        case SQC_VOL: csq.metro_vol = (uint8_t)(e->v < 0 ? 0 : e->v > 100 ? 100 : e->v); break;
+        case SQC_SWING: {                        /* the Pattern page's: every track's (each then set on its own page) */
+            uint32_t t;
+            csq.p.swing = (uint8_t)(e->v < (int)SQ_SWING_MIN ? SQ_SWING_MIN : e->v > (int)SQ_SWING_MAX ? SQ_SWING_MAX : e->v);
+            for (t = 0; t < SQ_TRACKS; t++) csq.p.t[t].swing = csq.p.swing;
+            cr_seq_changed(&csq);
+            break;
+        }
+        case SQC_TRANSPOSE:
+            csq.p.transpose = (int8_t)(e->v < -12 ? -12 : e->v > 12 ? 12 : e->v);
+            cr_seq_changed(&csq);
+            break;
+        default: break;
+        }
+        break;
+    default: break;
+    }
+}
+#else
 static void cr_loop_op(const cr_ev_in_t *e)
 {
     switch (e->a) {
@@ -643,6 +791,7 @@ static void cr_loop_op(const cr_ev_in_t *e)
     default: break;
     }
 }
+#endif
 
 static void cr_apply(const cr_ev_in_t *e)
 {
@@ -657,7 +806,11 @@ static void cr_apply(const cr_ev_in_t *e)
     case CRE_MODTOUCH: cr_mod_touch(&cr, (uint8_t)e->v); break;
     case CRE_VOICING: cr_voicing_step(&cr, e->v); break;
     case CRE_BASS_VOICING: cr_bass_voicing_step(&cr, e->v); break;
+#if CR_SEQ
+    case CRE_PANIC: cr_panic(&cr); cr_seq_panic(&csq); break;
+#else
     case CRE_PANIC: cr_panic(&cr); cr_loop_panic(&crl); break;
+#endif
     case CRE_PLAYSTYLE: cr_set_playstyle(&cr, (cr_playstyle_t)e->v); break;
     case CRE_EXTADD: cr_set_ext_addition(&cr, (cr_extadd_t)e->v); break;
     case CRE_SECRET: cr_set_secret(&cr, (cr_secret_t)e->v); break;
@@ -834,11 +987,18 @@ static __attribute__((noinline)) int cr_in_keys(uint32_t status, uint32_t d1, ui
 static void cr_loop_op(const cr_ev_in_t *e);
 static __attribute__((noinline)) void cr_in_transport(uint32_t st)   /* FA start / FB continue: the loop plays (FA: from its start); FC */
 {
-    cr_ev_in_t e = {CRE_LOOP, LP_PLAY, 0, 0, 0};
     int n;
+#if CR_SEQ
+    cr_ev_in_t e = {CRE_LOOP, SQ_OP_PLAY, 0, 0, 0};
+    cr_in_rt_last = (uint8_t)st;
+    cr_in_rt_n++;
+    n = crm_transport(st, csq.state != SQ_STOPPED, csq.state == SQ_STOPPED, csq.rec == SQ_REC_LIVE);
+#else
+    cr_ev_in_t e = {CRE_LOOP, LP_PLAY, 0, 0, 0};
     cr_in_rt_last = (uint8_t)st;
     cr_in_rt_n++;
     n = crm_transport(st, crl.state == CRL_PLAYING, crl.state == CRL_STOPPED, crl.cap != CRL_CAP_NONE);
+#endif
     if (n && !cr_route.clock_in) {               /* Out: the change it makes is the master's, not ours to announce */
         cr_rt_mute = (uint8_t)(1u + (st != 0xFCu));
         cr_rt_mute_until = cr_now_ms + 1000u;
@@ -876,9 +1036,15 @@ static void cr_midi_in(void)
     if (cr_cin_mode != cr_route.clock_in) {
         cr_cin_mode = cr_route.clock_in;
         crm_clock_reset(&cr_cin);
+#if CR_SEQ
+        cr_seq_ext_off(&csq);
+    }
+    cr_seq_clock_idle(&csq, cr_now_ms);
+#else
         cr_loop_ext_off(&crl);
     }
-    cr_loop_clock_idle(&crl, cr_now_ms);         /* (a long silence: a cable pulled without a Stop) the FM-1's clock */
+    cr_loop_clock_idle(&crl, cr_now_ms);
+#endif         /* (a long silence: a cable pulled without a Stop) the FM-1's clock */
     if (usb_midi_lost) {
         usb_midi_lost = 0;
         cr_mlost();
@@ -899,7 +1065,11 @@ static void cr_midi_in(void)
                     cr_in_transport(status);     /* (Out: start / stop only; the pulses stay ours) */
             } else if (status == 0xF8u) {
                 int b;
+#if CR_SEQ
+                if (!cr_seq_clock_pulse(&csq, midi_in_source[at], cr_now_ms))
+#else
                 if (!cr_loop_clock_pulse(&crl, midi_in_source[at], cr_now_ms))
+#endif
                     continue;                    /* (the same clock on another input: counted once) */
                 b = crm_clock_pulse(&cr_cin, ms);   /* the loop's time from every pulse, the tempo from their stamps */
                 if (b) {
@@ -913,6 +1083,15 @@ static void cr_midi_in(void)
                         cr_in_bpm_n++;
                 }
             } else if (status == 0xFAu || status == 0xFBu || status == 0xFCu) {
+#if CR_SEQ
+                uint32_t src = csq.ext_src;
+                cr_seq_ext_off(&csq);
+                cr_in_transport(status);
+                if (status != 0xFCu) {           /* the pulse after FA / FB is the downbeat: where the pattern starts */
+                    cr_seq_clock_start(&csq, cr_now_ms);
+                    csq.ext_src = (uint8_t)src;
+                }
+#else
                 uint32_t src = crl.ext_src;
                 cr_loop_ext_off(&crl);
                 cr_in_transport(status);
@@ -920,6 +1099,7 @@ static void cr_midi_in(void)
                     cr_loop_clock_start(&crl, cr_now_ms);
                     crl.ext_src = (uint8_t)src;
                 }
+#endif
             }
         } else if (status >= 0x80u && status < 0xF0u) {
             crm_act_t a[2];
@@ -958,8 +1138,14 @@ static void cr_out_init(void)                    /* power-on (the audio ISR may 
     xf_defaults();                               /* cr_fx.c: the delay's and the reverb's parameters (the session's
                                                   * over them, cr_settings.c css_apply) */
 #endif
+#if CR_SEQ
+    cr_seq_init(&csq);
+    csq.pundo = &csq_pundo;
+    csq_stage_busy = 0;
+#else
     cr_loop_init(&crl);
     crl_stage_busy = 0;
+#endif
     cr_now_ms = cr_ms_rem = cr_clk_acc = 0;
     cr_evq_r = cr_evq_w = 0;
     cr_ready = 1;
@@ -995,11 +1181,17 @@ static void cr_audio_block(uint32_t n)
         cr_now_ms++;
     }
     cr_tick(&cr, cr_now_ms);
+#if CR_SEQ
+    cr_seq_tick(&csq, &cr, cr_now_ms);           /* the sequencer's steps and recording, the click */
+    if (csq_stage_busy == 2u && !csq.next_on)
+        csq_stage_busy = 0;
+#else
     cr_loop_tick(&crl, &cr, cr_now_ms);          /* the loop's playback and capture, the click */
     if (crl_stage_busy == 2u && !crl.next_on)
         crl_stage_busy = 0;
-    if ((crl.state == CRL_PLAYING) != cr_rt_was) {
-        cr_rt_was = crl.state == CRL_PLAYING;
+#endif
+    if (CR_SEQ_PLAYING != cr_rt_was) {
+        cr_rt_was = CR_SEQ_PLAYING;
         if ((cr_route.clock_out || cr_tk_clock) && !cr_route.clock_in) {   /* USB MIDI CIN 0x0F: a single-byte system real-time message */
             if (cr_rt_was)
                 cr_clk_acc = 0;                  /* the pulses start with it */
@@ -1041,14 +1233,14 @@ static __attribute__((noinline)) void cr_click_mix(int32_t *out, uint32_t n)   /
      * master volume"): the click is mixed after the master, where the knob had already been applied to the mix; it
      * takes MASTER itself now (Q12; USB Level Fixed: audio.c usb_fixed_dac applies MASTER after this, to all of it) */
     int32_t mg = fx_usb_fixed ? 4096 : (int32_t)song.master_q12;
-    if (crl.click) {
-        int32_t amp = 10000 * (int32_t)crl.metro_vol / 100;
-        if (crl.click == 2u) { cr_ck_a1 = 30665; cr_ck_y1 = amp * 3487 / 10000; }   /* 2 r cos w, amp sin w */
+    if (CR_CLICK) {
+        int32_t amp = 10000 * (int32_t)CR_METRO_VOL / 100;
+        if (CR_CLICK == 2u) { cr_ck_a1 = 30665; cr_ck_y1 = amp * 3487 / 10000; }   /* 2 r cos w, amp sin w */
         else { cr_ck_a1 = 32011; cr_ck_y1 = amp * 2121 / 10000; }
         cr_ck_y2 = 0;
         cr_ck_n = amp ? 2400u : 0u;
         cr_ck_wait = fx_out_blk ? CLN_LA : 0u;
-        crl.click = 0;
+        CR_CLICK = 0;
     }
     i = cr_ck_wait < n ? cr_ck_wait : n;
     cr_ck_wait -= i;
@@ -1074,6 +1266,12 @@ typedef struct {
     uint16_t scale_mask;
     int voices, pending;
     uint8_t sound[128];              /* bit s: stream s sounds note n (registry) */
+#if CR_SEQ
+    /* the sequencer (its state also as the looper's below, so the dial, the LEDs and the top line read it as they
+     * read a loop: lstate CRL_STOPPED / CRL_PLAYING, lcap CRL_CAP_COUNTIN / OD (live) / STEP): each track's step
+     * (0: stopped), the step-entry cursor, the selected track, the patterns taken so far (csq.loads) */
+    uint8_t sq_k[SQ_TRACKS], sq_cur, sq_sel, sq_loads;
+#endif
     /* the looper */
     uint8_t lstate, lcap, lnlayers, lfull, lnext, ldirty, lsig;
     uint16_t lnev, lring;
@@ -1120,6 +1318,24 @@ static void cr_snapshot(void)
     cr_snap.pending = cr_pending(&cr);
     for (n = 0; n < 128u; n++)
         cr_snap.sound[n] = (uint8_t)((cr.reg[0][n] ? 1u : 0u) | (cr.reg[1][n] ? 2u : 0u) | (cr.reg[2][n] ? 4u : 0u));
+#if CR_SEQ
+    cr_snap.lstate = csq.state == SQ_PLAYING ? CRL_PLAYING : CRL_STOPPED;
+    cr_snap.lcap = csq.state == SQ_COUNTIN ? CRL_CAP_COUNTIN : csq.rec == SQ_REC_LIVE ? CRL_CAP_OD
+                 : csq.rec == SQ_REC_STEP ? CRL_CAP_STEP : CRL_CAP_NONE;
+    cr_snap.lnext = csq.next_on;
+    cr_snap.ldirty = csq.dirty;
+    cr_snap.lsig = csq.sig;
+    cr_seq_where(&csq, &cr_snap.lbar, &cr_snap.lbeat);
+    cr_snap.lplayed = csq.played;
+    cr_snap.lgen = csq.gen;
+    for (n = 0; n < SQ_TRACKS; n++)
+        cr_snap.sq_k[n] = (uint8_t)cr_seq_pos(&csq, n);
+    n = csq.p.t[csq.sel % SQ_TRACKS].len;          /* the dial: the selected track's cycle */
+    cr_snap.lring = (uint16_t)(csq.state == SQ_PLAYING && n ? (cr_snap.sq_k[csq.sel % SQ_TRACKS] % n) * 256u / n : 0u);
+    cr_snap.sq_cur = csq.cur;
+    cr_snap.sq_sel = csq.sel;
+    cr_snap.sq_loads = csq.loads;
+#else
     cr_snap.lstate = crl.state;
     cr_snap.lcap = crl.cap;
     cr_snap.lnlayers = crl.d.nlayers;
@@ -1144,19 +1360,22 @@ static void cr_snapshot(void)
     cr_snap.lrep0 = crl.rep0;
     cr_snap.lrec_len = crl.rec_len;
     cr_snap.lstep_len = crl.step_len;
+#endif
     for (n = 0; n < 16u; n++)
         cr_snap.lnote[n] = 0;
     for (n = 0; n < (uint32_t)CR_MAX_LOOPV; n++) {    /* the 8 loop voices' voiced notes */
         const cr_voice_t *v = &cr.v[CR_MAX_VOICES + CR_MAX_PADS + n];
         uint32_t i;
-        if (v->used)
+        if (v->used && crx_shown(&cr, v))         /* (the sequencer: the selected track's, cr_set_show) */
             for (i = 0; i < v->nnotes; i++)
                 cr_snap.lnote[(v->notes[i] >> 3) & 15u] |= (uint8_t)(1u << (v->notes[i] & 7u));
     }
     cr_snap.ldisp = (uint8_t)(cr.disp_vi >= CR_MAX_VOICES + CR_MAX_PADS && cr.disp_vi < CR_NVOICE);
+#if !CR_SEQ
     cr_snap.lhit = crl.hit_on;
     cr_snap.lhit_root = crl.hit_root;
     cr_snap.lhit_qx = crl.hit_qx;
+#endif
     cr_snap.pl_on = 0;
     {
         const cr_voice_t *pv = 0;
@@ -1173,11 +1392,11 @@ static void cr_snapshot(void)
     fm1_irq_on();
 }
 
-/* parts 0 / 1: voices still sounding (gate or release): the "no stuck notes" check */
+/* parts 0 / 1 (and T2's, 2: CR_NLANE): voices still sounding (gate or release): the "no stuck notes" check */
 static uint32_t cr_parts_busy(void)
 {
     uint32_t p, i, n = 0;
-    for (p = 0; p < 2u; p++)
+    for (p = 0; p < 2u + (CR_NLANE > 1); p++)
         for (i = 0; i < NVOICE; i++)
             n += trk[p].v[i].active;
     return n;

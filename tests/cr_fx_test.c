@@ -225,7 +225,7 @@ static void t_maths(void)
         if (fabs(got - want) > 3.0 + want * 0.001) ok = 0;
     }
     check("the fourth root (the reverb's input gain against its decay)", ok);
-    ok = xf_ms(0) == 16u && xf_ms(127) <= XD_MS_MAX && xf_ms(127) >= 740u && xf_rt_ms(0) == 300u && xf_rt_ms(126) > 60000u &&
+    ok = xf_ms(0) == 16u && xf_ms(127) == XD_MS_MAX && XD_MS_MAX >= (XD_N == 12288u ? 550u : 740u) && xf_rt_ms(0) == 300u && xf_rt_ms(126) > 60000u &&
          xf_lowcut_hz(0) == 20u && xf_lowcut_hz(127) == 500u;
     for (p = 1; p < 128u; p++)
         if (xf_ms(p) < xf_ms(p - 1u) || xf_rt_ms(p) <= xf_rt_ms(p - 1u) || xf_lowcut_hz(p) < xf_lowcut_hz(p - 1u)) ok = 0;

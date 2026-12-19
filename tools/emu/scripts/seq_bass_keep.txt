@@ -1,0 +1,92 @@
+# T3 keeps its line (0.46-seq.8, the owner on 0.46-seq.7: "Si j'enregistre la basse d'abord, aucun souci pour jouer T1
+# par-dessus. En revanche, quand j'enregistre T2 j'avais des accords ... qui semblaient venir de T3 ou T1"; asked, "T3
+# protégée"). On build/host/emu_seq. ENV: Bass on. The KEY layer, page 2, KNOB 2 +2: Keyboard Prog. A. A#3: T3; PLAY,
+# REC: C4 then D4 a bar later: T3's steps 1 and 2 take their bass (C2, A2); REC, PLAY: stop (dump 1). B. F#3: T1; PLAY,
+# REC: E4, F4: T1's steps 1 and 2; T3 kept, its own line (dump 2). C. G#3: T2; PLAY, REC: G4 held: no bass of its own
+# (part 1 silent, T3's step 1 is over) (dump 3); E4 a bar later; REC, PLAY: stop: T2's steps 1 and 2, T3 kept (dump 4).
+wait 300
+btn ENV                       # Bass on
+wait 300
+btn SEL down                  # KEY held: the layer, page 1
+wait 500
+btn SEL up
+wait 300
+knob SELECT +1                # page 2
+wait 200
+knob KNOB2 +1                 # Keyboard: Full
+wait 100
+knob KNOB2 +1                 # .. Prog
+wait 300
+btn OCT-                      # (the layer closed)
+wait 300
+btn SEQ
+wait 100
+btn A#3                       # T3
+wait 100
+btn SEQ
+wait 200
+btn PLAY
+wait 300
+btn REC
+wait 300
+btn C4 down
+wait 300
+btn C4 up
+wait 1700
+btn D4 down
+wait 300
+btn D4 up
+wait 300
+btn REC
+wait 200
+btn PLAY
+wait 300
+dump                          # 1: T3's own line
+btn SEQ
+wait 100
+btn F#3                       # T1
+wait 100
+btn SEQ
+wait 200
+btn PLAY
+wait 300
+btn REC
+wait 300
+btn E4 down
+wait 300
+btn E4 up
+wait 1700
+btn F4 down
+wait 300
+btn F4 up
+wait 300
+btn REC
+wait 200
+btn PLAY
+wait 300
+dump                          # 2: T1's steps, T3 kept
+btn SEQ
+wait 100
+btn G#3                       # T2
+wait 100
+btn SEQ
+wait 200
+btn PLAY
+wait 300
+btn REC
+wait 300
+btn G4 down
+wait 300
+dump                          # 3: G4 held on T2: no bass of its own
+btn G4 up
+wait 1700
+btn E4 down
+wait 300
+btn E4 up
+wait 300
+btn REC
+wait 200
+btn PLAY
+wait 300
+dump                          # 4: T2's steps, T3 kept
+quit

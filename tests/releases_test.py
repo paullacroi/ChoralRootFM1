@@ -35,13 +35,14 @@ def ok(cond, what):
     return cond
 
 
-VERSION = r"\d+\.\d+(\.\d+)?(-beta\d+|-(?!beta)[a-z]+\d+(\.\d+)*)?"   # X.Y[.Z], X.Y-betaN, a fork's X.Y-nameN[.M]
+VERSION = r"\d+\.\d+(\.\d+)?(-beta\d+|-(?!beta)[a-z]+\.?\d+(\.\d+)*)?"   # X.Y[.Z], X.Y-betaN, a fork's X.Y-nameN[.M] or X.Y-name.M
 
 
 def num(v):
     """the order of versions: X.Y-betaN comes after X.(Y-1) and before X.Y (docs/HANDOFF.md, 'A beta release'); a
-    fork's build X.Y-nameN.M after X.Y and before the next version (0.46 < 0.46-ju06.4 < 0.46-ju06.5 < 0.47)"""
-    m = re.fullmatch(r"(\d+(?:\.\d+)*)(?:-beta(\d+)|-[a-z]+(\d+(?:\.\d+)*))?", v)
+    fork's build X.Y-nameN.M (or X.Y-name.M: 0.47-seq.10) after X.Y and before the next version
+    (0.46 < 0.46-ju06.4 < 0.46-ju06.5 < 0.47 < 0.47-ju06.6 < 0.47-seq.10 < 0.48), as index_pkg.html's verCmp"""
+    m = re.fullmatch(r"(\d+(?:\.\d+)*)(?:-beta(\d+)|-[a-z]+\.?(\d+(?:\.\d+)*))?", v)
     base = tuple(int(x) for x in m.group(1).split("."))
     fork = tuple(int(x) for x in m.group(3).split(".")) if m.group(3) else ()
     return (base + (0,) * (3 - len(base)), int(m.group(2)) if m.group(2) else float("inf"), fork)

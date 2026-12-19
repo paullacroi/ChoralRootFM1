@@ -57,6 +57,20 @@ static void fm1_irq_on(void);
 #if EMU_SMK37
 #define fm1_in hostsim_fm1_in                         /* (hostsim.c's two-field stand-in; the SMK's is smk_input.h's) */
 #endif
+#if CR_SEQ && !defined XD_N                     /* (CR_SEQ: EMU_SEQ=1's -DCR_SEQ=1; defaulted to 0 below) */
+#define XD_N (24576u / CR_FX_DELAY_DS)           /* as choralroot.c's: the delay's lines 0.557 s on the sequencer */
+#endif
+#if CR_SEQ
+/* as choralroot.c's: T1 and T2 each their sound, the chord engine's two lanes and a third synth part, part 2 */
+#ifndef CR_NLANE
+#define CR_NLANE 2
+#endif
+#define ENG_STATE_NPART 3u
+#define VA_NPART 3u
+#define QUAD_NPART 3u
+#define GRAIN_NPART 3u
+#define VB_NPART 3u
+#endif
 #include "../../tests/hostsim.c"
 #if EMU_SMK37
 #undef fm1_in
@@ -81,18 +95,41 @@ static struct { uint8_t drive, probe; } fm1_an;
 #include "../../firmware/src/cr_engine.c"
 #undef cr_param_t
 #include "../../firmware/src/cr_loop.h"
+#ifndef CR_SEQ
+#define CR_SEQ 0                                 /* as choralroot.c's (EMU_SEQ=1 tools/emu/build.sh: the sequencer) */
+#endif
+#if CR_SEQ
+#include "../../firmware/src/cr_seq.h"
+#include "../../firmware/src/cr_seq.c"                /* the step sequencer (ticked with the engine) */
+#else
 #include "../../firmware/src/cr_loop.c"               /* the looper (ticked with the engine) */
+#endif
 #include "../../firmware/src/cr_out.c"                /* streams -> parts 0 / 1 and MIDI; the engine's clock */
 static void mix_block(int32_t *out, uint32_t n)        /* the audio ISR's block: the engine first, then the mix */
 {
     CR_PROF_START();             /* the ISR's stages (cr_cpu1.h): the tick from here to fx.c's parts */
     cr_audio_block(n);
+#if CR_SEQ
+    if (csq.dstep) {                                   /* the drum machine's step (as choralroot.c's) */
+        crd_beat_step(csq.dstep - 1u);
+        csq.dstep = 0;
+        if (crd_mlanes)                                /* (REC on T4: written into it, 0.47-seq.10) */
+            cr_seq_beat_rec(&csq, crd_mlanes, crd_macc);
+    }
+    if (csq.dhit) {                                    /* T4's hits (as choralroot.c's) */
+        crd_hits(csq.dhit, csq.dacc);
+        csq.dhit = csq.dacc = 0;
+    } else if (csq.state != SQ_PLAYING && !csq.drums) {
+        crd_now = 0;
+    }
+#else
     if (crl.dstep) {                                   /* the drums' step (as choralroot.c's) */
         crd_beat_step(crl.dstep - 1u);
         crl.dstep = 0;
     } else if (!crl.drum_run) {
         crd_now = 0;
     }
+#endif
     fx_mix_block(out, n);
     cr_click_mix(out, n);                              /* the metronome / count-in click */
     CR_PROF(CRP_MASTER);         /* the master, the USB tap, the click */

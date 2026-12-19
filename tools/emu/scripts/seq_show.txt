@@ -1,0 +1,62 @@
+# The screen follows the selected track (0.47-seq.10, the owner: "lorsque je lance play il semblerait que l'écran
+# essaye d'afficher les notes de toutes les pistes. Je voudrais qu'il se cantonne à la dernière piste sélectionnée"),
+# on build/host/emu_seq. A. T1 (F#3): D4 played, then F3 tapped in the GRID (T1's step 1 holds D); T2 (G#3): A4
+# played, G3 tapped (T2's step 2 holds A); T1 selected again, the GRID closed. PLAY: 0.6 s in, T1's D shown sounding
+# (dump 1); 2.6 s in T2's A sounds and the screen keeps T1's D, let go (dump 2). B. T2 selected while its A sounds: A
+# shown (dump 3); PLAY: stop. C. T4 (C#4), the GRID closed: the View is the kit; C4 (KICK): the kick lit, then E4
+# (CLAP): the clap lit (the UI frames' log, EMU_UI_LOG=0), shots of both.
+wait 400
+btn SEQ
+wait 100
+btn F#3
+wait 100
+btn SEQ
+wait 200
+btn D4 300
+wait 300
+btn SEQ
+wait 100
+btn F3
+wait 60
+btn G#3
+wait 100
+btn SEQ
+wait 200
+btn A4 300
+wait 300
+btn SEQ
+wait 100
+btn G3
+wait 60
+btn F#3
+wait 100
+btn SEQ
+wait 300
+btn PLAY
+wait 600
+dump                          # 1: T1's D sounding
+wait 2000
+dump                          # 2: T2's A sounds, T1's D shown let go
+btn SEQ
+wait 100
+btn G#3
+wait 100
+btn SEQ
+wait 200
+dump                          # 3: T2 selected: its A shown
+btn PLAY
+wait 2500
+btn SEQ
+wait 100
+btn C#4
+wait 100
+btn SEQ
+wait 2000
+btn C4 40
+shot build/emu/test/seq_show_kick.ppm
+wait 400
+btn E4 40
+shot build/emu/test/seq_show_clap.ppm
+wait 400
+dump                          # 4: T4 selected
+quit

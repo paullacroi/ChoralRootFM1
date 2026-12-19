@@ -1,6 +1,6 @@
 # ChoralRoot FM-1: the manual
 
-For ChoralRoot 0.47 on the M-VAVE FM-1 (what is new since 0.22 is marked so; what 0.47 brought, a PERF tap or a Strum knob that leaves the chord you hold ringing and plays the next chord the new way (Options > Perform Switch), the drums' Drive and Filter working again and Bluetooth links to a CME WIDI that hold at a distance: [releases/0.47.md](releases/0.47.md); 0.46 plays as 0.45 on the FM-1 and gives ChoralRoot on the Ableton Move knobs that speed up with a turn and the engine's name while you pick one: [releases/0.46.md](releases/0.46.md); what 0.45 brought, fixes from flariut: knobs that keep every click of a fast turn, steadier TRS MIDI and clock, the Digitone II on USB Host, 48 kHz USB audio without clicks and no automatic save while a computer records the FM-1: [releases/0.45.md](releases/0.45.md); what 0.44 brought, the Full keyboard naming the chord you play by hand, the Keyboard view lighting every note you hold and the device manager saving loops as MIDI: [releases/0.44.md](releases/0.44.md); 0.43 plays as 0.42 on the FM-1 and brings ChoralRoot on the Ableton Move, in RemoteFM1, the Move's pads, steps, knobs and screen its own: [releases/0.43.md](releases/0.43.md); what 0.42 brought, progressions the Ripchord way (a key plays a whole stored chord, sixteen progressions, Ripchord presets imported in the device manager) and KEY's tap switching between your progression and the chord keys: [releases/0.42.md](releases/0.42.md); what 0.41 brought, each drum's own Chorus, Delay and Reverb sends, Level, Drive and Filter on the Kick, Snare and Hats Mix pages, and the drums on the second core: [releases/0.41.md](releases/0.41.md); what 0.40 brought, drums on the metronome's keys (a Grids beat you morph, six kits, following your loop), the click following MASTER and the beat off at power-on: [releases/0.40.md](releases/0.40.md); what 0.39 brought, MIDI Roots (a whole keyboard plays the chords, shown on the home screen), pads holding the chord keys and the Options in groups that reopen where you left them: [releases/0.39.md](releases/0.39.md); what 0.38 brought, chords that glide into each other in POLY and a Glide of up to 30 s that shows the time it takes: [releases/0.38.md](releases/0.38.md); what 0.37 brought, Bass Solo in the octave you play, loops locked to MIDI Clock In however the pulses arrive and the PERF knobs in the same places across modes: [releases/0.37.md](releases/0.37.md); what 0.36 brought, 21 more Key Mode scales (the modes, pentatonics, blues, bebop, whole tone, diminished, eastern scales and Barry Harris's 6th-diminished): [releases/0.36.md](releases/0.36.md); what 0.35 brought, the bass Following the chords' performance and PERF held switching between the two PERF layers: [releases/0.35.md](releases/0.35.md); what 0.34 brought, Chord and Bass Perform, each part with its own performance mode: [releases/0.34.md](releases/0.34.md); what 0.33 brought, no pop at power-on, MIDI CC on the sounds' parameters and the filter on the chords or the bass alone: [releases/0.33.md](releases/0.33.md); 0.32 is 0.31 with a flash driver that waits out a slow erase or write, for the newer FM-1s' slower flash chip, [releases/0.32.md](releases/0.32.md); what 0.31 brought, USB Host and two FM-1s on one cable: [releases/0.31.md](releases/0.31.md); what 0.30 brought, Bluetooth MIDI and incoming start and stop with MIDI Clock Out: [releases/0.30.md](releases/0.30.md); 0.29.2 is 0.29.1 with loops that stay in time with an incoming MIDI clock, [releases/0.29.2.md](releases/0.29.2.md); 0.29.1 is 0.29 for the newer FM-1s with the second flash chip, [releases/0.29.1.md](releases/0.29.1.md); what 0.29 brought, FIZZ's engine in FM TONE and Digitone II sounds: [releases/0.29.md](releases/0.29.md); 0.28 is 0.27's firmware with the Digitone importing of the web pages, [releases/0.28.md](releases/0.28.md); what 0.27 brought, the FX routing: [releases/0.27.md](releases/0.27.md)). It is written for someone who owns an
+For ChoralRoot 0.47 on the M-VAVE FM-1, in its 0.47-seq builds: a step sequencer in the looper's place ([section 10](#10-the-sequencer); 0.47 itself has the looper, [MANUAL-LOOPER.md](MANUAL-LOOPER.md)) (what is new since 0.22 is marked so; what 0.47 brought, a PERF tap or a Strum knob that leaves the chord you hold ringing and plays the next chord the new way (Options > Perform Switch), the drums' Drive and Filter working again and Bluetooth links to a CME WIDI that hold at a distance: [releases/0.47.md](releases/0.47.md); 0.46 plays as 0.45 on the FM-1 and gives ChoralRoot on the Ableton Move knobs that speed up with a turn and the engine's name while you pick one: [releases/0.46.md](releases/0.46.md); what 0.45 brought, fixes from flariut: knobs that keep every click of a fast turn, steadier TRS MIDI and clock, the Digitone II on USB Host, 48 kHz USB audio without clicks and no automatic save while a computer records the FM-1: [releases/0.45.md](releases/0.45.md); what 0.44 brought, the Full keyboard naming the chord you play by hand, the Keyboard view lighting every note you hold and the device manager saving loops as MIDI: [releases/0.44.md](releases/0.44.md); 0.43 plays as 0.42 on the FM-1 and brings ChoralRoot on the Ableton Move, in RemoteFM1, the Move's pads, steps, knobs and screen its own: [releases/0.43.md](releases/0.43.md); what 0.42 brought, progressions the Ripchord way (a key plays a whole stored chord, sixteen progressions, Ripchord presets imported in the device manager) and KEY's tap switching between your progression and the chord keys: [releases/0.42.md](releases/0.42.md); what 0.41 brought, each drum's own Chorus, Delay and Reverb sends, Level, Drive and Filter on the Kick, Snare and Hats Mix pages, and the drums on the second core: [releases/0.41.md](releases/0.41.md); what 0.40 brought, drums on the metronome's keys (a Grids beat you morph, six kits, following your loop), the click following MASTER and the beat off at power-on: [releases/0.40.md](releases/0.40.md); what 0.39 brought, MIDI Roots (a whole keyboard plays the chords, shown on the home screen), pads holding the chord keys and the Options in groups that reopen where you left them: [releases/0.39.md](releases/0.39.md); what 0.38 brought, chords that glide into each other in POLY and a Glide of up to 30 s that shows the time it takes: [releases/0.38.md](releases/0.38.md); what 0.37 brought, Bass Solo in the octave you play, loops locked to MIDI Clock In however the pulses arrive and the PERF knobs in the same places across modes: [releases/0.37.md](releases/0.37.md); what 0.36 brought, 21 more Key Mode scales (the modes, pentatonics, blues, bebop, whole tone, diminished, eastern scales and Barry Harris's 6th-diminished): [releases/0.36.md](releases/0.36.md); what 0.35 brought, the bass Following the chords' performance and PERF held switching between the two PERF layers: [releases/0.35.md](releases/0.35.md); what 0.34 brought, Chord and Bass Perform, each part with its own performance mode: [releases/0.34.md](releases/0.34.md); what 0.33 brought, no pop at power-on, MIDI CC on the sounds' parameters and the filter on the chords or the bass alone: [releases/0.33.md](releases/0.33.md); 0.32 is 0.31 with a flash driver that waits out a slow erase or write, for the newer FM-1s' slower flash chip, [releases/0.32.md](releases/0.32.md); what 0.31 brought, USB Host and two FM-1s on one cable: [releases/0.31.md](releases/0.31.md); what 0.30 brought, Bluetooth MIDI and incoming start and stop with MIDI Clock Out: [releases/0.30.md](releases/0.30.md); 0.29.2 is 0.29.1 with loops that stay in time with an incoming MIDI clock, [releases/0.29.2.md](releases/0.29.2.md); 0.29.1 is 0.29 for the newer FM-1s with the second flash chip, [releases/0.29.1.md](releases/0.29.1.md); what 0.29 brought, FIZZ's engine in FM TONE and Digitone II sounds: [releases/0.29.md](releases/0.29.md); 0.28 is 0.27's firmware with the Digitone importing of the web pages, [releases/0.28.md](releases/0.28.md); what 0.27 brought, the FX routing: [releases/0.27.md](releases/0.27.md)). It is written for someone who owns an
 FM-1, has installed ChoralRoot with
 the web installer and wants to play it. Nothing here needs the design documents; where one goes deeper, the manual
 links to it.
@@ -27,7 +27,7 @@ How the manual names things:
 7. [Performance modes](#7-performance-modes)
 8. [FX](#8-fx)
 9. [Tempo and metronome](#9-tempo-and-metronome)
-10. [The looper](#10-the-looper)
+10. [The sequencer](#10-the-sequencer)
 11. [Sounds](#11-sounds)
 12. [The sound editor](#12-the-sound-editor)
 13. [Views](#13-views)
@@ -43,7 +43,7 @@ How the manual names things:
 ChoralRoot turns the FM-1 into a chord instrument in the manner of the Telepathic Instruments Orchid. The left end of
 the keybed says what kind of chord you want, the rest of the keybed plays its root, and the instrument builds the
 chord, voices it and writes its name on the screen. Around that it has a bass part that follows the chords,
-performance modes (strum, arpeggio, patterns), effects, a looper that records chords, seven synth engines with a deep
+performance modes (strum, arpeggio, patterns), effects, a step sequencer that keeps chords as chords, seven synth engines with a deep
 sound editor, MIDI out on three channels and USB audio recording.
 
 What it is not:
@@ -107,10 +107,11 @@ Juno-106 sounds the device manager installs, docs/VA.md "JU-06"). Let go of OPT 
 **Add the bass.** Tap **BASS** (printed ENV). A bass note now plays under every chord, and `Bass` shows at the top
 right. ALGORITHM changes the bass sound. Tap BASS again to switch it off.
 
-**Record a loop.** Tap **REC**. The REC light comes on, the top line reads `Rec · Overwrite` and a message says
-`rec: play to start`. Play a few chords: recording starts with the first one. Tap REC again: `loop recorded`, and the
-loop plays straight away. **LOOP** (printed PLAY) stops and starts it. Play over it, change the sound, turn KNOB 1:
-the loop holds chords, not audio, so it follows. [The looper](#10-the-looper) has the rest.
+**Make a pattern.** Tap **SEQ**: SEQ lights up and the white keys are now 16 steps. Tap F3, C4, G4 and C5: four
+steps of C major. Hold D4 (step 6), hold MIN and press A4: step 6 is A minor. Tap **PLAY**: the pattern plays. Play
+over it, change the sound, turn KNOB 1: the steps hold chords, not audio, so they follow. Tap SEQ to have the keys
+back, PLAY to stop. [The sequencer](#10-the-sequencer) has the rest: drums on T4, a bass line on T3, a second chord sound on T2, live
+recording.
 
 **If anything hangs.** Press OCT- and OCT+ together: `PANIC`, every note off. (Holding the two does nothing more.
 Holding them **with HOME** for five seconds is the way into update mode, see
@@ -162,9 +163,9 @@ Two rows of six, and the two octave buttons.
 | HOME | **HOME** | back to the view; on the view: the next view | 0.6 s: the view menu |
 | SAVE | **SAVE** | save the sound | held: **save everything** (`saved`). GLO + SAVE held 1 s: back to the last save (`reverted`) |
 | ARP | **PERF** | performance on / off | the PERF layer; with BASS (ENV) held: the Bass PERF layer |
-| SEQ | **SEQ** | the loop editor, then the PLAY menu, then back to the view ([The loop editor](#the-loop-editor)). With OPT (GLO) held: the beat (metronome or drums) on / off | the SEQ key's hold menu: the beat, Metronome or Drums ([The drums](#the-drums)) |
-| PLAY | **LOOP** | play / stop the loop | the PLAY menu |
-| REC | **REC** | record | undo the last layer |
+| SEQ | **SEQ** | the GRID on / off: the keys are the steps ([The GRID](#the-grid)). With OPT (GLO) held: the beat (click or drums) on / off | the drums' layer ([The drums (T4)](#the-drums-t4)) |
+| PLAY | **PLAY** | play / stop the sequencer | the PATTERN menu ([The PATTERN menu](#the-pattern-menu)) |
+| REC | **REC** | stopped: step entry; playing: record live ([Playing and recording](#playing-and-recording)) | undo |
 | OCT- / OCT+ | octave | the roots an octave down / up; in layers, menus and dialogs: back / OK | both together: PANIC |
 
 In the sound editor seven of the buttons become the editor's groups; see
@@ -177,7 +178,7 @@ None of them can be pressed. A turn (of any knob but MASTER) shows its value lar
 | Knob | Turn | With OPT held |
 | --- | --- | --- |
 | MASTER | the volume | |
-| SELECT | the tempo, 20 to 300 BPM; in a layer or a menu: moves the picker (the KEY layer: turns its page) | the metronome's level |
+| SELECT | the tempo, 20 to 300 BPM; in a layer or a menu: moves the picker (the KEY layer: turns its page; the sequencer's GRID: the page shown) | the metronome's level |
 | PRESETS | the chord sound: the next or previous one of its engine | the chord sound's engine |
 | ALGORITHM | the bass sound: off, then the bass engine's sounds | the bass sound's engine (with BASS held instead: the bass level) |
 | KNOB 1 | the chord's voicing (on the Full keyboard too, since 0.24) | the Single Notes split point |
@@ -189,24 +190,24 @@ In a layer KNOB 1 to KNOB 4 are the layer's; in the editor they edit the four va
 
 ### The screen
 
-- **Top left**: `Key: C` in yellow while Key Mode is on. While a loop records or plays: `Loop 1` in red (no key
-  then).
+- **Top left**: `Key: C` in yellow while Key Mode is on. While the sequencer plays or records, while the GRID is open
+  or a track other than T1 is selected: the pattern and the track in red, `P1 · T4` (no key then).
 - **Top right**: one status word, the first of these that applies: `Bass Solo`, the performance mode (`Strum`, `Slop`,
-  `Arp`, `Pattern`, `Harp`; `Bass Arp` and so on in orange while only the bass performs), `Bass`, `Oct +1`, `Latch`, `lock`. While a loop records or plays, the looper's state
-  instead (`Rec · Overwrite`, `Rec 2.3`, `Dub 3.2`), and a small dial at the right end that fills as the loop goes
-  round.
+  `Arp`, `Pattern`, `Harp`; `Bass Arp` and so on in orange while only the bass performs), `Bass`, `Oct +1`, `Latch`, `lock`. While the sequencer plays or records, its state
+  instead (`Play 2.3`, `Rec 2.3`, `Rec · Step`, `next: P4`), and a small dial at the right end that fills as the
+  bar goes round.
 - **The middle**: the chord and its notes ([Views](#13-views) has the other four views), or the open layer, menu,
   dialog or editor.
 - **Knob read-outs** take the whole screen for about a second: the value large, a row of stripes, what it is
   (`120 / bpm`, `+1 / octave`, `34 / reverb`).
-- **Messages** are a box over the screen for about a second (`loop recorded`, `saved FM6 26`, `no free slot`).
+- **Messages** are a box over the screen for about a second (`recording done`, `saved FM6 26`, `no free slot`).
 - **The footer** of a layer lists its keys (`SELECT: effect · FX: on/off · OCT-: back`; it uses the printed names).
 
 The battery level shows only on the Options pages, at the top right.
 
 After three minutes without a key, button, knob or incoming MIDI message the logo comes back, and after ten the
 screen goes black, so that nothing stays on it long enough to leave a mark. Its backlight stays on, so in a dark
-room a black screen may still glow a little. The lights, the looper and MIDI keep running. Any key, button, knob or
+room a black screen may still glow a little. The lights, the sequencer and MIDI keep running. Any key, button, knob or
 MIDI message wakes it and does its normal job at the same time.
 
 ### The lights
@@ -215,28 +216,27 @@ MIDI message wakes it and does its normal job at the same time.
 | --- | --- |
 | KEY, PERF, FX, BASS lit | that function is on |
 | LFO lit / pulsing | LOCK is on / LATCH is on (both: pulsing between lit and the middle level). Classic chord keys: LFO lit is LATCH, and B3 shows LOCK |
-| SEQ and EDIT blinking together | the loop editor is open: either of them goes back to the PLAY menu |
-| SEQ lit | the PLAY menu is open: SEQ leaves it |
+| SEQ lit | the GRID is open: the keys are the steps; SEQ or HOME gives them back |
 | a layer button blinking | its layer is open |
 | EDIT blinking | the sound editor (or the engine picker) is open |
-| OPT lit | the Options are open (in the PLAY menu: Keys = Loops; in the KEY layer: its keys play; in the editor: SHIFT) |
+| OPT lit | the Options are open (in the KEY layer: its keys play; in the editor: SHIFT) |
 | SAVE lit | the save dialog is open |
-| REC lit / blinking | armed / counting in, recording or overdubbing |
-| LOOP lit, its green light | the slot holds a loop, the loop is playing |
+| REC lit / blinking | step entry / counting in or recording live |
+| PLAY's green light | the sequencer is playing |
 | OCT- lit, OCT+ blinking | in a layer, menu or dialog: back, OK (where there is nothing to confirm: close) |
 | OCT- or OCT+ lit on the view | the roots are shifted down or up |
 | chord keys | lit while held or latched (a latched SUS: G#3 and A#3); otherwise a faint glow, the lowest level (Classic: B3 lit while LOCK is on). In the KEY layer: MAJ and MIN glow, the selected scale's is lit, the others are dark |
-| root keys | the notes of the sounding chord, by name: every root key with the name of a note that sounds is lit (a chord with a G in it lights both G keys), wherever on the keyboard the chord is voiced; the note a performance mode is playing blinks, on all its keys; a playing loop's notes glow dim the same way. With Key Mode on they show the key (below) |
+| root keys | the notes of the sounding chord, by name: every root key with the name of a note that sounds is lit (a chord with a G in it lights both G keys), wherever on the keyboard the chord is voiced; the note a performance mode is playing blinks, on all its keys; a playing pattern's notes glow dim the same way. With Key Mode on they show the key (below) |
 
 **Key Mode on the keys.** The key lights have four levels: faint (an idle chord key), low (the glow: a note of
 the scale, an idle button), middle (the tonic) and fully lit. With Key Mode off the root keys are dark: only the notes
-that sound are lit (and a playing loop's notes glow), so the chord keys' faint row is all that shows on an idle
+that sound are lit (and a playing pattern's notes glow), so the chord keys' faint row is all that shows on an idle
 keyboard; on the Full keyboard all 27 keys are dark until played. With Key Mode on the roots show the key, wherever they play (on the views, in the PERF, FX and LOCK
 layers, in the KEY layer too): the notes of the scale glow at the low level, the tonic's keys at a middle level, the
 roots outside the scale are dark, white or black (they glow faintly when Snap makes them play: [Key
 Mode](#key-mode)), and the notes that sound are fully lit over it. So a glance tells
 you that Key Mode is on, which key it is, and where the tonic sits. The layers that use the root keys for something
-else (the loop slots, the pickers, naming) show their own map instead. The Options are not one of them: the keys
+else (the GRID, the PATTERN menu, the pickers, naming) show their own map instead. The Options are not one of them: the keys
 play there and show what plays.
 
 **The notes that sound.** While a chord sounds, every root key that carries the name of one of its notes is lit: D
@@ -289,7 +289,7 @@ on C#4, the 9 on C4).
   **Octave up** plays that 6th an octave higher whenever the chord also has the 7 or the M7 (or both): D + 7 + 6 is
   then D F# A C and the B above them, a 13th chord. Chords without a seventh (`D` `6`, `D` `6 9`) and single notes do
   not change, on every chord type; the name on the screen does not change either. KNOB 1 voices the raised note as
-  the top note it is (one step down brings it back inside). A recorded loop holds chords, not notes, so it plays by
+  the top note it is (one step down brings it back inside). A pattern holds chords, not notes, so it plays by
   whichever value is set while it plays. The option acts from the next chord on: one that is sounding keeps its
   notes.
 
@@ -297,7 +297,7 @@ on C#4, the 9 on C4).
 
 The names above are the Orchid's: they say which keys you hold. **Options > Chord Names** chooses between them and
 the names a lead sheet would use for the notes that sound. Only the name on the screen changes: the notes, the
-MIDI and a recorded loop are the same under either, and you can switch at any time.
+MIDI and a pattern are the same under either, and you can switch at any time.
 
 | You hold (root D) | Orchid (default) | Standard |
 | --- | --- | --- |
@@ -384,7 +384,7 @@ same type pressed again (off, above) and a type pressed when none is latched lea
 
 - **KNOB 1** revoices the chord: one click up moves the lowest note up an octave, one click down moves the highest
   note down, from -12 to +12. The screen adds `voicing +2` under the notes. The voicing applies to every chord that
-  follows, and to a playing loop. On the Full keyboard too (since 0.24: chords play there, Key plays Chords and
+  follows, and to a playing pattern. On the Full keyboard too (since 0.24: chords play there, Key plays Chords and
   G5's chords); its octave is OCT- / OCT+'s.
 - **OCT-** and **OCT+** shift the root keys by octaves, from -2 to +2 (`Oct +1` at the top right). A low voicing can
   put chord notes below D4, where no key can light for them; the notes line on the screen always has them.
@@ -455,12 +455,12 @@ white    6     m7    M7    9     C4    D4    E4    F4    G4    A4    B4    C5   
   pulses; with LOCK on as well it pulses between lit and the middle level. Holding GLO on its own never opens the
   Options: only a quick click does. The screen's `Latch` and `lock` are as before.
 - **The KEY layer** (keys on pick): G#3 and A#3 are its scale keys and nothing else; a one-finger pair picks once.
-- **Picking keys** are on D4 to G5 in both layouts: the loop slots and the naming letters; C4 and C#4 do nothing in
+- **Picking keys** are on D4 to G5 in both layouts: the naming letters; C4 and C#4 do nothing in
   those maps. The KEY layer's tonic takes every root, C4 and C#4 too (C and C#; new in 0.42: until then they did
   nothing there).
 - Changing the layout lets go of every key held (a chord you are holding stops); what LOCK latched stays, and shows
   on the new layout's keys.
-- Loops store chords, not keys, so they play the same in either layout.
+- Patterns store chords, not keys, so they play the same in either layout.
 
 ### The Classic chord keys
 
@@ -572,7 +572,7 @@ the key you press in the bass: E plays `C6/E` (E G A C), G `C6/G` (G A C E), A `
 D, F, G# and B play the diminished seventh on them. A key outside the scale plays its **7b9 chord**: the key in the
 bass under the diminished seventh a semitone up (C# plays C# D F G# B, `C#7b9`). The chord name shows the slash
 (`C6/E`, `Cm6/D#`); the bass part plays the key you press. The two Dim scales (whole-half and half-whole) give their
-keys outside the scale the same 7b9 chord. A loop records these chords as played and plays them back the same way.
+keys outside the scale the same 7b9 chord. The sequencer records these chords as played and plays them back the same way.
 
 **Numerals** in the new scales count the degrees as Major does for a MAJ scale and as Minor does for a MIN scale: F
 in C Dorian is IV, A is #vi° (Locrian's flat fifth reads #IV). C6/E reads I.
@@ -596,13 +596,13 @@ pick. The choice is kept by a global save (SAVE held). OPT held with KNOB 1 is s
   below the split point (C to E by default) are bass notes and the others play chords as ever. While Split Bass is
   on the bass is played by hand: it does not follow the chords, and Bass on / off and the Bass Behaviour are left as
   they are and ignored until Single is changed back. The top right says `Split Bass`. The bass part is one voice.
-  The looper records a bass-side note as a bass note: the loop plays it with the bass sound, also after you change
-  Single ([The looper](#10-the-looper)).
+  The sequencer writes a bass-side note on T3, the bass track, only; the chord tracks leave it out ([The
+  sequencer](#10-the-sequencer)).
 
 **Key plays: Chords or Notes** (page 2, KNOB 1). `Chords` is Key Mode as described above: a lone root plays the
 scale's chord. `Notes` keeps Key Mode as a guide and a guard only: the roots and the chord keys behave exactly as
 with Key Mode off (a lone root is a single note, a chord key gives its chord), but a root outside the scale does
-nothing at all: no sound, no MIDI, nothing in a loop, no light. The key still shows on the root keys. Snap (below)
+nothing at all: no sound, no MIDI, nothing in a pattern, no light. The key still shows on the root keys. Snap (below)
 makes those roots play instead.
 
 **Keyboard: Chords or Full** (page 2, KNOB 2). `Chords` is the usual keybed: nine chord keys and eighteen roots.
@@ -624,7 +624,7 @@ makes those roots play instead.
   chord on a neighbouring scale note; the voicing you set on the Chords keyboard applies to these chords (new in
   0.22: until then the Full keyboard played single notes whatever Key plays said). With `Notes` the keys are single
   notes and the notes outside the scale do nothing, or play the nearest right note with Snap (below).
-- The bass, the performance modes (an arpeggio of the notes you hold), the looper and MIDI out follow what you play
+- The bass, the performance modes (an arpeggio of the notes you hold), the sequencer and MIDI out follow what you play
   as they follow a single note.
 - **The screen names the chord your notes make** (new in 0.44, GitHub issue 61): hold C4, E4 and G4 and it shows
   `CM` with the three notes under it; G3 under C4 and E4 makes it `C/G`, the bass note orange. The name is the one a
@@ -632,7 +632,7 @@ makes those roots play instead.
   by its full name, and notes that make no chord the lowest note's name alone. It changes as you press a key and
   stays as you let go, as a chord key's name does, until your next press; a lone key is a single note as ever.
   Only single notes are named together: not the chords Key plays Chords or G5 give, not the Chords keyboard (two
-  roots there are two single notes, the last one named), not a loop playing back. The Keyboard and Geek Out
+  roots there are two single notes, the last one named), not a pattern playing back. The Keyboard and Geek Out
   views' keyboard lights every note you hold, on either keyboard ([Views](#13-views)).
 - The split is at the **second F**: F3 to E4 is the left side, F4 to G5 the right. `Split Oct` plays the left side
   an octave lower; `Split Bass` gives the left side to the bass part and the right side to the chord part. This
@@ -646,7 +646,7 @@ plays a whole chord stored for it: one of 16 **progressions**, each up to 48 key
 exactly as they sound. Turn KNOB 2 past Full to `Prog` (back: Full, then Chords). Prog lies over the Chords keyboard:
 
 - The **root keys** from C4 up (C3 up on the SMK-37) play the progression: C4 its first key, C#4 its second, and so
-  on to G5, the 20th. A root key with no chord is silent: no sound, no MIDI, nothing in a loop.
+  on to G5, the 20th. A root key with no chord is silent: no sound, no MIDI, nothing in a pattern.
 - The **chord keys** (F3 to B3, the SMK-37's pads) keep their jobs. A root pressed while a chord key is held, or
   latched by LOCK, plays the ordinary chord of the Chords keyboard (root, chord type, voicing, Key Mode as ever); a
   root pressed with none plays its progression chord. So you can play your progression and drop into chords of your
@@ -677,10 +677,10 @@ Turning KNOB 2 ends it: Prog, or Chords / Full as you choose.
   (`Neo Soul · 5`). The Keyboard view is as ever.
 - The bass part takes the chord's lowest note; the performance modes, glide, both parts and MIDI out play the
   chord's notes as for any chord.
-- **Loops** keep which progression, key and Transpose a chord came from, not its notes: edit the progression later
-  and the loop plays the new chord (an emptied key is silent in it). A loop keeps a Transpose of -7 to +7 as it is;
-  beyond, it keeps the notes' names and loses the octave (+12 plays as 0). A firmware older than 0.42 reads a loop
-  holding a progression's chord as an empty slot.
+- **Patterns** keep which progression, key and Transpose a chord came from, not its notes: edit the progression
+  later and the step plays the new chord (an emptied key is silent in it). A step keeps a Transpose of -7 to +7 as
+  it is; beyond, it keeps the notes' names and loses the octave (+12 plays as 0). T3, the bass track, takes no
+  progression's chord.
 - **MIDI Keys** (Options): in Prog its notes act as the keys they press, with the same rule (note 60, C4, is the
   progression's first key; 53 to 59 and the pad notes 36 to 44 are the chord keys), and notes 80 to 107 reach the
   progression's keys 21 to 48 directly, so a bigger keyboard plays a whole progression without OCT. MIDI Roots and
@@ -700,14 +700,14 @@ its keyboard, so every key under your fingers plays and none leaves the key.
 - `Off`: as described above, a key outside the scale is silent.
 - `Scale`: the key plays the nearest note of the scale. Between two notes of the scale it goes down, so it is
   predictable: in C major C# plays C, D# plays D, F# plays F, G# plays G and A# plays A.
-- `Chord`: the key plays the nearest tone of the chord that is sounding right now, yours or a playing loop's,
+- `Chord`: the key plays the nearest tone of the chord that is sounding right now, yours or a playing pattern's,
   whichever way is nearer (over C major, D# plays E and A# plays C; midway between two tones it goes down), so a
-  melody over a chord or a loop can hardly miss. When no chord sounds it does what `Scale` does. A tone of the
+  melody over a chord or a pattern can hardly miss. When no chord sounds it does what `Scale` does. A tone of the
   sounding chord that is itself outside the scale, say the A flat of an F minor borrowed into C major, plays as it
   is.
 
 A key inside the scale always plays itself. The snapped key behaves exactly as if you had pressed the key it was
-moved to: the chord keys, the bass, the performance modes, the looper and MIDI out all see that note, and its
+moved to: the chord keys, the bass, the performance modes, the sequencer and MIDI out all see that note, and its
 release ends it even if you change the key, the chord or Snap while holding it. With Key plays `Chords` the keys
 outside the scale have their own job (the sus chord on a neighbouring scale note) and Snap changes nothing: its cell
 is drawn grey then. The lights say what plays: with Snap on, the roots outside the scale glow
@@ -724,10 +724,10 @@ for the numeral. The other views (Keyboard, Notes, Geek Out, Scope, Geek Out 2) 
 
 The numeral counts from the tonic to the root **as you played it**: Transpose is left out. With Transpose +1 in C
 major, the chord on C sounds as C sharp major; the name says `C#M` (what you hear) and the numeral says `I` (the
-degree you played). So the tonic chord always reads `I`. A chord played back by a loop is counted with the Transpose
+degree you played). So the tonic chord always reads `I`. A chord played back by the sequencer is counted with the Transpose
 that is set now. A root that is not a note of the scale gets a `b` or a `#` (`bVII`); in Key Mode the keys cannot
 play one, because a key outside the scale plays a chord on a scale note, so you will see one only when the key is
-changed under a sounding chord or under a loop. Numerals changes nothing you hear.
+changed under a sounding chord or under a pattern. Numerals changes nothing you hear.
 
 **Solfège** shows the same degree as a solfège syllable in the numeral's place, with Do on the tonic whatever the
 key (movable do): `DO RE MI FA SOL LA TI` for I to VII. In C major G is `SOL`, Dm `re`, Am `la`; in A minor Am is
@@ -756,8 +756,8 @@ LOCK and LATCH are different things: LOCK holds the **chord keys** for you, LATC
 ### PANIC
 
 OCT- and OCT+ pressed together: every note stops (on MIDI too: all notes off is sent), the octave goes back to 0,
-the LOCK latch is cleared, LATCH goes off and a playing loop stops. A take that was being recorded is dropped; the
-loop and the settings are kept. The screen goes red for a second and is then blank until you play.
+the LOCK latch is cleared, LATCH goes off and the sequencer stops. A recording ends (what it wrote stays); the
+pattern and the settings are kept. The screen goes red for a second and is then blank until you play.
 
 ## 5. Layers
 
@@ -786,14 +786,14 @@ KEY, PERF, FX, BASS, SEQ (its hold menu is the beat's: the metronome or the drum
 | Bass PERF | BASS (ENV) + PERF (ARP) | the bass's performance mode (Off first) | play as usual | performance on / off | close |
 | FX | FX | the effect | play as usual | effects on / off | close |
 | BASS | BASS (ENV) | the bass behaviour | the white keys D4 E4 F4 G4 pick the behaviour; nothing sounds | bass on / off | close |
-| SEQ's hold menu (the beat) | SEQ | the page: with Drums, the preset, Beat, Kick, Snare, Hats, Kick Mix, Snare Mix, Hats Mix ([The drums](#the-drums)) | play as usual | the beat on / off (in this layer only; on the view a tap is the loop editor) | close |
-| PLAY menu | LOOP (PLAY) | see [The looper](#10-the-looper) | play, or pick loop slots | play / stop | close (in step entry: back a step / a rest) |
+| the drums' layer | SEQ | the page: the preset, Beat, Kick, Snare, Hats, Kick Mix, Snare Mix, Hats Mix ([The drums](#the-drums), [The drums (T4)](#the-drums-t4)) | play as usual | the metronome on / off (in this layer only; on the view a tap is the GRID) | close (on the Beat page OCT+ fills T4) |
+| PATTERN menu | PLAY | the page: the track's, Pattern, Metronome ([The PATTERN menu](#the-pattern-menu)) | the white keys pick the pattern, the black keys T1 to T4 the track | play / stop | close (in step entry: back a step / a rest) |
 
 Three more things open the same way and are described in their own chapters: **EDIT** held is the engine picker
 ([Sounds](#11-sounds)), **HOME** held for 0.6 s is the view menu ([Views](#13-views)), and **SAVE** held is not a layer: it is the global save ([What the FM-1 remembers](#what-the-fm-1-remembers)). (Until 0.17 SAVE held showed the
 loop slots for as long as it was held.)
 
-PRESETS and ALGORITHM keep their jobs in a layer (except in the PLAY menu and in SEQ's hold menu, where they are the beat's, and on its Mix pages a drum's Drive and Filter: [The drums](#the-drums)). The hold time is set in Options > Hold
+PRESETS and ALGORITHM keep their jobs in a layer (except in the PATTERN menu, where they pick the pattern and the track, and in the drums' layer, where they are the beat's, and on its Mix pages a drum's Drive and Filter: [The drums](#the-drums)). The hold time is set in Options > Hold
 Time (300, 400, 500 or 600 ms).
 
 ## 6. Bass
@@ -810,10 +810,10 @@ off as it was at your last save** (SAVE held) when you switch on (until 0.17 it 
 - **OPT + ALGORITHM** changes the bass sound's engine, exactly as OPT + PRESETS does for the chord sound: hold OPT
   (printed GLO), turn ALGORITHM until the engine you want is in the middle, let go. You land on the sound you last
   used in that engine. A bass that is off stays off. From 0.19 this works **wherever ALGORITHM alone is the bass
-  sound**: on the main screen, in the Options, in every layer but the PLAY menu, and in the sound editor (in 0.18 it
+  sound**: on the main screen, in the Options, in every layer but the PATTERN menu, and in the sound editor (in 0.18 it
   worked on the main screen only). Where ALGORITHM has another job, OPT does not change it into the engine picker:
-  in the PLAY menu it stays the record mode, and in the loop editor OPT + ALGORITHM sets the step's Voicing to
-  `Follow` or `0`. The table is in [Sounds](#11-sounds).
+  in the PATTERN menu it stays the track, and with a step held in the GRID OPT + ALGORITHM sets the step's Voicing
+  to `Follow` or `0`. The table is in [Sounds](#11-sounds).
 - **BASS held + ALGORITHM** is the bass level: hold BASS (printed ENV / BASS), turn ALGORITHM, let go. The screen
   shows `bass level`, and the bass stays on or off as it was. (Until 0.18 this was OPT + ALGORITHM.) If you have held
   BASS long enough for its layer to open, or the layer is open already, the same turn changes the layer's Level
@@ -926,8 +926,8 @@ arpeggiated bass, or both can perform at once.
   gesture turns both off.
 - The top right says `Bass Arp` (in orange) while only the bass performs, and the Chord view's hopping note follows
   the bass's arpeggio then, on the chord note of the same name.
-- The tempo, LATCH and a MIDI Start are shared: both parts follow them. A loop plays back with the performance of
-  each part as it is set now, as before.
+- The tempo, LATCH and a MIDI Start are shared: both parts follow them. A pattern plays back with the performance of
+  each part as it is set now.
 - A global save (SAVE held) keeps both parts' modes, Off, Follow and their parameters.
 
 On the Chord view, while an arpeggio or a pattern is playing, the screen shows it: the chord's name, its notes on a
@@ -1115,7 +1115,7 @@ not a different mix.
 
 | Cell | What it does |
 | --- | --- |
-| Time | the time of the left side. Sync on: a note value of the tempo, `1/32` to `1/2`, with dotted (`1/8.`) and triplet (`1/8T`) values. Sync off: 16 to 740 ms. Clockwise is faster: a shorter time, the echoes closer together (as the cell's picture shows); anticlockwise is slower |
+| Time | the time of the left side. Sync on: a note value of the tempo, `1/32` to `1/2`, with dotted (`1/8.`) and triplet (`1/8T`) values. Sync off: 16 to 550 ms (740 ms before 0.46-seq.4). Clockwise is faster: a shorter time, the echoes closer together (as the cell's picture shows); anticlockwise is slower |
 | Spread | the right side's time as a part of the left's. Sync on: `1:1`, `3:4`, `2:3`, `1:2` (with Time at 1/4: a dotted 1/8, a triplet, a 1/8 on the right). Sync off: `x1.00` down to `x0.50` |
 | Feedback | how many repeats. Each repeat is a fixed part of the one before, down to silence: turned up, a short echo rings for many seconds and a long one for minutes |
 | Send | the chord part's send into the delay |
@@ -1124,8 +1124,9 @@ not a different mix.
 | Tone | how dark the repeats get: each one is darker than the last |
 | Wow | a slow wobble of the time, as a tape or an old echo has |
 
-- Three quarters of a second (740 ms) a side is the longest time. A note value longer than that at the current
-  tempo plays at half its length (a 1/4 at 60 BPM plays as a 1/8, a 1/2 at 120 BPM as a 1/4).
+- A little over half a second (550 ms) a side is the longest time. A note value longer than that at the current
+  tempo plays at half its length (a 1/4 at 90 BPM plays as a 1/8, a 1/2 at 120 BPM as a 1/4). Until 0.46-seq.3 it was
+  three quarters of a second (740 ms): the memory that took went to T2's own sound ([The sequencer](#10-the-sequencer)).
 - Changing the time (or the tempo) bends the pitch of the repeats for a moment, as a tape echo does. It does not
   click.
 - With Spread at `1:1` in Stereo mode, left and right are the same: one echo in the middle.
@@ -1144,45 +1145,44 @@ one to three short gaps in it ([What the FM-1 remembers](#what-the-fm-1-remember
 
 ## 9. Tempo and metronome
 
-- **SELECT** sets the tempo, 20 to 300 BPM. Arpeggios, patterns, the delay, the loop and the MIDI clock follow it.
-- The click is switched on and off in the **PLAY menu**: hold LOOP, turn SELECT to page 2, **KNOB 2 is Metronome**,
-  On or Off.
-- From anywhere outside the sound editor, **hold OPT (GLO) and tap SEQ** for the same thing
-  (`metronome on`). SEQ tapped by itself opens the loop editor (until 0.18 it was the click).
-- Hold SEQ for **the SEQ key's hold menu, the beat's** (also from the loop editor, new in 0.40). Its first page is
-  the preset: two tiles, **Metronome** (the click, as ever) and **Drums** (new in 0.40, [below](#the-drums)).
-  On the first page **ALGORITHM** picks the preset (a turn right Drums, left Metronome; new in 0.41: on the other
-  pages it does nothing, and on the Mix pages it is the drum's Filter), and **PRESETS** starts and stops the beat on
-  every page but the Mix pages, where it is the drum's Drive (right on, left off; a tap of SEQ does the same). KNOB 1 is the level (the click's, or the
-  drums'), KNOB 2 the time signature, 4/4, 3/4 or 6/8, with Drums KNOB 3 the kit, and KNOB 4 shows the beat on or off
-  (and turns it too). The keys play as usual in this menu. OPT + SELECT sets the click's level without opening the
-  menu. (Until 0.39 SELECT and D4, E4, F4 picked the time signature here and KNOB 1 was the level.)
+- **SELECT** sets the tempo, 20 to 300 BPM. Arpeggios, patterns, the delay, the sequencer and the MIDI clock follow
+  it.
+- The beat is switched on and off in the **PATTERN menu**: hold PLAY, turn SELECT to the **Metronome** page, **KNOB 1
+  is Beat**: Off, Click (the metronome) or Drums (the drum machine, [below](#the-drums)). The same page has the
+  count-in, the click's level and the time signature (new in 0.46-seq.3; until then the Transport page).
+- From anywhere outside the sound editor, **hold OPT (GLO) and tap SEQ** to start or stop the drum machine
+  (`drums on`; until 0.47-seq.10 the click with the Metronome preset). SEQ tapped by itself opens the GRID
+  ([The sequencer](#10-the-sequencer)).
+- Hold SEQ for **the drums' layer** (until 0.46 the beat's hold menu). It is the drum machine's alone since
+  0.47-seq.10: the click is in the PATTERN menu only (above), and ALGORITHM on the first page picks nothing (until
+  then it picked Metronome or Drums; on the Mix pages it is the drum's Filter). **PRESETS** starts and stops the drum
+  machine on every page but the Mix pages, where it is the drum's Drive (right on, left off; a tap of SEQ does the
+  same); started while the click is on, the drums take its place. KNOB 1 is the drums' level, KNOB 2 the time
+  signature, 4/4, 3/4 or 6/8 (the click's, and the bar a waiting pattern starts on), KNOB 3 the kit, and KNOB 4 shows
+  the drum machine on or off (and turns it too). The drum pages set how T4 sounds too. The keys play as usual in this
+  layer. OPT + SELECT sets the click's level without opening it.
 - The click follows MASTER (new in 0.40), the count-in's too. It is not part of the USB recording.
 
 ### The drums
 
-New in 0.40. With the preset on **Drums** the beat is a drum machine instead of the click: a kick, a snare that
-turns into a clap, and closed and open hats, playing a beat you morph rather than program.
+New in 0.40. A drum machine: a kick, a snare, a clap, and closed and open hats. With the sequencer they play **T4's
+steps** ([The drums (T4)](#the-drums-t4)) and, with the **Drums** preset on, **a beat of their own** from the map,
+beside T4 (in 0.46-seq.1 and .2 only the drum track played them).
 
 - **The beat** comes from Mutable Instruments' **Grids**: a map of 25 drum patterns on a 5 x 5 grid. You pick a place
   on the map, and the beat there is a blend of the four patterns around it. Each drum hits where its pattern is strong
-  enough for its **Fill**.
+  enough for its **Fill**. With Drums on it plays by itself, at the tempo: on the pattern's bar while the sequencer
+  plays, on its own bar when it is stopped. On the Beat page, **OCT+ writes that beat into T4**: 32 steps.
 - **The sound** is CoralFlower's morph drum synth: each drum has a soft and a hard setting, and **Character** sets
   where it sits between them. Six kits: Club, Deep, Lo-Fi, Live, Tech and Break.
-- **On and off**: GLO + SEQ from anywhere (`drums on`, `drums off`), PRESETS or a tap of SEQ in its menu, or the PLAY
-  menu's page 2, KNOB 2 (**Beat**). It is the metronome's switch: whichever preset is chosen is what plays.
-- **On is playing.** With nothing playing they start at once, on the tempo. When a loop starts they follow it: LOOP's
-  start is bar 1 for them too, and they stay in step with its bars; under a take they start with it (in the count-in,
-  in step with its clicks). When the loop stops they keep going. Turned on while a loop plays, they come in on its
-  next beat. **They are never part of a loop**: nothing of them is recorded or saved in a slot (they are in the sound
-  that goes out, USB recording included).
-- **3/4 and 6/8**: Grids' patterns are bars of 4/4; in 3/4 and 6/8 the drums play the first three quarters of each.
+- **The drums sound** when T4 plays them, while the drum machine's beat is on, and when you play them on the keys
+  with T4 selected. They are in the sound that goes out, USB recording included.
 
-With Drums, **SELECT** turns the menu's pages after the preset page:
+**SELECT** turns the menu's pages after the preset page (all of them, whatever the preset):
 
 | Page | KNOB 1 | KNOB 2 | KNOB 3 | KNOB 4 |
 | --- | --- | --- | --- | --- |
-| the preset (both presets; ALGORITHM picks it) | Level (the click's, or the drums') | Meter: 4/4, 3/4, 6/8 | Kit (Drums) | Beat: on or off (as PRESETS) |
+| **Drums** (until 0.47-seq.10 the preset, Metronome or Drums: ALGORITHM) | Level (the drums') | Meter: 4/4, 3/4, 6/8 | Kit | the drum machine: on or off (as PRESETS) |
 | **Beat**: the map, the dot where you are and the four patterns it blends, beside it the bar the three drums play (kick, snare, hats, top to bottom; white: an accent), the step playing framed | Map X | Map Y | Density: more or fewer hits on all three | Chaos: a few hits added at random, new each bar |
 | **Kick**, **Snare**, **Hats**: the drum's sound drawn (as tall as its tune, as long as its decay, smooth when soft, striped when hard) | Tune, -12 to +12 semitones | Decay | Character: soft to hard (the snare: past the middle it becomes a clap) | Fill: how many of the map's hits this drum plays |
 | **Kick Mix**, **Snare Mix**, **Hats Mix** (new in 0.41; 0.40 had one Mix page, a send a drum): the drum in a ring as full as its Level, red spikes round it as hot as its Drive (its value under it), a wire from it through a white filter box (filled with as much of the drum as goes through the master filter, its value under it; dim while the master filter is Off) and its three sends, each a ring as full as the send in its knob's colour, swelling as the drum hits. **PRESETS**: the drum's Drive; **ALGORITHM**: its Filter (the knobs' order, left to right) | Chorus | Delay | Reverb | Level (100%: the kit as voiced; up to 198%, down to off) |
@@ -1190,7 +1190,8 @@ With Drums, **SELECT** turns the menu's pages after the preset page:
 - **The map**: turning Map X right moves the dot right, turning Map Y right moves it up.
 - **FX**: each drum has its own three sends, into the chorus, the delay and the reverb, read in per cent as the FX
   layer's Sends page reads a part's (0, the default: the drums dry). The snare's are the clap's too, and the hats' are
-  both hats'. FX off closes them (the pages read `off`). The drums go through the master filter as the parts do. A
+  both hats'. FX off closes them (the pages read `off`); turning one switches FX on, as a chord's send does (new in
+  0.47-seq.10: until then it stayed `off` and did nothing). The drums go through the master filter as the parts do. A
   setting saved on 0.40, whose one send a drum went into the delay and the reverb alike, comes back as that send on
   Delay and Reverb, Chorus 0 and Level 100%: the same sound.
 - **Filter and Drive** (new in 0.41), on each Mix page: PRESETS the Drive, ALGORITHM the Filter. **Filter** is how much of the
@@ -1203,308 +1204,314 @@ With Drums, **SELECT** turns the menu's pages after the preset page:
 - **Two cores** (new in 0.41): with Options > Dual Core On, the drums play on the second core, beside the bass
   part, so they no longer take time from the chord's voices on the first; the chord's voices are shared out with the
   drums counted on the second core's side. Dual Core Off, or the single-core package: on the one core, as before.
-- **Accents**: where the map's pattern is strongest, the kick and the snare play louder, and the hats play the **open
-  hat**, which the next closed hat cuts short.
-- **The home screen** shows a small chip at the top right while the beat is on: four blocks, the beat lit, and with
-  Drums a drum roundel that thumps on the kick.
+- **Accents**: a T4 step with a velocity of 100 or more plays the drums' hard hit. The fill accents the steps where
+  the map's pattern is strongest, and puts the hats there on the **open hat**, which the next closed hat cuts short.
+- **Chaos** (the Beat page's KNOB 4) belonged to the beat that played by itself: with the sequencer it does nothing.
 - **Saved** with everything else by the global save (SAVE held): the preset, the kit, the level, the Beat page,
-  each drum's knobs, its sends, its Level, Filter and Drive. A new unit, and one coming from an older ChoralRoot, starts on Metronome. The drums are not in a
+  each drum's knobs, its sends, its Level, Filter and Drive. The drums are not in a
   settings backup (the same as the FX layer and the Bass Perform: the backup keeps the Options).
-- If the drums' data is missing from the unit (an interrupted install), Drums plays the click instead: install
-  ChoralRoot again.
+- If the drums' data is missing from the unit (an interrupted install), T4 is silent: install ChoralRoot again.
 
 With Options > MIDI Clock set to In, the tempo follows the incoming clock instead ([MIDI and USB](#15-midi-and-usb)),
 averaged over four beats. While the clock runs, SELECT does not change the tempo (new in 0.37): a turn shows the clock's (`bpm`,
 `clock in`). To see the tempo the clock set, switch Options > View to **Geek Out**: its status lines show the tempo.
 
-## 10. The looper
+## 10. The sequencer
 
-The looper records **what you play on the root keys, as chords**: which root, which chord, when and for how long. It
-does not record audio. When the loop plays, the chords go through the instrument again, so the loop follows the sound
-you choose now, the voicing on KNOB 1, the performance mode and the bass. The tempo changes its speed, never its
-pitch.
+New in the 0.46-seq builds, on the FM-1. The sequencer takes the place of the looper: the PLAY menu, the record
+modes, the loop editor and the ten loop slots are gone. (The SMK-37 keeps the looper: [MANUAL-LOOPER.md](MANUAL-LOOPER.md).)
+It is a step sequencer in the way of InigoHernandez's MONO2K: the white keys are the steps, a tap places one, and a
+step held is set with the knobs.
 
-**Bass notes played by hand.** With Single = `Split Bass` the keys below the split play the bass part, and the looper
-records them as bass notes: the loop plays them back with the bass sound, and on the bass channel of MIDI out. Which
-side a note is on is decided when you record it and kept with the loop: you can set Single back to Full, move the
-split point or change the keyboard layout while the loop plays, and its bass line stays on the bass and its other
-notes stay on the chord sound. That holds in every record mode, for steps entered in Step mode, after an undo, in a
-saved slot and in a backup. The bass register (KNOB 2 on the view) still moves a looped bass line by octaves, as it
-moves the bass keys; the chord voicing does not touch it. You can play bass by hand over a looped bass line: the
-bass part is one voice, so the note played last is the one you hear. If you turn Split Bass off and switch the bass
-on while such a loop plays, the bass follows the loop's chords and the recorded bass notes play as well, on the
-same single voice. Loops recorded before 0.18 are unchanged: bass-side notes in them were stored as ordinary notes
-and keep the chord sound.
+Like the looper, it stores **chords, not audio**. A step on a chord track holds the chord you played (its root, its
+type and extensions, or a progression's chord), and the voicing, the bass, Options > 6th with 7th and the chord sound
+are the ones of the moment it plays. Change the sound or turn KNOB 1 while a pattern plays, and the pattern follows.
 
-### Recording and playing
+**Four tracks**, in each of **16 patterns**:
 
-| Button | What it does |
-| --- | --- |
-| **REC** tap | record, in the way the record mode says (below). While recording: ends the take. While armed or counting in: cancels |
-| **LOOP** (PLAY) tap | play / stop. While recording: ends the take |
-| **REC** held | undo the last layer (the screen shows how many layers are left); the first layer stays: `nothing to undo` |
-| **GLO** held + **REC** | the next record mode (`Rec: Overdub`); it records nothing |
-| **LOOP** held | the PLAY menu |
+| Track | On screen | Plays | A step holds |
+| --- | --- | --- | --- |
+| T1 | `T1 Chords` | the chord sound | a chord, a single note or a progression's chord |
+| T2 | `T2 Chords` | **a chord sound of its own** ([T2's sound](#t2s-sound)) | the same as T1 |
+| T3 | `T3 Bass` | the bass sound, with its own engine ([T3, the bass line](#t3-the-bass-line)) | a bass note. With Bass on, the bass of what you record on T1 or T2 goes here by itself, while T3 is empty |
+| T4 | `T4 Drums` | the drums ([The drums](#the-drums)) | any of five lanes: KICK, SNARE, CLAP, HAT (closed), OPEN (hat) |
 
-With the settings a new FM-1 has (length Free, mode Overwrite):
+- The two chord tracks and the bass share eight voices. When all eight sound, a new note takes the voice that would
+  end first.
+- Until 0.46-seq.3 there were five tracks: T1 to T3 shared the chord sound, T4 was the bass and T5 the drums. A
+  pattern saved then opens with its T3 left out: its T4 and T5 become T3 and T4.
+- **Each track has its own length**, 1 to 64 steps (16 to start with), its own **speed** and its own **mute**. A track
+  of 12 steps against one of 16 comes round in its own time, so the two drift apart and meet again (polymeter). All
+  of them start again from step 1 when the pattern starts or changes.
+- **Speed**: how long a step is, as a part of a bar of 4/4.
 
-1. Tap REC. REC lights, the top line reads `Rec · Overwrite`, the message says `rec: play to start`.
-2. Play. The first chord starts the take; REC blinks and the top line counts bars and beats (`Rec 2.3`).
-3. Tap REC or LOOP. `loop recorded`: the loop plays at once, at the length you played.
-4. LOOP stops and starts it. The loop is in memory now; **hold SAVE** to keep it over a power-off
-   ([Slots and saving](#slots-and-saving)).
+  | Speed | **1** | 1/2 | 1/3 | 1/4 | 1/6 | 1/8 | 1/12 | **1/16** | 1/24 | 1/32 |
+  | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+  | a step is | **a bar** (a whole note) | a half note | a half-note triplet | a quarter | a quarter triplet | an eighth | an eighth triplet | **a sixteenth** | a sixteenth triplet | a thirty-second |
 
-Tapping REC again starts over: the loop stops and REC is armed, and the old loop is replaced only when you play the
-first chord. Tap REC once more before that and it is `cancelled`, the old loop intact.
+  In a new pattern T1, T2 and T3 start at 1 (a chord a bar) and T4 at 1/16. Until 0.46-seq.4 the speeds were shown as
+  how many steps fill a bar (x1 .. x32: x1 is 1, x16 is 1/16) and every track started at x16; patterns saved then keep
+  their speeds. Until 0.46-seq.3 they were counted from the sixteenth (x1/8 .. x2); patterns saved then keep their
+  tempo too.
 
-The lights and the top line tell you where you are: REC lit is armed, REC blinking is recording, LOOP lit means the
-slot holds a loop, its green light means it plays. The small dial at the right of the top line fills once per loop;
-it carries a red dot while REC is armed (steady) or recording (blinking).
+- **Every step** has a note length, a velocity, a chance, a condition, a ratchet and (chord tracks) a voicing: the
+  loop editor's step settings, with the same values ([below](#setting-a-step)).
+- **A pattern** has a swing for each track (50 to 75 %) and a transpose (-12 to +12 semitones; the drums do not move).
 
-### The PLAY menu
+### T2's sound
 
-Hold LOOP. The menu stays open like any layer (OCT-, OCT+, HOME or holding LOOP again closes it), and you can keep
-playing and recording with it open.
+New in 0.46-seq.4. T1 plays the chord sound, T2 a second chord sound, T3 the bass sound: three sounds at once, with
+the drums beside them.
+- **Select T2** (G#3 in the GRID, or in the PATTERN menu) and the sound controls work on T2's sound: PRESETS and
+  OPT + PRESETS pick it (any melodic engine and preset), EDIT edits it, SAVE saves it, and the main screen shows its
+  name. The keys play it too, so you hear what you are choosing. **Select T1 or T4** and they are back on the chord
+  sound; **select T3** and they work on the bass sound ([below](#t3-the-bass-line)). Each sound keeps its own place in
+  the presets.
+- At first T2's sound is TINE EP, the same as T1's.
+- The FX layer's chord sends (Reverb, Delay, Chorus) are the same for T1 and T2.
+- **The global save** (SAVE held) keeps both chord sounds; GLO + SAVE brings both back as saved. A session saved
+  before 0.46-seq.4 gives T2 the chord sound.
+- **Why two chord tracks, not three**: the FM-1's memory holds three melodic sounds and the drums, no more. T3 as a
+  third chord track gave way, and the delay's longest time went from 740 to 550 ms ([FX](#8-fx)).
 
-<img src="manual/play-menu.png" width="240" alt="The PLAY menu: Loop 1, empty; ten slot boxes; the record mode Overwrite; the length Free; cells Length, Rate, Quantize, Count-in; the bottom line 1/2, keys: play, GLO: loops">
+### T3, the bass line
 
-| Control | In the PLAY menu | Default |
+New in 0.46-seq.5. The chords on T1 and T2 can play a bass line (Bass on, ENV lit). T3 takes that line, so it can have
+its own sound and you can change it on its own.
+- **With Bass on, the bass of what you record on T1 or T2 goes into T3 by itself**: the same step, held as long, in
+  live recording, step entry or a held step in the GRID. The note is the one the chord's bass plays (Bass Behaviour,
+  the bass register). A bass-side key played with Split Bass while T1 or T2 records goes to T3 the same way. Chords
+  only played, with nothing recording, leave T3 as it is; a tap in the GRID does not write T3 either.
+- **T3 keeps the line it holds** (since 0.46-seq.8): the bass goes into T3 only while T3 is empty, or holds the
+  line of the track you record. A line played on T3 by hand, or the line T1 put there when you record T2 (and the
+  other way round), stays as it is. Recording the same track again adds to its line. To give T3 another line, clear
+  it first: in the GRID, GLO held + A#3. Until 0.46-seq.7 the new line replaced the old one.
+- **Once T3 holds steps, T1 and T2 play without their own bass**, as if Bass were off for them: the bass you hear is
+  T3's. Mute T3 and no bass plays; clear T3 and T1 and T2 play their bass again.
+- **What you play on the keys of T1 or T2 sounds without its bass while T3 holds another line** (played on T3, or
+  the other chord track's), so you hear what will play back. On the track whose line T3 holds, the keys keep their
+  bass. A bass-side key (Split Bass) still sounds, but T3 does not record it.
+- **T3 has its own sound**: select T3 (A#3 in the GRID, or in the PATTERN menu) and PRESETS picks the bass sound, OPT +
+  PRESETS its engine, EDIT edits it, SAVE saves it. These do what ALGORITHM, OPT + ALGORITHM, BASS + EDIT and BASS +
+  SAVE do, which still work.
+- **The keys on T3 play the bass alone**, as Bass Behaviour Solo does, with Bass on or off: the note you press, moved
+  by the bass register (KNOB 2). With the Prog keyboard, a progression key plays its chord's lowest note, and that is
+  the note T3 records (since 0.46-seq.6; before, T3 recorded nothing from a progression).
+- **Undo** (REC held) after recording T1 or T2 takes back what went into T3 with it.
+- Patterns saved before 0.46-seq.5 open as they were.
+
+### The GRID
+
+**Tap SEQ.** SEQ lights up and the keys become the GRID: the white keys are the steps of the page shown, the black
+keys pick the track and the page. Nothing else changes: the knobs keep their jobs, the view stays. Tap SEQ again, or
+HOME, to give the keys back.
+
+<img src="manual/seq-grid.png" width="240" alt="The GRID on T1: the top line P1; the four tracks as boxes, 1 red; T1 Chords in large type; a row of sixteen steps, five red; page 1/1; the foot: tap: step on / off · hold: play into it, knobs">
+
+```
+black     T1    T2    T3          T4    -           P1    P2    P3          P4    MUTE        LANE
+          F#3   G#3   A#3         C#4   D#4         F#4   G#4   A#4         C#5   D#5         F#5
+white   1     2     3     4     5     6     7     8     9     10    11    12    13    14    15    16
+        F3    G3    A3    B3    C4    D4    E4    F4    G4    A4    B4    C5    D5    E5    F5    G5
+```
+
+- **Tap an empty step**: it takes the last thing played on the track, at its velocity: a chord on T1 or T2, a note
+  on T3, the last drum on T4. Before anything was played: C major, C2, KICK. The tap itself makes no sound.
+- **Tap a step that holds something**: it empties.
+- **Hold a step and play**: while the step is down, the other keys play as usual (the white ones too), and what you
+  play goes **into the held step**: a chord on T1 or T2, its root on T3. Let go: the step keeps it (letting go after
+  playing is not a tap). To put A minor on step 6: hold D4, hold MIN, press A4.
+- **Hold a step and turn a knob** to set it ([Setting a step](#setting-a-step)).
+- **The black keys**:
+  - **T1 to T4** (F#3, G#3, A#3, C#4) pick the track (D#4 does nothing). **GLO held + a track key clears that track** (`track
+    cleared`); REC held brings it back.
+  - **P1 to P4** (F#4, G#4, A#4, C#5) show steps 1-16, 17-32, 33-48 or 49-64. **Hold one for half a second** and the
+    track ends with that page: 16, 32, 48 or 64 steps (`32 steps`). The PATTERN menu sets any length.
+  - A page after the track's end shows empty, with `page 2 · past the end` under it. **Tap a step there** and the track
+    grows to that page's end (`32 steps`), so the step plays.
+- **SELECT** turns the page shown too, P1 to P4, while no step is held (it does not change the tempo in the GRID).
+  - **MUTE** (D#5) mutes the track or brings it back, at once (`muted`, `unmuted`).
+  - **LANE** (F#5), on T4: the lane a tap places, KICK, SNARE, CLAP, HAT, OPEN and round again.
+- While the pattern plays, the page shown follows the step playing. Tap another page's key to stay on it; tap the
+  page the playhead is on to follow it again.
+
+**The screen** (the GRID's view):
+- The top line: `P1` (the pattern), `· T4` when the track is not T1, and at the right what plays: `Play 2.3` (bar and
+  beat), `Rec 2.3` while recording, `Rec · Step` in step entry, `next: P4` while a pattern waits.
+- The four boxes are the tracks: the selected one red, a grey box holds steps.
+- The track's name, as the layers show a picker (the next track dim beside it, a dot for each), then its steps: all of them, in rows of 16 (one row a page), a bar over the page the keys show.
+  **A red step holds something**; a dark red one has nothing starting in it but a longer note still sounding (on
+  T4: other lanes than the one shown). As in the loop editor, the colour is the velocity (red is 100, softer darker,
+  louder lighter), a strip down a step's right side is its chance (blue with a condition) and ticks along its top
+  are its ratchet. While the pattern plays, the step playing is white.
+- The keys light the same: a lit white key holds something, the step playing blinks; the black keys show the track,
+  the page, MUTE and (on T4) LANE.
+
+### Setting a step
+
+<img src="manual/seq-step.png" width="240" alt="Step 9 held: its row outlined, CM and step 9/16 under the grid; the knob row Note CM, Length 1, Velocity 76, Chance 100%; the foot 1/2 · SELECT: page · the keys play into it">
+
+Hold the step's key and turn a knob. The name under the grid is the step's (`CM`, `Am`, `C2`, `KICK HAT`), the knob
+row shows its settings, and **SELECT** turns between the two pages:
+
+| | KNOB 1 | KNOB 2 | KNOB 3 | KNOB 4 |
+| --- | --- | --- | --- | --- |
+| page 1 | **Note**: the root, a semitone a click (T4: nothing; a progression's chord: nothing) | **Length**: a quarter of a step a click, a whole step with GLO held; from 1/4 of a step to 63 3/4 steps (T4: none) | **Velocity**, 1 to 127 | **Chance**: 100 % to 10 % (turn left: less often) |
+| page 2 | **Ratchet**: Off, x2, x3, x4 | **Condition**: Always, `1:2` `2:2`, `1:3` .. `3:3`, `1:4` .. `4:4`, `1st`, `not 1st` | **Voicing** (T1 and T2): Follow, or -12 to +12 | |
+
+**ALGORITHM** sets the voicing too, on either page; with GLO held it jumps between `Follow` and `0`. An empty step has
+nothing to set. These are the loop editor's settings, and they work the same:
+- **Ratchet** strikes the step two, three or four times within it.
+- **Condition** plays the step on some passes of its track only: `1:2` the first of every two, `2:2` the second, and
+  so on; `1st` only the first time round, `not 1st` every time but the first. Each track counts its own passes, from
+  PLAY.
+- **Chance**: each pass the step plays or stays silent by that chance. With a condition as well, both must say yes.
+- **Voicing**: `Follow` is the voicing set on the main screen when the step plays; a number is the step's own.
+- **A long note** sounds over the steps after it, and they still play.
+
+### Playing and recording
+
+<img src="manual/seq-play.png" width="240" alt="The GRID while the pattern plays: Play 1.3 and the bar's dial at the top right; the step playing white in the row">
+
+| Button | Stopped | Playing |
 | --- | --- | --- |
-| PRESETS | the **slot**, 1 to 10 (the strip at the top: a filled box holds a loop; a small square in its corner: changes not saved yet) | 1 |
-| ALGORITHM | the **record mode**: Overwrite, Advance, Overdub, Replace, Step | Overwrite |
-| SELECT | the **page**: 1 or 2 (the bottom line shows `1/2` or `2/2`) | 1 |
-| page 1, KNOB 1 | **Length** of the next take: Free, 1, 2, 4, 8 or 16 bars (also shown big in the middle) | Free |
-| page 1, KNOB 2 | **Rate**: x1/16, x1/12, x1/8, x1/6, x1/4, x1/2, x3/4, x1, x1.5, x2, x4 | x1 |
-| page 1, KNOB 3 | **Quantize**: none, 1/4, 1/8, 1/8T, 1/16, 1/16T, 1/32 | none |
-| page 1, KNOB 4 | **Count-in**: On or Off | On |
-| page 2, KNOB 1 | **Level**: how loud the loop plays, 0 to 100 (0 mutes it) | 100 |
-| page 2, KNOB 2 | **Beat**: On or Off, the metronome or the drums, as the SEQ menu's preset says ([Tempo and metronome](#9-tempo-and-metronome)). Called Metronome until 0.39. KNOB 3 and 4 do nothing on this page | Off |
-| OPT (GLO) tap | **what the keys do** in the menu: play, or the loop shortcuts (below). The bottom line says which. The Options do not open from here | play |
-| EDIT | the **loop editor** ([below](#the-loop-editor)) | |
-| SEQ | leaves the PLAY menu, back to the main screen (its light is lit while the menu is open) | |
+| **PLAY** tap | play, from step 1 (`play`). With step entry on: the count-in, then play and record live | stop (`stop`); a recording ends |
+| **REC** tap | step entry on the selected track (`step entry`, REC lit); again: off (`steps recorded`) | record live on the selected track (`recording`, REC blinking); again: stop recording, play on (`recording done`) |
+| **REC** held | undo (`undo`; `nothing to undo`) | the same |
+| **PLAY** held | the PATTERN menu | the same |
 
-While a loop records or plays, the middle of the menu is a timeline: the bars, a line of marks for each layer, the
-playhead. These settings are kept by a global save (SAVE held), like the rest of how the FM-1 is set up to play.
-(Until 0.17 SELECT set the length, Level was on KNOB 3 and the keys' job was also a cell on KNOB 4.)
+**Step entry** writes one step at a time, with nothing playing:
+- Each chord, note or drum you play is written at the cursor (the blinking step), and the cursor moves on. Keys
+  pressed together go on one step.
+- **OCT+** writes a rest (it empties the step) and moves on; **OCT-** goes back a step. The cursor starts on step 1 and
+  wraps at the track's end.
+- In the GRID, a tap on a step moves the cursor there.
+- The foot reads `OCT-: back · OCT+: rest · REC: done`.
 
-- **Length.** Free: REC arms, the first chord starts the take, and it is as long as you play. With a number of bars,
-  REC starts a one-bar count-in (the screen counts the beats down inside a red ring, with a click), then records
-  exactly that many bars and plays by itself. Ending such a take early rounds it up to whole bars.
-- **Rate** makes the loop run faster or slower against the tempo: x2 plays it twice in the time it took to record, x1/2
-  takes twice as long. The loop stays locked to the clock: it does not drift, and a loop that is a whole number of
-  bars long starts on a beat again at every rate but two (at x3/4 and x1.5 its start falls between the beats for some
-  of its rounds, as three against four does). The slow end, x1/6, x1/8, x1/12 and x1/16, is for long loops: at x1/16
-  the loop takes sixteen times as long, so a one-bar loop lasts sixteen bars. The pitch never changes; the sound, the bass, the performance mode and
-  the effects are the ones of now. **Changing it while the loop plays takes effect when the loop next starts**, so
-  nothing jumps or cuts off in the middle; stopped, it applies at once. The metronome, the count-in and MIDI clock out
-  stay the tempo's. The dial in the top line and the timeline follow the loop's own time. If you record while the
-  rate is not x1, the take is stored so that it plays back, at that rate, exactly as you played it; Length then counts
-  the loop's own bars (at x2, a 4-bar take lasts 2 bars of the metronome).
-- **Count-in** Off skips the count: with a number of bars the take then starts the moment you tap REC.
-- **Quantize** moves the starts of the chords to the nearest grid point when a take you played ends. It has no part in
-  Step entry or the loop editor, whose steps are always sixteenths: while the record mode is Step the cell reads
-  `1/16`, greyed, and KNOB 3 answers `Step: always 1/16` (your Quantize setting is kept for the other modes).
-- **The keys.** `keys: play` (the default): the keys play as usual with the menu open. Tap OPT for `keys: loops`
-  (OPT lit): the white keys D4 to F5 pick slots 1 to 10, D#4 held for a second clears the loop (`hold to clear`,
-  then `loop cleared`), F#4 is undo. Tap OPT again to play.
+**Live recording** writes what you play into the track as it plays:
+- A chord or a note goes on the **nearest step**: the one playing, or the next if you are past its middle. Its length
+  is how long you held it, to a quarter of a step; its velocity is kept. It replaces what that step held (on T4 the
+  drum is added to the step's).
+- Each pass adds to the track until you tap REC again or stop.
+- To record from the start with a count-in: tap REC (step entry), then PLAY. With Count-in on (PATTERN menu, Metronome page)
+  one bar of clicks comes first.
 
-### Record modes
+**Undo** (REC held) takes back the last thing done to a track as a whole: a step entry or a live recording (all of it,
+since REC; on T1 or T2, with the bass that went into T3), a track cleared, T4 filled from the map; or the whole pattern cleared ([below](#the-pattern-menu)). Held again, it puts it back. There is one level, and editing a
+step with the GRID is not undone.
 
-The record mode decides what a REC tap does when nothing is being recorded. You set it with ALGORITHM in the PLAY
-menu, or from anywhere but the sound editor with a shortcut: **hold GLO and tap REC**. Each tap goes to the next
-mode, Overwrite, Advance, Overdub, Replace, Step and round to Overwrite again, and a message names it
-(`Rec: Overdub`). The shortcut never starts, arms or stops a recording, and in the loop editor it does not clear the
-step (REC alone does that there). If you change the mode while you are recording, overdubbing or entering steps,
-with the shortcut or with the knob, what you are doing goes on and ends as it began; the new mode counts from the
-next REC.
+**PANIC** (OCT- and OCT+ together) stops the sequencer and ends a recording.
 
-| Mode | REC on an empty slot | REC when the slot holds a loop |
-| --- | --- | --- |
-| **Overwrite** | a new take | a new take that replaces the loop (it is replaced when the take starts) |
-| **Advance** | a new take | moves to the next slot (after 10 comes 1), saves the loop it leaves, and records a new take there |
-| **Overdub** | a new take | arms an overdub (it starts the loop if it was stopped): the next chord opens a new layer on top. REC ends the layer; LOOP ends it and stops |
-| **Replace** | a new take | as Overdub, but while you hold a chord the older chords under it are taken out. Undo brings them back |
-| **Step** | step entry | step entry (the loop there is replaced when you finish) |
+**The screen follows the selected track.** While the pattern plays, the chord name and the lit keys are the selected
+track's: T2's chords do not show while T1 is selected. Pick another track and its chord shows as soon as it sounds.
+Chords you play on the keys always show.
 
-While an overdub is armed or running the top line reads `Dub 3.2` (`Rep 3.2` for Replace).
+### The drums (T4)
 
-**Step entry** writes chords one step at a time, with no clock running, the way a step sequencer does. **A step is a
-sixteenth note: 16 steps are a bar** of 4/4 (12 in 3/4 and 6/8), and a pattern has up to **64 steps** (four bars). The
-PLAY menu shows the pattern as rows of 16 steps, the filled ones red, the cursor outlined, and the cursor's step
-number.
+<img src="manual/seq-drums.png" width="240" alt="The GRID on T4: P1 · T4 at the top; box 4 red; T4 Drums; two rows of sixteen steps, some red (KICK shown), others dark red; KICK and page 1/2 under them">
 
-- Play a chord and let go: it is written on the cursor's step, one step long, and the cursor moves on. You hear the
-  chord as you enter it.
-- **Each new root is a new step.** You can keep the chord key (MAJ, MIN, ..) held down and tap one root after another,
-  or latch the chord with LOCK and tap roots: every root you press after letting the last one go takes the next step.
-- Keys held **together** go on one step: a second root pressed while the first is still down, or a bass note under a
-  chord with Split Bass.
-- OCT+ is a rest (the cursor moves on). OCT- goes back one step; nothing is erased.
-- REC finishes and leaves the loop stopped (`steps recorded`); LOOP finishes and plays it.
-- With Length = **Free** the loop is exactly the steps you entered: three chords make a loop three steps long, up to
-  64. After the 64th the pattern is full: another chord is refused (`64 steps: full`).
-- With a Length in bars the pattern has that many bars (1 bar = 16 steps, 2 = 32, 4 = 64) and the cursor wraps at its
-  end. A pattern cannot be longer than 64 steps: with Length 8 or 16 bars, step entry uses 4 bars and says so (`Step:
-  4 bars (64 steps)`). Takes you play by hand keep the full 8 or 16 bars.
-- **Rate** scales the pattern like any loop: at x1 a step is a sixteenth, at x2 a thirty-second, at x1/2 an eighth.
-  At the slow end a step is long: a dotted quarter at x1/6, a half note at x1/8, three quarters at x1/12, and **a whole
-  bar at x1/16**, so 64 steps are 64 bars. A step's ratchet, its 1/4, 1/2 and 3/4 lengths and its condition stretch
-  with it (at x1/16 a ratchet x4 plays four quarter notes in the bar).
-- Quantize does nothing here (see above).
+With T4 selected, **C4 D4 E4 F4 G4** play KICK, SNARE, CLAP, HAT and OPEN (C5 to G5 the same); the other keys play
+nothing. The top line says `· T4`, so you can always see why the keys play drums.
+- In the GRID, T4's steps show one lane at a time, the one LANE picked (named under the grid); the steps with other
+  lanes are dark red. A tap toggles the lane shown in the step, the other lanes stay.
+- Held, a T4 step takes drums: each drum key played toggles its lane in the step.
+- **The kit.** With T4 selected, the View (Chord, Keyboard or Notes) shows the kit from the drummer's stool: each
+  piece lights up as its sound plays, from the steps, the keys or the beat; the open hat lifts the top cymbal.
 
-### The loop editor
+  <img src="manual/seq-kit.png" width="240" alt="The View with T4 selected: P1 · T4 at the top; the kit from behind, the hi-hat at the left, the snare, the kick's head in the middle, two rack toms, the floor tom, a CLAP pad at the top right; the kick and the hi-hat magenta">
+- **A velocity of 100 or more is an accent**: the drum's hard hit. The keys give their own velocity; a step's
+  Velocity (KNOB 3) sets it.
+- The snare and the clap are two lanes, each at its own level. The snare's Character still sets its sound.
+- **SEQ held** is the drums' layer, as before ([The drums](#the-drums)): the kit and its level, Kick, Snare, Hats and
+  the Mix pages set how T4 sounds. PRESETS (or GLO + SEQ) starts and stops **the drum machine**, the map's beat
+  playing by itself beside T4 (`drums on`). T4 and the drum machine share the kit: program a part in T4 and let the
+  machine play around it, or keep the machine off and T4 alone plays. The click is the PATTERN menu's (Metronome page,
+  Beat).
+- **Record the drum machine into T4** (new in 0.47-seq.10). With the drum machine on and T4 selected, PLAY, then REC:
+  what the machine plays goes into T4 as it plays, each hit on the nearest step, added to what the step holds. REC
+  again ends the take (REC held takes it back); then stop the machine (PRESETS left in the drums' layer) to hear T4
+  alone. The machine's snare goes on SNARE, or on CLAP when the snare's Character is past three quarters (a clap more
+  than a snare); its hats on HAT or OPEN; a step with an accent, or a hat, is written at velocity 110, the others at
+  90. On another track REC records that track and leaves T4 as it is.
 
-On the main screen, tap **SEQ**. The loop in memory is shown as a pattern of steps, and you can
-change it one step at a time. **SEQ goes round three places**: the main screen, the loop editor, the PLAY menu, and
-the main screen again. So from the editor one tap of SEQ is the PLAY menu (the slots, the record mode, Length, Rate,
-the metronome) and one more is back where you started. In the PLAY menu **EDIT** opens the same editor. (Outside the
-PLAY menu EDIT is the sound editor, as ever.) SEQ does not open the editor from another layer, the Options or the
-sound editor, and not while a take is being recorded (`end the take first`). **Hold SEQ** in the editor for the
-beat's menu (the metronome or the drums; new in 0.40): the editor closes under it.
+<img src="manual/seq-beat.png" width="240" alt="The drums' layer, Beat page: the map with its dot, the three drums' bars beside it, and the knob row Map X 50, Map Y 50, Density 50%, Chaos 0%">
 
-<img src="manual/loop-editor.png" width="240" alt="The loop editor, page Step: a row of sixteen steps, three red, the second outlined, a white bar along its foot and the next three; Am, step 2/16; cells Note len 4, Steps 16, Chance 100%, Velocity 100">
-<img src="manual/loop-editor-trig.png" width="240" alt="The loop editor, page Trig: the same row, the second step with two ticks at its top and a blue strip at its right; Am +2 under the grid; cells Ratchet x2, Condition 1:2, Voicing +2, Transpose A4">
+**Fill T4 from the map.** In the drums' layer, turn SELECT to the **Beat** page, set Map X, Map Y and Density (and each
+drum's Fill on its page), and press **OCT+**: T4 takes the map's beat, 32 steps (`T4 filled`). The kick goes on
+KICK, the snare on SNARE and CLAP, the hats on HAT, or OPEN where the map accents them; the accents are loud. T4's
+length becomes 32. REC held takes it back. Chaos plays no part in the fill.
 
-The grid is the same as in Step entry: **sixteenth-note steps, 16 to a row, four rows: all 64 steps of a pattern on one
-screen.** A red step has a chord or a note starting in it. A dark red step has nothing starting in it, but a longer
-note from an earlier step is still sounding there. Grey steps are empty. The outlined step is the selected one (the
-outline pulses, bright and dim); its chord is named under the grid, and if the step has a Voicing of its own, that
-follows the name in blue: `Am +2`. **That name is always the selected step's**, whether the loop plays or not; only
-while you hold keys down does it show the chord you are playing instead. While the loop plays, the step being played
-lights up white, and **the chord or note the loop is playing is named in blue at the left of the page's name**
-(`Step` or `Trig`, which stays where it is). It stays there until the next step that sounds, and goes when the loop
-stops.
+### The PATTERN menu
 
-What a step shows:
+**Hold PLAY.** It is a layer like the others: OCT-, HOME or PLAY held again closes it.
 
-- **The white bar is the selected step's length.** It starts on the selected step and runs along the foot of every
-  step its notes sound in: one step, one cell; four steps, four cells, on into the next row and round the loop's end
-  if the note is that long. A Note len of `1/4`, `1/2` or `3/4` is a bar a quarter, half or three quarters of the cell
-  wide. Only the selected step has a bar. An empty step has none.
-- **The colour is the velocity.** Red is the usual 100. Softer steps go darker and cooler, down to plum; louder ones
-  go lighter, up to peach.
-- **A strip down the right side is the Chance.** Yellow, and dimmer the less likely the step is: bright at 90 %,
-  nearly black at 10 %. At 100 % there is no strip. **If the step has a Condition the strip is blue** (and dimmer with
-  the Chance in the same way).
-- **Small ticks along the top are the Ratchet**: two, three or four of them.
+<img src="manual/pattern-menu.png" width="240" alt="The PATTERN menu: sixteen pattern boxes, 1 red; the pages T1 Chords, Pattern, Metronome; T1's steps; the knob row Length 16, Speed 1, Swing 50%, Mute Off; the foot keys: pattern, track · GLO + key: copy">
 
-| Control | In the loop editor |
-| --- | --- |
-| PRESETS | the **step**: the cursor, a step a click, round and round. The screen shows `step 2/16` and the chord in it. **While the loop is stopped, the step you land on plays**, as the loop would play it (its length, its voicing, its ratchet), so you can hear your way along the pattern; an empty step is silence, and the next click ends what is sounding. While the loop plays you hear the loop, not the step. Nothing is recorded by this. **GLO held + PRESETS** jumps 8 steps a click. (PRESETS never changes the sound or the slot while the editor is open) |
-| SELECT | the **page**: `Step` and `Trig`. The page's name is at the top, the bottom line begins `1/2` or `2/2` |
-| ALGORITHM | the selected step's **Voicing**, on either page. **GLO held + ALGORITHM** jumps between `Follow` and `0`: from either one a click gives the other; from any other value a click clockwise gives `0`, the other way `Follow`. (On the main screen GLO + ALGORITHM is the bass sound's engine; in the editor it is this) |
-| the keys | play a chord or a note: it **replaces** what is in the selected step, and you hear it. Keys pressed together all go into the step. **Only what you play goes in**, also while the loop plays: never the loop's own notes. The step has the chord as soon as you let the keys go, with LATCH on too. The cursor stays on the step; turn PRESETS to move on |
-| OCT-, OCT+ | the **octave**, as on the main screen: what you play into a step next is entered there |
-| REC tap | **clears** the selected step, its notes and its settings (REC does not record here) |
-| **Page 1, Step** | |
-| KNOB 1 | **Note len**: how long the selected step's notes sound: `1/4`, `1/2` or `3/4` of a step, then 1 to 64 steps. **Nothing else moves**: the other steps stay where they are and the loop keeps its length. The white bar along the foot of the selected step and the steps after it shows how far the note reaches |
-| KNOB 2 | **Steps**: the loop's length, 1 to 64 steps, a step a click. Shorter hides the last step, longer brings it back; past what there was, longer adds an empty step. **GLO held + KNOB 2** goes straight to the next of 8, 16, 32, 48 and 64 steps (in 3/4 and 6/8: 12, 24, 36, 48) |
-| KNOB 3 | **Chance**: how often the step plays, 100 % down to 10 % |
-| KNOB 4 | the step's **Velocity** |
-| **Page 2, Trig** | |
-| KNOB 1 | **Ratchet**: Off, x2, x3, x4: the step's notes are struck two, three or four times within the one step |
-| KNOB 2 | **Condition**: on which passes of the loop the step plays: Always, `1:2` `2:2`, `1:3` `2:3` `3:3`, `1:4` .. `4:4`, `1st`, `not 1st` |
-| KNOB 3 | **Voicing**: Follow, or a voicing of its own, -12 to +12 (the same as ALGORITHM; with GLO held: `Follow` / `0`) |
-| KNOB 4 | **Transpose**: moves the selected step's notes up or down, a semitone a click. A C major chord one click up is C# major. The cell shows the step's root note (`C#4`), and while you turn, how far you have moved it (`+1`) |
-| LOOP tap | play / stop, as ever, so you hear the edits in place. The cursor does not follow the playback; the white step does |
-| REC held | the looper's undo (see below) |
-| SEQ, EDIT (tap or hold), LOOP held | close the editor, back to the PLAY menu. Nothing to confirm: an edit is done when you make it. The bottom line says `SEQ: back` |
-| HOME | closes the editor and the PLAY menu: the main screen |
+- **The white keys pick the pattern**, 1 to 16 from F3 to G5. Lit: the pattern holds steps; blinking: the one open.
+  **PRESETS** steps through them too.
+- **The black keys T1 to T4 pick the track**, as in the GRID; **ALGORITHM** steps through them.
+- The strip at the top is the 16 patterns: filled holds steps, red is the one open, a small square marks changes not
+  saved yet. Under it, the selected track's steps.
+- **SELECT** turns the page:
 
-**Ratchet, Condition, Chance and Voicing belong to the step**: to everything that starts in it, the chord and, with
-Split Bass, the bass note. The grid shows them: ticks for the ratchet, the strip for the chance and the condition, the blue
-number after the chord for the voicing (above). An empty step has none of them (the cells show `-`); clearing a step clears them; playing new notes
-into a step keeps them.
+  | Page | KNOB 1 | KNOB 2 | KNOB 3 | KNOB 4 |
+  | --- | --- | --- | --- | --- |
+  | **the track's** (`T1 Chords` .. `T4 Drums`) | **Length**: 1 to 64 steps (GLO held: to the next page's end) | **Speed**: 1 (a step a bar) to 1/32 | **Swing**: this track's, 50 to 75 % | **Mute**: On (right) or Off (left), as the GRID's MUTE |
+  | **Pattern** | **Swing all**: sets every track's swing at once, 50 to 75 % (`mixed` once a track has its own) | **Transpose**: -12 to +12 | **Level**: how loud T1 to T3 play, 0 to 100 % (0: nothing plays, the drums included) | |
+  | **Metronome** | **Beat**: Off, Click or Drums (the drums' layer's preset and its on / off, [The drums](#the-drums)) | **Count-in**: On or Off | **Click**: the click's level, 0 to 100 | **Meter**: 4/4, 3/4, 6/8 |
 
-- **Ratchet.** x2, x3 or x4 strikes the step's notes that many times, evenly spaced inside the one step. Each strike
-  is as long as its share of the step; with a Note len of `1/2` it is half of that, so the strikes are short with gaps
-  between them. **With a Note len longer than one step, the last strike is held to the end of the note.** Ratchet x2
-  with Note len 2: a note half a step long, then one a step and a half long. Ratchet x4 with Note len 4: three notes
-  a quarter of a step long, then a fourth that lasts three and a quarter steps. The held note sounds over the steps
-  after it, as any long note does.
-- **Transpose.** It changes the notes stored in the step: every chord and note that starts in it, the bass note too,
-  moves by the same number of semitones. Nothing else changes: the chord type, its length, its Ratchet, Condition,
-  Chance and Voicing stay. It always moves by semitones, also with Key Mode on (Key Mode decides what the keys play,
-  not what is already in a loop). No note can go below the lowest or above the highest MIDI note: a click that would
-  take one there does nothing (`no higher`, `no lower`). There is no undo for it; turn it back.
-- **Condition.** `1:2` plays on the first of every two passes of the loop, `2:2` on the second; `1:3`, `2:3`, `3:3`
-  and `1:4` .. `4:4` the same over three and four passes. `1st` plays only the first time round, `not 1st` every time
-  but the first. The passes are counted from the moment the loop starts playing: stop and start, and it is pass 1
-  again.
-- **Chance.** 100, 90, 75, 60, 50, 40, 25 or 10 %: each pass, the step plays or stays silent by that chance. The
-  whole step decides together: its chord, its bass note and all the strikes of its ratchet. With a Condition as well,
-  both have to say yes.
-- **Voicing.** `Follow` is the voicing as it is set when the loop plays (KNOB 1 on the main screen), as every loop
-  plays. A number gives that step's chords their own voicing, whatever the live one is. Single notes and bass notes
-  have no voicing, so it does nothing to them.
-- **These four are kept for the first 64 steps of a loop.** In a take longer than that, the steps on its later pages
-  show `-` for them.
+  The pages were Track and Transport until 0.46-seq.3: the track's page held the pattern's Swing and Transpose, and
+  Transport the metronome and the Level.
 
-Things to know:
+- **Swing** delays every second step of a track by up to half a step (75 %); 50 % is straight. It moves only the
+  tracks whose steps are an eighth or shorter (1/8 to 1/32): a track of a chord a bar is never swung.
+- **Each track has its own swing** (new in 0.46-seq.7): swing the drums and keep T2 straight, for example. Set one on
+  its track's page (KNOB 3). **Swing all**, on the Pattern page, sets the four at once; it reads `mixed` once a track
+  has a swing of its own, and turning it from there sets them all again. Patterns saved before 0.46-seq.7 open with
+  their swing on every track, so they sound as they did.
+- **Choosing a pattern** while stopped opens it at once. While playing, it waits for the end of the bar (`next: P4`
+  on the top line) and starts there, every track from step 1. Stop before then and it is dropped.
+- **Copying the pattern** (new in 0.46-seq.2): hold GLO and press a white key. The open pattern, as it is now, is
+  copied into that one (`copied to P5`) and saved: at once, or when you stop if it is playing. Into a pattern that
+  holds steps it asks first (`copy over P5? OCT+`): OCT+ copies, OCT- or another key leaves it as it was. The open
+  pattern stays open, with its changes still to save.
+- **Clearing the pattern** (new in 0.46-seq.2): hold GLO and REC together for a second, here or anywhere but the sound
+  editor (`hold to clear P1`, then `P1 cleared`). Every track is emptied and the pattern is as new: 16 steps a track,
+  T1 to T3 at 1 (a bar a step) and T4 at 1/16, nothing muted, swing 50 %, no transpose. REC held brings it back, until you open another pattern.
 
-- **A long note sounds over the steps after it, and those steps still play.** A chord four steps long with another
-  chord on the next step: both sound together for three steps, as if you had held one and played the other. (The loop
-  plays up to eight chords at once; a ninth takes the place of the one that would end first.) A note longer than the
-  rest of the loop sounds on across the loop's start.
-- **A chord played on a step keeps that step's note length.** Set a step to 4 steps long, then try other chords on it:
-  each is 4 long. On an empty step a chord is 1 step long.
-- **A loop you played by hand** opens too, at any Quantize setting. Its chords are shown on the sixteenth grid: a chord
-  belongs to the step it starts in. **Nothing is moved**: a chord you played a little early or late keeps its exact
-  timing until you replace that step (the new chord starts on the step). Its Note len shows the steps it reaches into
-  (a part of a step counts as one, unless it is exactly a quarter, a half or three quarters of a step); turning
-  KNOB 1 to a whole number makes it end on the grid.
-- **A loop longer than 64 steps** (a long take) is shown 64 steps at a time; the cursor walks through all of it and the
-  screen follows (`step 70/128 · p2`). KNOB 2 can make such a loop shorter, not longer.
-- **A step loop made with an earlier 0.18 test build**, whose steps were as long as the Quantize value, plays as it
-  did. Here it shows on the sixteenth grid: quarter-note steps are a chord on every fourth step, 4 steps long.
-- **An empty step**: its Note len, Chance and Velocity cells, and the four on the Trig page, show `-`.
-- **An empty slot** opens as an empty pattern of the set Length (Free: one bar, 16 steps; 8 or 16 bars: 64 steps).
-  Leave without entering anything and the slot is empty again.
-- **Split Bass:** a note played on the bass side replaces the step's bass notes only, a chord on the other side only
-  the chords, as when recording.
-- **Steps hidden by KNOB 2** are kept only while the editor is open: when you close it they are gone. A save while it
-  is open writes the loop as it sounds.
-- **Undo.** There is no undo of a single edit. The first edit also folds the loop's layers into one (what a Replace
-  layer had taken out is gone for good), so after an edit REC held says `nothing to undo`. The way back is the last
-  save: **GLO + SAVE** brings the saved loop back. Opening the editor and closing it without an edit changes nothing.
-- Edits are in memory, like everything you record: hold SAVE to keep them.
+### Saving
 
-### Slots and saving
+The open pattern is in memory: what you change, you change there. Patterns are written to the FM-1's flash:
+- **By itself, once you stop** (new in 0.46-seq.9): when the open pattern has changes and the sequencer is stopped, it
+  is written as soon as nothing sounds and you have not touched the FM-1 for about 4 seconds (`saved`). That covers
+  a recording you just stopped and what you change while stopped (the GRID, the PATTERN menu, step entry). Waiting
+  for the quiet keeps the write (about 45 ms without sound) off a ringing note and off the next one you play. If you
+  switch off before that, the last changes are lost.
+- **When you leave a pattern** that has changes: at once when stopped; while playing, when you next stop (`saved`).
+- **SAVE held** (the global save, [What the FM-1 remembers](#what-the-fm-1-remembers)), with everything else. While the
+  pattern plays it waits for the stop (`saves at stop`).
+- **GLO + SAVE** held for a second brings back the pattern as last written, with everything else.
+- At power-on the FM-1 opens the pattern you had open: its number is stored by itself, like the Options (new in
+  0.46-seq.9; until then only SAVE held kept it).
+- Nothing is ever refused for room: all 16 patterns fit, every step of every track set.
+- Nothing is written while the sequencer plays, so it never interrupts the sound.
 
-There are ten slots. One loop is loaded at a time, and it lives in memory: **recording, overdubbing, undoing, clearing
-and editing change the loop in memory, not the slot.** The slot is written in two cases only:
+**Your old loops** are not converted and do not play here. A backup made before installing keeps them in its file
+(restored onto a looper firmware, they come back); on this firmware they are left out (`not used by this firmware`),
+and the device manager shows PATTERNS instead of LOOPS ([Backup and restore](#backup-and-restore), [The web device manager](#the-web-device-manager)).
 
-- **SAVE held** (the global save, [What the FM-1 remembers](#what-the-fm-1-remembers)): the loop goes to its slot
-  with everything else. The PLAY menu shows a small square in the corner of a slot whose loop has changes not saved
-  yet.
-- **When you move to another slot** (PRESETS in the PLAY menu, a white key with the keys on loops, or REC in
-  Advance mode): the loop you leave is saved to its slot first (`loop 2 · saved 1`), so a slot keeps what was
-  recorded in it. At once when the loop is stopped; when it plays, the switch happens at the end of the cycle
-  (`loop 2: next cycle`) and the loop left is written when the loop next stops.
+### MIDI clock
 
-So if you record over a loop you liked, it is not lost: **GLO + SAVE** held for a second brings back the loop as it
-was last saved, and so does switching off and on. And nothing is written while you record or play, so the looper
-never interrupts the sound by itself. (Until 0.17, and in the first 0.18 builds, a loop was saved every time it
-stopped.)
+As with the looper: with Options > MIDI Clock on Out (the default) the FM-1 sends clock at the tempo, and start and
+stop with PLAY. Incoming start, continue and stop (USB, Bluetooth, the TRS jack) work as PLAY, on Out or In. On In,
+the tempo follows the incoming clock and the steps keep time with its pulses.
 
-- Clearing a loop and saving (or leaving the slot) empties the slot.
-- SAVE held while a loop plays or a take is open waits: `saves at stop`, and it is written when the loop stops.
-- The SAVE-held `Loops` screen of 0.17 (Save / Load / Delete on the white keys) is gone. To copy nothing is needed
-  any more; to empty a slot, clear its loop and save.
+### Not there yet
 
-Limits: 512 chords in a loop over at most 32 layers; reaching the limit ends the take (`loop full`).
+- **Parameter locks** (a sound's setting held for one step), **song mode** (a chain of patterns) and copying a track
+  come later.
 
-Incoming start, continue and stop (USB, Bluetooth, and the FM-1's TRS jack) do what the LOOP (PLAY) button does,
-with MIDI Clock set to Out (the default) or In; Off ignores them. Start also starts the Arp and Pattern again from
-their first step. With MIDI Clock set to Out the FM-1 sends start and stop with the loop, except for a start or stop
-that came in: it is not sent back. Set to In, the tempo follows the incoming clock too, and the loop keeps time with
-the clock's pulses themselves: it stays with the master however long it plays, even at a tempo between two whole BPMs.
-Every pulse counts, however unevenly a computer or a USB cable delivers them (new in 0.37; until 0.36 pulses that came bunched
-together were dropped and the loop slid behind, GitHub issue 39), the pulse after a start is the loop's first beat,
-and with the same clock on two inputs (USB and the TRS jack) the first one is followed. If the pulses pause the loop
-waits for them; if the clock stops for more than a second without a stop, the loop plays on at the tempo.
-
-More detail: [LOOPER.md](LOOPER.md), [LOOPER-MODES.md](LOOPER-MODES.md).
+More detail: [SEQUENCER.md](SEQUENCER.md).
 
 ## 11. Sounds
 
@@ -1544,7 +1551,7 @@ small square after the name marks a factory preset you have saved over. The bott
 engine: `Hold OPT to change engine` (hold OPT, printed GLO, and turn PRESETS). **ALGORITHM** does the same for the
 bass, with `00 off` in front of the pool; its read-out is all orange and its bottom line is the same,
 `Hold OPT to change engine` (hold OPT and turn ALGORITHM: the bass part's engine). The line is there wherever
-holding OPT does change the engine, which from 0.19 includes the layers. Where it does not (the PLAY menu, the sound
+holding OPT does change the engine, which from 0.19 includes the layers. Where it does not (the PATTERN menu, the sound
 editor's picker, the save dialog, and for the chord sound the sound editor) the bottom line is the engine and the
 place instead (`FM6 · 02/25`) and nothing stands over the number.
 
@@ -1562,10 +1569,10 @@ engine; where the knob has another job, OPT leaves that job alone.**
 | Where | PRESETS alone | OPT + PRESETS | ALGORITHM alone | OPT + ALGORITHM |
 | --- | --- | --- | --- | --- |
 | the main screen (any view), the Options | chord sound | **chord engine** | bass sound | **bass engine** |
-| a layer: KEY, PERF, FX, BASS, SEQ (metronome), LOCK, the view menu | chord sound | **chord engine** (new in 0.19) | bass sound | **bass engine** (new in 0.19) |
+| a layer: KEY, PERF, FX, BASS, LOCK, the view menu | chord sound | **chord engine** (new in 0.19) | bass sound | **bass engine** (new in 0.19) |
 | the sound editor | opens the editor's preset picker | the same (the editor's picker) | bass sound | **bass engine** (new in 0.19) |
-| the PLAY menu | the loop slot | the loop slot | the record mode | the record mode |
-| the loop editor | the step | 8 steps a click | the step's Voicing | Voicing `Follow` / `0` |
+| the PATTERN menu | the pattern | the pattern | the track | the track |
+| a step held in the GRID | chord sound | **chord engine** | the step's Voicing | Voicing `Follow` / `0` |
 | the editor's picker (EDIT held, or PRESETS in the editor) | its presets | its presets | bass sound | bass sound |
 | the save dialog | chord sound | chord sound | bass sound | bass sound |
 
@@ -1671,7 +1678,7 @@ as new only; on the other three it does nothing. OCT-, HOME or SAVE closes the m
   - If the engine has no favorite for that part, the knob steps through all of its sounds as usual and the yellow
     line reads `no favorites: all`.
   - Changing the engine (GLO + PRESETS, GLO + ALGORITHM) lands on that engine's first favorite.
-  - A MIDI program change, the Sound Manager and a loop's recorded sound changes are not filtered.
+  - A MIDI program change and the Sound Manager are not filtered.
 
 The marks, the types and the filter are kept by themselves, a moment after the FM-1 goes quiet (no SAVE held
 needed), and they are part of a backup. Deleting one of your sounds removes its mark and its type.
@@ -2057,7 +2064,7 @@ settings it holds. (This is remembered until power-off; a fresh start opens the 
   from anywhere. OCT+ on a setting does nothing (it only opens a group, and starts Calibrate, Forget Bluetooth and
   Reset Settings).
 - **The keys play**, exactly as on the view you opened the Options from: chords, LOCK, Key Mode, the split, the
-  arpeggio, LATCH, and a loop being recorded takes what you play. Their lights show what plays, and OPT is lit while
+  arpeggio, LATCH, and a recording takes what you play. Their lights show what plays, and OPT is lit while
   the Options are open. So you can hold a chord and turn KNOB 1 to hear a setting change: Output between Classic and
   Clean, for one. KNOB 2 to 4, PRESETS and ALGORITHM also keep the jobs they have on the view. Only OCT- and OCT+ are
   different: they move through the groups (above) instead of shifting the octave. (Until 0.19 the white keys jumped
@@ -2103,7 +2110,7 @@ settings it holds. (This is remembered until power-off; a fresh start opens the 
 | **Raw Chord Sound** | Off, On | Off | On: the plain chord also plays on the chord sound, under an arpeggio or pattern. With no performance mode on, every note then sounds twice |
 | **MIDI Keys** | Off, ch 1 to ch 16 | Off | the channel whose notes 53 to 79 press the FM-1's keys F3 to G5, and notes 36 to 44 (a pad controller's first pads) the chord keys F3 to C#4 ([MIDI in](#midi-in-usb-bluetooth-and-the-trs-jack)); the MIDI Perform, MIDI Bass and MIDI Roots channels are skipped |
 | **MIDI Roots** | Off, ch 1 to ch 16 | Off | the channel whose every note is a root at its own pitch: a whole keyboard plays chords, with the chord keys held on the FM-1 or over MIDI Keys ([MIDI in](#midi-in-usb-bluetooth-and-the-trs-jack)); the MIDI Perform, MIDI Bass and MIDI Keys channels are skipped. Not on the SMK-37. New in 0.39 |
-| **MIDI Clock** | Off, Out, In | Out | Out: sends clock, and start / stop with the loop; incoming start / stop work as LOOP. In: follows the clock and start / stop |
+| **MIDI Clock** | Off, Out, In | Out | Out: sends clock, and start / stop with the sequencer; incoming start / stop work as PLAY. In: follows the clock and start / stop |
 | **MIDI CC** | Off, In, Out, In + Out | In | CCs on the sounds' parameters ([MIDI CC](#midi-cc-the-sounds-parameters)). In: a CC sets the parameter; Out: a knob turned on such a parameter sends its CC. Off: only CC 7, 91, 93 and 94 as before. New in 0.33 |
 | **Bluetooth** | Off, On | Off | MIDI over Bluetooth (on the SMK-37 too, in its builds after 0.41-smk37.1), the same MIDI as over USB ([Bluetooth MIDI](#bluetooth-midi)); the first On takes effect at the next power-on. The line under it says what the link is doing. Kept apart from the other settings (Reset Settings leaves it, a backup does not carry it; Flash Data clears it) |
 | **Forget Bluetooth** | | | OCT+ twice: the FM-1 forgets the computer it paired with. Forget the FM-1 on that computer too |
@@ -2150,14 +2157,14 @@ Anything else cancels: OCT-, HOME, turning SELECT to another entry, closing the 
   clock, USB Record, USB Level and USB Rate, Dual Core and the rest), Key Mode with its tonic, scale and Transpose, Single
   Notes and the split point, the KEY layer's keys, Key plays and Keyboard, the LOCK layer's two settings, the
   performance mode with all its parameters and whether it is on (the bass's back to Off), LATCH, the effects being on, the tempo, the
-  metronome, the looper's options (length, record mode, quantize, count-in, level, what its keys do), the bass
+  metronome, the sequencer's Count-in and Level, the bass
   behaviour and register, the view and its lock, and which sound each part plays: the chord part is on TINE EP
   again, the bass on DEEP SUB, and every engine is back at its first preset.
-- **Kept:** the sounds you saved and every patch and bank you loaded, the loops in their slots and the slot you were
-  on, and the panel calibration. Reset Settings never touches those; SAFE MODE's Flash Data is the entry that erases
+- **Kept:** the sounds you saved and every patch and bank you loaded, the patterns and the one you had open, and the
+  panel calibration. Reset Settings never touches those; SAFE MODE's Flash Data is the entry that erases
   data, and Calibrate the one that changes the panel table.
-- **What happens to what you were doing:** it ends like a PANIC: every note stops, a playing loop stops (it stays in
-  its slot; a take you were recording is dropped), LOCK and LATCH go off, the octave shift and the voicing return to
+- **What happens to what you were doing:** it ends like a PANIC: every note stops, the sequencer stops (its pattern
+  stays; a recording ends), LOCK and LATCH go off, the octave shift and the voicing return to
   0, the bass is off, the parts' Level and Pan and the effects' settings are back at their normal values, and a
   change to a sound you had not saved is gone. The FM-1 is then as a new unit is, and stays so over a power-off:
   the reset saves itself, no SAVE held is needed after it.
@@ -2188,7 +2195,7 @@ Off is not enough (or you cannot reach Options), install the **Single core** pac
 **Advanced** under the versions and choose **Hardware fallback > Single core** (from 0.22). It is the same firmware,
 built so that the second core is never started: every sound and feature is there, and with one core a very full
 chord with the bass can cost a voice, as with Dual Core Off. Options > Dual Core then reads `1 core build` (it
-cannot be changed there) and Options > Version reads `ChoralRoot 0.22 1-core`. Your settings, sounds, loops and
+cannot be changed there) and Options > Version reads `ChoralRoot 0.22 1-core`. Your settings, sounds, patterns and
 favorites stay when you move between the two packages, both ways; installing the standard package again (Install
 with Standard chosen, the default) puts Dual Core back as your settings say.
 
@@ -2197,17 +2204,17 @@ with Standard chosen, the default) puts Dual Core back as your settings say.
 **Saving is manual** (0.18). The FM-1 comes back, after switching off, as you last **saved** it, not as you left it.
 
 - **Hold SAVE** past the hold time, with no other button: the **global save**. Everything about how the instrument is
-  set up to play is stored as it is now, together with the loop in memory. The screen says `saved` (a green box).
+  set up to play is stored as it is now, together with the pattern in memory. The screen says `saved` (a green box).
   There is no question to answer.
 - **Hold OPT (GLO) and SAVE together for a second**: **revert**. The FM-1 goes back to the last global save, as if
-  you had switched it off and on: every note stops and the loop stops, as with PANIC; any layer, menu, dialog or
-  editor closes; then the saved state is there again, the loop of the saved slot included. The screen says
+  you had switched it off and on: every note stops and the sequencer stops, as with PANIC; any layer, menu, dialog or
+  editor closes; then the saved state is there again, the pattern as saved included. The screen says
   `reverted`. No question here either. Use it to try things and take them back: change a handful of settings, an
-  edit, a loop; then either hold SAVE to keep them, or GLO + SAVE to be where you were.
+  edit, a pattern; then either hold SAVE to keep them, or GLO + SAVE to be where you were.
 - **A SAVE tap** is still the save-preset dialog ([Saving](#saving)). Saving a sound as a preset is stored at
-  once, as before, and so is a loop when you move to another slot.
+  once, as before, and so is a pattern when you leave it.
 - **The Options are the exception: they are stored by themselves**, as every setting was until 0.17: a moment after
-  the instrument falls quiet (about two seconds without a change and without a sound), never while a loop plays and
+  the instrument falls quiet (about two seconds without a change and without a sound), never while the sequencer plays and
   never while a computer or phone records the FM-1's audio over USB (a save would leave a click in the recording; it
   is stored when the recording app lets go of the FM-1, or hold SAVE). So is the panel calibration. A revert does
   not touch the Options.
@@ -2215,36 +2222,37 @@ with Standard chosen, the default) puts Dual Core back as your settings say.
 | A global save keeps (SAVE held) | Stored by itself | Never kept, on purpose |
 | --- | --- | --- |
 | Key Mode, the tonic, the scale, Transpose; **Single Notes and the split point**; the KEY layer's keys (pick or play), Key plays, Keyboard and Numerals | **Options:** Play Style, Extension Addition, Secret Chords, 6th with 7th, Velocity | notes that were sounding, a chord LATCH was holding |
-| the performance mode, its parameters, and whether it is on; the bass's mode, its parameters, and each part's Off | MIDI Perform, MIDI Bass, MIDI Raw Chord, Raw Chord Sound, MIDI Clock | a playing loop: its slot is loaded, **stopped**. It never starts by itself |
-| LATCH; LOCK and what it latched; the LOCK layer's two settings | Motion, Chord Names, LEDs, Hold Time | a take you were recording |
+| the performance mode, its parameters, and whether it is on; the bass's mode, its parameters, and each part's Off | MIDI Perform, MIDI Bass, MIDI Raw Chord, Raw Chord Sound, MIDI Clock | a playing pattern: it is opened, **stopped**. The sequencer never starts by itself |
+| LATCH; LOCK and what it latched; the LOCK layer's two settings | Motion, Chord Names, LEDs, Hold Time | a recording |
 | the voicing on KNOB 1 and the octave shift | USB Record, USB Level, USB Rate, Dual Core, Output | an open layer, menu, dialog or editor: the FM-1 starts on the view |
-| the bass being on, its **behaviour**, register, level, and which sound it plays | the panel calibration | where you were in the editor, the KEY layer's and the PLAY menu's page |
+| the bass being on, its **behaviour**, register, level, and which sound it plays | the panel calibration | where you were in the editor, the KEY layer's and the PATTERN menu's page; the GRID and the track (T1 at power-on) |
 | the effects in full: on or off, the page picked, every cell of the reverb, the chorus and the delay, both parts' sends | | |
 | which sound each part plays and each engine's last place; **each part's sound as it is, with changes you have not saved as a preset**; the parts' Level and Pan | | |
-| the tempo; the metronome's time signature and level; the beat's preset and the drums: the kit, their level, the Beat page, each drum's knobs, sends, Level, Filter and Drive. **The beat itself (metronome or drums) is off at every power-on** (new in 0.40) | | |
-| the looper's settings (Length, **Rate**, Quantize, Count-in, Level, the record mode, what its keys do), the slot, and **the loop in memory** | | |
+| the tempo; the metronome's time signature and level; the beat's preset and the drums: the kit, their level, the Beat page, each drum's knobs, sends, Level, Filter and Drive. **The click is off at every power-on** (new in 0.40) | | |
+| the sequencer's Count-in and Level, and **the pattern in memory** (its tracks, steps, swing and transpose; also stored by itself, [Saving](#saving)) | **the pattern open** (new in 0.46-seq.9) | |
 | the **view** and its lock | | |
 
 Three settings can be reached both from the Options and from a layer: **Bass Behaviour** (the BASS layer), **Single
 Notes** and **Split Point** (the KEY layer, OPT + KNOB 1), and **View** (HOME, the view menu). They go with the layer:
 they are part of the global save, also when you set them in the Options. Everything else in the Options list is stored
-by itself. Saved presets, loaded patches and banks, and the loops of the other slots are stored when you make them
+by itself. Saved presets, loaded patches and banks, and the other patterns are stored when you make them
 and are not part of either column.
 
 **What you hear when you save.** Writing to the FM-1's memory stops the sound for about 45 ms for each thing that is
 written, and the global save writes at most three things: the settings, the state of the instrument (the sounds, the
-effects, the voicing ...), and the loop. Only what changed is written; a save with nothing changed writes nothing.
+effects, the voicing ...), and the pattern. Only what changed is written; a save with nothing changed writes nothing.
 In silence you hear nothing. Into a held chord or a ringing tail you hear one to three short gaps, about a twentieth
 of a second each; the sound goes on after them. The FM-1 does not wait for silence, because you pressed and expect it
-saved now. It never writes while a loop plays or a take is open: SAVE held then answers `saves at stop` and the save
-happens when the loop stops. What the FM-1 stores by itself (the Options) still waits for silence, always.
+saved now. It never writes while the sequencer plays or counts in: SAVE held then answers `saves at stop` and the save
+happens when it stops. What the FM-1 stores by itself (the Options, the pattern open and its changes) still waits for
+silence, always.
 
 - **A new FM-1**, or one that has never been saved, starts with the defaults.
 - **Options > Reset Settings** resets both columns and stores the result at once: no SAVE held is needed after it.
 - **An FM-1 updated from an earlier 0.18 build or from 0.17**: what it had stored is simply its last save.
 - After a PANIC nothing is stored: a PANIC is not a save.
 - The **update gesture** and a **backup** do not save for you either. Hold SAVE first if what you have set is to
-  survive the update or be in the backup. A backup holds the settings, the saved sounds and the loops; it does not
+  survive the update or be in the backup. A backup holds the settings, the saved sounds and the patterns; it does not
   carry the state of the instrument (the voicing, the edited sounds, the effects' cells ...), and after a restore the
   FM-1 starts from the restored settings (the saved sounds, the bass off).
 - In SAFE MODE nothing is read and nothing is saved (`safe mode: no saving`).
@@ -2266,7 +2274,7 @@ Over USB the computer sees one device, **ChoralRoot FM-1**: a MIDI port of that 
 | Bass | MIDI Bass, ch 2 | the bass line, or the bass's performance mode's notes |
 | Raw Chord | MIDI Raw Chord, Off | the plain chord as a block, whatever the performance mode does |
 
-With MIDI Clock set to Out (the default) the FM-1 also sends MIDI clock at the tempo, a start when the loop starts
+With MIDI Clock set to Out (the default) the FM-1 also sends MIDI clock at the tempo, a start when the sequencer starts
 playing and a stop when it stops. PANIC sends all notes off (CC 123). With MIDI CC set to Out or In + Out (the
 default is In) a knob turned on a sound's parameter sends its CC on the part's channel ([MIDI CC](#midi-cc-the-sounds-parameters)).
 
@@ -2292,7 +2300,7 @@ the same. The bass's notes are wherever its Behaviour and Register put them ([Ba
 A part whose channel is Off ignores MIDI in.
 
 If the computer is unplugged or goes to sleep while it holds notes, those notes stop (the FM-1 notices the USB
-connection going); the notes of the FM-1's own keys and the loop keep sounding.
+connection going); the notes of the FM-1's own keys and the sequencer keep sounding.
 
 **MIDI Keys** (Options > MIDI Keys, Off by default; new in 0.24): on that channel the notes 53 to 79 press the FM-1's
 own keys F3 to G5, exactly as the keybed does: the chord keys of the layout you chose, the roots, LOCK, the SUS
@@ -2305,7 +2313,7 @@ it switches MIDI Keys off).
 **MIDI Roots** (Options > MIDI Roots, Off by default; new in 0.39): on that channel every note is a root at its own
 pitch, from the lowest note to the highest, so a whole keyboard plays ChoralRoot's chords. It plays as the FM-1's
 root keys do: with the chord keys held (on the FM-1, or on pads over MIDI Keys), LOCK and LATCH, the play style,
-Key Mode, the bass, the arpeggio or pattern and the looper, and the home screen shows the chord's name, its notes and
+Key Mode, the bass, the arpeggio or pattern and the sequencer, and the home screen shows the chord's name, its notes and
 the lit keys as for a key press. The keyboard's own octave sets the pitch (OCT- and OCT+ do not move it), and the
 note's velocity plays it. A root played while the FM-1 chord keys wait for their SUS Window waits too, as a root key
 does. The notes play whatever layer or page is open. CC 120 and CC 123 let every root go; other messages on that
@@ -2562,7 +2570,7 @@ start-up is a normal USB device again and the computer, updates and backups alwa
 
 **Two FM-1s.** A plain USB-C to USB-C cable between them; A on USB Host, B as it is (any ChoralRoot). Notes go both
 ways: B plays what A sends on its Perform and Bass channels, and A what B sends. With A's MIDI Clock on Out and B's on
-In, B's tempo and loop follow A's start and stop; the other way round (B on Out, A on In) works too.
+In, B's tempo and sequencer follow A's start and stop; the other way round (B on Out, A on In) works too.
 
 ### USB audio recording
 
@@ -2605,7 +2613,7 @@ A page on the ChoralRoot site, next to the installer
 (<https://quixotic7.github.io/ChoralRootFM1/webapp/installer/manager.html>, Chrome or Edge), that shows what is
 stored on the FM-1 beside a library on the computer:
 
-- the pool of every engine as the FM-1 has it, and the ten loop slots;
+- the pool of every engine as the FM-1 has it, and the 16 patterns (the PATTERNS tab; a looper firmware's ten loop slots under LOOPS);
 - a library: sounds kept in the browser, files, and the factory sounds as packs;
 - Place (library to FM-1), Keep (FM-1 to library), Swap, Rename, Delete, drag to reorder, Undo;
 - Restore the factory presets your sounds replaced (the selected, one engine's or every engine's), and Delete all user
@@ -2613,7 +2621,7 @@ stored on the FM-1 beside a library on the computer:
 - selecting a row on the FM-1 side switches the FM-1 to that sound, so you hear it (this needs 0.16);
 - an on-screen keyboard, and Back up everything / Install a backup.
 
-It will not write while a loop plays ("Stop the loop on the FM-1 first"). Adding `?sim=1` to the address runs it
+It will not write while the sequencer plays ("Stop the loop or the sequencer on the FM-1 first"). Adding `?sim=1` to the address runs it
 against a simulated FM-1. More: [DEVICE-MANAGER.md](DEVICE-MANAGER.md).
 
 ### Backup and restore
@@ -2621,8 +2629,9 @@ against a simulated FM-1. More: [DEVICE-MANAGER.md](DEVICE-MANAGER.md).
 The installer page (<https://quixotic7.github.io/ChoralRootFM1/>) has **Back up** and **Restore**:
 
 - A backup is one `.json` file with everything stored on the FM-1: the settings, the saved sounds with their
-  patches, the ten loops, the FM6 voice bank and the CZ-1 banks.
-- Restore checks the file, writes it back and restarts the FM-1. Stop any loop first.
+  patches, the 16 patterns, the FM6 voice bank and the CZ-1 banks. A backup made with the
+  looper holds its ten loops instead: restored here, they are left out (`not used by this firmware`), the rest goes back.
+- Restore checks the file, writes it back and restarts the FM-1. Stop the sequencer first.
 - Install saves a backup before it writes, unless you skip it.
 - The page's Sounds section exports, imports, renames and deletes single sounds as files (FM6 voices also as DX7
   `.syx`, CZ-1 tones as Casio dumps). It also imports Elektron Digitone sounds as FM TONE: a `.dnsnd` file or a
@@ -2659,7 +2668,7 @@ always names the version it writes. **What is on my FM-1?** under it reads what 
 anything (ChoralRoot and its version, the stock firmware, Felucca, Melodee, or a firmware the page will not install
 over), and after an install it reads the version back.
 
-Your saved sounds, loops and settings are kept. What you have not saved is not: hold SAVE first.
+Your saved sounds, patterns and settings are kept. What you have not saved is not: hold SAVE first.
 Options > Version shows what is installed.
 
 **From 0.21 or older:** ChoralRoot 0.22 to 0.29.2 moved the 32 sounds of 0.21 and older into U001 to U032 the first
@@ -2671,7 +2680,7 @@ sounds: restore it on 0.29.2 and back up again.
 **Going back to an older version:** under the button, **Other versions** offers 0.21 down to 0.16. One click on
 one of them shows its date, what it brought and what going back to it means, and the button now says, for example,
 "Install ChoralRoot 0.21", with the going-back sentence above it. "Back to 0.22, the newest" undoes the choice. The
-install is the same. Your saved sounds and loops stay; what the older version does not know it ignores or plays
+install is the same. Your saved sounds stay (patterns only on a sequencer version, loops only on a looper one); what the older version does not know it ignores or plays
 without (0.21 has no P5 and no favorites and shows its own 32 sound slots; 0.18 and older have no
 Options > Output; the page has it for each version, from the "Going back" parts of the release notes). Beta releases
 are listed there too once you tick **Show beta releases** (the page remembers it in that browser); the button's
@@ -2729,12 +2738,12 @@ the wrong jobs, or a knob turns backwards.
 If ChoralRoot crashes twice in a row within 30 seconds of starting (switching off and on does not count), it starts
 in SAFE MODE: a yellow `SAFE MODE` screen, and `Safe mode` in red on the top line.
 
-- It plays with the factory sounds and default settings. What is stored on the FM-1 (settings, saved sounds, loops)
+- It plays with the factory sounds and default settings. What is stored on the FM-1 (settings, saved sounds, patterns)
   is ignored and left untouched, and nothing can be saved (`safe mode: no saving`).
 - The installer and Back up still work, so you can save a backup.
 - Switching off and on tries the stored data again.
 - Options opens on two extra entries. **Safe Mode** is information. **Flash Data**, OCT+ twice, erases the stored
-  settings, the saved sounds (all 128 user slots), the favourites and the loops (not the firmware) and restarts.
+  settings, the saved sounds (all 128 user slots), the favourites and the patterns (not the firmware) and restarts.
   (0.22 to 0.24-beta2 left the saved sounds in place.)
 - If SAFE MODE itself crashes twice in a row, the FM-1 falls back to the chip's USB boot (the `WL82 UBOOT1.00`
   disk); switch off and on.
@@ -2754,7 +2763,7 @@ whatever firmware is on the FM-1, even one that no longer starts; it backs up th
 installs any firmware's `.fwsc` package, ChoralRoot's included. The M-Bootloader replaces M-VAVE's bootloader and adds
 a way into download mode from the keys (hold REC while switching on) and a recovery menu (hold PLAY while switching on).
 
-1. In ChoralRoot's installer, press **Back up**: no other firmware can use ChoralRoot's sounds, loops or settings.
+1. In ChoralRoot's installer, press **Back up**: no other firmware can use ChoralRoot's sounds, patterns or settings.
 2. Start M-Flasher and connect the FM-1 directly with a USB data cable. With ChoralRoot running, M-Flasher's
    **DOWNLOAD MODE** button switches it over (ChoralRoot answers the same message as the stock firmware); with the
    M-Bootloader installed, you can also hold REC while switching on.
@@ -2777,7 +2786,7 @@ More: [BOOT-SAFETY.md](BOOT-SAFETY.md), [INSTALL-COMPAT.md](INSTALL-COMPAT.md), 
 | What you see or hear | Likely cause | What to do |
 | --- | --- | --- |
 | Keys or knobs do something unexpected | a layer or the editor is open (a button blinks), or the Options are (OPT is lit: SELECT, KNOB 1, OCT- and OCT+ are theirs; the keys play) | HOME |
-| The FM-1 behaves strangely and you cannot tell which setting it is | some option is not at its default | Options > Reset Settings, OCT+ twice: every setting back to default; your sounds, loops and the calibration stay ([Options](#14-options)) |
+| The FM-1 behaves strangely and you cannot tell which setting it is | some option is not at its default | Options > Reset Settings, OCT+ twice: every setting back to default; your sounds, patterns and the calibration stay ([Options](#14-options)) |
 | A layer will not go away | layers stay open by design | OCT- or HOME |
 | Plain root keys play chords | Key Mode is on (KEY lit, `Key: C`) | tap KEY |
 | Chords come out in the wrong key | Transpose is set (Geek Out shows `Trans`) | KEY layer, KNOB 3 back to 0 |
@@ -2791,8 +2800,8 @@ More: [BOOT-SAFETY.md](BOOT-SAFETY.md), [INSTALL-COMPAT.md](INSTALL-COMPAT.md), 
 | The chord sound is silent, the bass plays | Bass Behaviour is Solo (`Bass Solo`) | BASS layer, another behaviour, or tap BASS |
 | No bass | the bass is off (a new unit, a reset, or you switched it off) | tap BASS |
 | The bass layer's keys make no sound | its keys are on pick (`keys pick`, GLO lit) | tap GLO in the layer, or close it |
-| The loop plays but is silent | its Level is 0 | PLAY menu, page 2, KNOB 1 |
-| REC replaced my loop | the record mode is Overwrite | PLAY menu, ALGORITHM: Overdub. Before the first chord, REC again cancels |
+| The pattern plays but is silent | its Level is 0, or the track is muted | PATTERN menu, Pattern page, KNOB 3; the track's page, KNOB 4 (or in the GRID, MUTE: D#5) |
+| The keys play drums, or nothing | T4 is selected (the top line says `· T4`) | pick another track: in the GRID or the PATTERN menu, F#3 G#3 A#3 |
 | In step entry two notes land on the same step | they were held together | let go of the first before pressing the next; OCT- goes back |
 | Step entry says `64 steps: full` | a pattern has 64 steps at most | REC to finish; OCT- to go back and change a step |
 | HOME does not change the view | the view is locked | HOME held, KNOB 1: Lock Off |
@@ -2808,16 +2817,16 @@ More: [BOOT-SAFETY.md](BOOT-SAFETY.md), [INSTALL-COMPAT.md](INSTALL-COMPAT.md), 
 | After updating to 0.18 the reverb and the delay sound different | they are new, and start at their defaults | [FX](#8-fx) |
 | My edit is gone | unsaved changes are lost with the next sound, and at power-off unless you held SAVE | SAVE tap to make it a preset; SAVE held to keep the part as it is |
 | `no free slot` | all 128 saved sounds are used | delete one (SAVE held in the save dialog), or use the device manager |
-| A setting did not survive switching off | it was not saved: only the Options are stored by themselves (a moment after the instrument falls quiet, never while a loop plays or a computer records the FM-1's audio) | hold SAVE before switching off |
-| My loop is gone after switching off | loops are no longer saved when they stop | hold SAVE; moving to another slot also saves the loop you leave |
-| I recorded over a loop I liked | | GLO + SAVE held for a second: the loop as last saved is back (with everything else as last saved) |
-| SAVE held no longer shows the loop slots | it is the global save now | PLAY menu: PRESETS picks the slot; clear + save empties one |
-| `saves at stop` | SAVE was held while a loop played or a take was open: nothing is written then | stop the loop: `saved` |
+| A setting did not survive switching off | it was not saved: only the Options are stored by themselves (a moment after the instrument falls quiet, never while the sequencer plays or a computer records the FM-1's audio) | hold SAVE before switching off |
+| My pattern's changes are gone after switching off | the FM-1 was switched off within a few seconds of the stop or of the last change, or while something still sounded (until 0.46-seq.9 a pattern was saved only when you left it or with SAVE held) | wait for `saved` after you stop, or hold SAVE, before switching off |
+| I recorded over a track I liked | | REC held: the last recording, track or pattern clear, or fill is taken back; GLO + SAVE held for a second: the pattern as last saved (with everything else as last saved) |
+| My old loops are gone | the sequencer does not play loops | they are in a backup made before installing it; restored onto a looper version, they come back |
+| `saves at stop` | SAVE was held while the sequencer played: nothing is written then | stop it: `saved` |
 | The bass came on by itself at power-on | it was on at your last save (since 0.18 it comes back) | tap BASS, hold SAVE |
 | Every note sounds doubled and louder | Raw Chord Sound is On with no performance mode | Options > Raw Chord Sound: Off |
 | The screen shows the logo, or is black | three minutes, or ten, without input | touch anything |
 | `Safe mode` on the top line | SAFE MODE | see [SAFE MODE](#safe-mode) |
-| `FONTS MISSING` under the logo at power-on, the big type missing on the screens | the part of the firmware that holds the screens' type did not arrive (an install that was cut, or an older version installed in between) | install ChoralRoot again with the web installer: it writes what is missing; your sounds, loops and settings stay |
+| `FONTS MISSING` under the logo at power-on, the big type missing on the screens | the part of the firmware that holds the screens' type did not arrive (an install that was cut, or an older version installed in between) | install ChoralRoot again with the web installer: it writes what is missing; your sounds, patterns and settings stay |
 | The computer shows no audio input | USB Record is Off | Options > USB Record: On |
 | The FM-1 drops off USB for a second | USB Record or USB Rate was changed (`USB RECONNECTING`) | wait |
 | The computer offers 44.1 kHz only for ChoralRoot In | USB Rate is `44.1 kHz` (the default) | Options > USB Rate: `44.1 + 48 kHz` |
@@ -2842,13 +2851,13 @@ is the exception: held again it switches between the chords' and the bass's PERF
 | ENV | BASS | bass on / off | BASS layer: SELECT behaviour · KNOB 1 Behaviour · 2 Register · 3 Sound · 4 Level · GLO: the keys play / pick. Held + EDIT: edit the bass sound. Held + SAVE: save it. Held + ARP: the Bass PERF layer |
 | LFO | LOCK (Classic chord keys: LATCH) | LOCK on / off; GLO held + LFO: LATCH (Classic: latch on / off) | the LOCK layer: KNOB 1 Type key Clears / Keeps · KNOB 2 Ext keys Toggle / Pushed (Classic: nothing) |
 | EDIT | EDIT | the sound editor; in it: leave | the engine picker: SELECT engine · KNOB 1 presets · KNOB 2 init · the keys play · OCT+ keep · OCT- cancel |
-| GLO | OPT | Options (SELECT setting · KNOB 1 value). In the PLAY menu: its keys play / loops. In the KEY layer: its keys pick / play. In the editor: SHIFT latch | + **SAVE, both held 1 s: revert to the last save** · + PRESETS: engine · + ALGORITHM: bass engine (both wherever the knob alone is the sound: the main screen, the Options, the layers but PLAY; ALGORITHM in the sound editor too) · + KNOB 1: split point · + SELECT: click level · + SEQ: the beat (metronome or drums) on / off · + REC: the next record mode. In the editor: snap (held or latched); + EDIT: chord / bass sound. Held + a value knob anywhere: the value snaps |
+| GLO | OPT | Options (SELECT setting · KNOB 1 value). In the KEY layer: its keys pick / play. In the editor: SHIFT latch | + **SAVE, both held 1 s: revert to the last save** · + PRESETS: engine · + ALGORITHM: bass engine (both wherever the knob alone is the sound: the main screen, the Options, the layers but the PATTERN menu; ALGORITHM in the sound editor too) · + KNOB 1: split point · + SELECT: click level · + SEQ: the metronome on / off · + a track key in the GRID: clear the track · + REC, both held 1 s: clear the pattern. In the editor: snap (held or latched); + EDIT: chord / bass sound. Held + a value knob anywhere: the value snaps |
 | HOME | HOME | back; on the view: next view | 0.6 s: the view menu (SELECT view · KNOB 1 lock) |
-| SAVE | SAVE | the save menu: SELECT Overwrite / Save as new / Favorite / Favorites filter / Favorite type · KNOB 1 value · KNOB 2 filter · 3 type · 4 favorite · OCT+ saves · held 1 s: delete / reset | **the global save**: everything as it is now, and the loop (`saved`). With GLO, both held 1 s: revert (`reverted`) |
+| SAVE | SAVE | the save menu: SELECT Overwrite / Save as new / Favorite / Favorites filter / Favorite type · KNOB 1 value · KNOB 2 filter · 3 type · 4 favorite · OCT+ saves · held 1 s: delete / reset | **the global save**: everything as it is now, and the pattern (`saved`). With GLO, both held 1 s: revert (`reverted`) |
 | ARP | PERF | performance on / off, both parts (in its layers too) | PERF layer (the chords): SELECT mode (Off first) · KNOB 1-4 its parameters. With BASS (ENV) held: the Bass PERF layer, the same for the bass (Off, Follow, the modes). Held again in a PERF layer: the other part's |
-| SEQ | SEQ | the loop editor; in it: the PLAY menu; in the PLAY menu: leave. With GLO held: the beat on / off | its hold menu (the beat; from the loop editor too): ALGORITHM Preset (Metronome / Drums; the first page only) · PRESETS the beat on / off (not on the Mix pages) · KNOB 1 Level · 2 Meter · 3 Kit · 4 Beat · SELECT: Beat (Map X, Map Y, Density, Chaos), Kick, Snare, Hats (Tune, Decay, Character, Fill), Kick Mix, Snare Mix, Hats Mix (Chorus, Delay, Reverb, Level; PRESETS Drive, ALGORITHM Filter) · the keys play · a tap there: the beat on / off |
-| PLAY | LOOP | play / stop the loop; ends a take | PLAY menu: PRESETS slot · ALGORITHM record mode · SELECT page · page 1: KNOB 1 Length · 2 Rate · 3 Quantize · 4 Count-in · page 2: KNOB 1 Level · 2 Beat · GLO: its keys play / loops · SEQ: leave · EDIT: the loop editor (PRESETS step, heard while the loop is stopped, with GLO 8 steps · SELECT page · ALGORITHM the step's voicing · the keys replace it · REC clears it · OCT the octave · page 1: KNOB 1 Note len · 2 Steps, with GLO to 8 16 32 48 64 · 3 Chance · 4 Velocity · page 2: KNOB 1 Ratchet · 2 Condition · 3 Voicing · SEQ, EDIT or LOOP held: the PLAY menu · HOME: the view) |
-| REC | REC | record by the record mode; ends a take; cancels when armed. With GLO held: the next record mode | undo the last layer |
+| SEQ | SEQ | the GRID on / off: the white keys are the page's steps (tap: on / off; hold: play into it, KNOB 1 Note · 2 Length · 3 Velocity · 4 Chance, SELECT: 1 Ratchet · 2 Condition · 3 Voicing; ALGORITHM Voicing); the black keys T1 to T4, P1 to P4 (held: the track's end), MUTE, LANE. With GLO held: the drum machine on / off | the drums' layer: PRESETS the drum machine on / off (not on the Mix pages) · KNOB 1 Level · 2 Meter · 3 Kit · 4 the beat · SELECT: Beat (Map X, Map Y, Density, Chaos; OCT+ fills T5), Kick, Snare, Hats (Tune, Decay, Character, Fill), Kick Mix, Snare Mix, Hats Mix (Chorus, Delay, Reverb, Level; PRESETS Drive, ALGORITHM Filter) · the keys play · a tap there: the beat on / off |
+| PLAY | PLAY | play / stop the sequencer; with step entry on: the count-in, then record live | the PATTERN menu: the white keys or PRESETS the pattern (GLO + a white key: the open one copied there; OCT+ over one that holds steps) · the black keys or ALGORITHM the track · SELECT page · the track's: KNOB 1 Length · 2 Speed · 3 Swing · 4 Mute · Pattern: KNOB 1 Swing all · 2 Transpose · 3 Level · Metronome: KNOB 1 Beat (Off, Click, Drums) · 2 Count-in · 3 Click · 4 Meter |
+| REC | REC | stopped: step entry on / off (OCT+ a rest, OCT- back); playing: record live on / off | undo (held again: redo) |
 | OCT- | octave down | roots down an octave (to -2). In layers, menus, dialogs: back / cancel (closes). In step entry: back a step | in the editor, + a knob: clear that parameter's modulation |
 | OCT+ | octave up | roots up an octave (to +2). In layers, menus, dialogs: confirm (keep, save, do it); where there is nothing to confirm it closes, as OCT-. In step entry: a rest | |
 | OCT- + OCT+ | PANIC | all notes off | nothing more; with HOME as well, 5 s: update mode (a countdown from 2 s, let go to cancel) |
@@ -2878,8 +2887,8 @@ SELECT: the next lane. KNOB 1 to KNOB 4: the lane's values. PRESETS: the engine 
 | --- | --- | --- | --- | --- |
 | MASTER | volume | | volume | volume |
 | SELECT | tempo | click level | the layer's picker (KEY layer: its page; LOCK layer: tempo) | the lane |
-| PRESETS | chord sound | the chord sound's engine, wherever PRESETS alone is the chord sound: the main screen, the Options, the layers (PLAY menu: the slot, as without OPT; loop editor: 8 steps; the editor, its picker and the save dialog: as without OPT) | chord sound (PLAY menu: slot; loop editor: the step) | the engine picker |
-| ALGORITHM | bass sound (with BASS held: bass level) | the bass sound's engine, wherever ALGORITHM alone is the bass sound: the main screen, the Options, the layers, the sound editor (PLAY menu: the record mode, as without OPT; loop editor: the step's Voicing, `Follow` / `0`; the editor's picker and the save dialog: as without OPT) | bass sound (PLAY menu: record mode; loop editor: the step's Voicing; with BASS held: the BASS layer's Level) | bass sound |
+| PRESETS | chord sound | the chord sound's engine, wherever PRESETS alone is the chord sound: the main screen, the Options, the layers (PATTERN menu: the pattern, as without OPT; the editor, its picker and the save dialog: as without OPT) | chord sound (PATTERN menu: the pattern) | the engine picker |
+| ALGORITHM | bass sound (with BASS held: bass level) | the bass sound's engine, wherever ALGORITHM alone is the bass sound: the main screen, the Options, the layers, the sound editor (PATTERN menu: the track, as without OPT; a step held in the GRID: its Voicing, `Follow` / `0`; the editor's picker and the save dialog: as without OPT) | bass sound (PATTERN menu: the track; a step held in the GRID: its Voicing; with BASS held: the BASS layer's Level) | bass sound |
 | KNOB 1 | voicing (Full keyboard: the octave) | split point | the layer's first cell | the lane's first value |
 | KNOB 2 | bass register | | second cell | second value |
 | KNOB 3 | performance parameter | | third cell | third value |
@@ -2894,8 +2903,9 @@ SELECT: the next lane. KNOB 1 to KNOB 4: the lane's values. PRESETS: the engine 
 | LFO (a button) | LOCK (above). With LOCK on, the only latched type pressed again alone: off (single notes, the extensions kept) |
 | F3 to G5, Keyboard = Full | 27 single notes (no chord keys; LOCK on LFO, none in Classic); the split at F4. Key Mode on with Key plays Chords: the key's chords. Full K Shorts On: F3 to F5 notes, F#5 the chord keys, G5 chords on every key |
 | C4 to G5 | roots (Classic: D4 to G5) |
-| white roots D4 to F5, PLAY menu with its keys on loops (GLO) | loop slots 1 to 10 |
-| D#4, F#4, PLAY menu with its keys on loops | clear the loop (hold 1 s), undo |
+| white keys F3 to G5, the GRID | the steps of the page shown (tap: on / off; hold: set it) |
+| white keys F3 to G5, the PATTERN menu | patterns 1 to 16 |
+| C4 D4 E4 F4 G4 (and C5 to G5), T4 selected | KICK, SNARE, CLAP, HAT, OPEN |
 | white roots, naming a sound | letters and digits; D#4 a space; F#4 delete |
 | white roots D4 to B4, then C5, view menu | Chord, Keyboard, Notes, Geek Out, Scope, Geek Out 2; Lock |
 | white roots D4 to G4, BASS layer with its keys on pick (GLO) | the bass behaviour |
@@ -2915,7 +2925,7 @@ SELECT: the next lane. KNOB 1 to KNOB 4: the lane's values. PRESETS: the engine 
 | The sound editor in full | [EDITOR.md](EDITOR.md) |
 | The engines | [VA.md](VA.md), [FM6.md](FM6.md), [QUAD.md](QUAD.md) (FM TONE), [CZ1.md](CZ1.md), [PROPHET.md](PROPHET.md) (P5), [GRAIN.md](GRAIN.md) |
 | Presets and saved sounds | [PRESETS.md](PRESETS.md), [SOUNDS.md](SOUNDS.md) |
-| The looper | [LOOPER.md](LOOPER.md), [LOOPER-MODES.md](LOOPER-MODES.md) |
+| The sequencer | [SEQUENCER.md](SEQUENCER.md); the SMK-37's looper: [MANUAL-LOOPER.md](MANUAL-LOOPER.md), [LOOPER.md](LOOPER.md), [LOOPER-MODES.md](LOOPER-MODES.md) |
 | What is stored, and how | [SETTINGS.md](SETTINGS.md) |
 | The second core | [DUALCORE.md](DUALCORE.md) |
 | USB audio | [USB-AUDIO.md](USB-AUDIO.md) |

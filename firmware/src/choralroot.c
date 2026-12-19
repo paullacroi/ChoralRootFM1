@@ -94,6 +94,31 @@
 #define CV_ROWS 120u             /* gfx.c's canvas: cr_draw.c's strip and its two DMA buffers, 3 x 40 rows, are all this
                                   * unit draws on it (Felucca's graph strip took 124: 1920 B of POOL) */
 #endif
+#ifndef CR_SEQ
+#define CR_SEQ (!BOARD_SMK37) /* 1: the step sequencer (cr_seq.c, docs/SEQUENCER.md) in the looper's place: the FM-1's
+                                  * (the SMK-37 keeps the looper; the emulator too unless EMU_SEQ=1, emu_firmware.h) */
+#endif
+#if CR_SEQ && BOARD_SMK37
+#error "CR_SEQ: the step sequencer's GRID is the FM-1's keys (docs/SEQUENCER.md)"
+#endif
+#if CR_SEQ && !defined XD_N
+#define XD_N (24576u / CR_FX_DELAY_DS)   /* the delay's lines: 0.557 s, not 0.743 (cr_fx.c): 16 KB of POOL for the third
+                                          * synth part, T2's sound (the owner chose it, 0.46-seq.4: "Trois sons, delay
+                                          * à 0,55 s") */
+#endif
+#if CR_SEQ
+/* T1 and T2 each their sound (the owner chose it, 0.46-seq.4: "T1 et T2 qui ont chacun leur son, T3 pour la basse"):
+ * the chord engine's two lanes (cr_engine.h), and a third synth part that renders, part 2 (cr_out.c CR_PART_LANE), its
+ * engine state, patches and voice budget beside the chord's and the bass's (the delay's 16 KB above pay for it) */
+#ifndef CR_NLANE
+#define CR_NLANE 2
+#endif
+#define ENG_STATE_NPART 3u
+#define VA_NPART 3u
+#define QUAD_NPART 3u
+#define GRAIN_NPART 3u
+#define VB_NPART 3u
+#endif
 #ifndef FELUCCA_KEYCAPS
 #define FELUCCA_KEYCAPS 0        /* no Felucca keycaps (gfx.c's key hints, ui_keycaps.h): no cr_*.c draws one */
 #endif
@@ -247,13 +272,31 @@ static void cr_sense_probe_hook(uint32_t col, uint32_t v, uint32_t pressed);
 #include "cr_engine.c"
 #undef cr_param_t
 #include "cr_loop.h"
+#if CR_SEQ
+#include "cr_seq.h"
+#include "cr_seq.c"              /* the step sequencer: the engine's loop voices, ticked with it */
+#else
 #include "cr_loop.c"             /* the looper: the engine's loop voices, ticked with it */
+#endif
 #include "cr_out.c"              /* streams -> parts 0 / 1 and MIDI; the engine's clock and input queue */
 static void mix_block(int32_t *out, uint32_t n)   /* the audio ISR's block: the engine first, then the mix */
 {
     CR_PROF_START();             /* the ISR's stages (cr_cpu1.h): the tick from here to fx.c's parts */
     cr_audio_block(n);
-#if CR_DRUMS
+#if CR_DRUMS && CR_SEQ
+    if (csq.dstep) {             /* the drum machine's step due in this block (cr_seq.c sq_tick1: the click's grid) */
+        crd_beat_step(csq.dstep - 1u);
+        csq.dstep = 0;
+        if (crd_mlanes)          /* (REC on T4: written into it, 0.47-seq.10) */
+            cr_seq_beat_rec(&csq, crd_mlanes, crd_macc);
+    }
+    if (csq.dhit) {              /* T4's hits due in this block (cr_seq.c: its steps, a drum key) */
+        crd_hits(csq.dhit, csq.dacc);
+        csq.dhit = csq.dacc = 0;
+    } else if (csq.state != SQ_PLAYING && !csq.drums) {
+        crd_now = 0;             /* (stopped: no step on the screens) */
+    }
+#elif CR_DRUMS
     if (crl.dstep) {             /* the drums' step due in this block (cr_loop.c crl_tick1: the loop's grid) */
         crd_beat_step(crl.dstep - 1u);
         crl.dstep = 0;

@@ -389,7 +389,8 @@
 const EMBED_PACKS = (/*PACKS*/null);
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-const SIM_ARG = new URLSearchParams(location.search).get("sim"), SIM = SIM_ARG === "1" || SIM_ARG === "pool";   // ?sim=pool: a 0.22 FM-1 (128 slots)
+const SIM_ARG = new URLSearchParams(location.search).get("sim"), SIM = SIM_ARG === "1" || SIM_ARG === "pool" || SIM_ARG === "seq";   // ?sim=pool: a 0.22 FM-1
+// (128 slots); ?sim=seq: the step sequencer's firmware (0.46-seq: its 16 patterns in the loops' place)
 // ?sim=pool&fw=0.29: the simulated FM-1 says that version (the FM TONE version gate, 3y211, 3y219: 0.29 takes version 6);
 // ?sim=pool&ju06=0: a firmware without JU-06 (engine 17: its sounds go in as VA sounds)
 const SIM_JU06 = new URLSearchParams(location.search).get("ju06") !== "0";
@@ -397,6 +398,8 @@ const SIM_FW = /^\d+\.\d+[\w.-]*$/.test(new URLSearchParams(location.search).get
 const PORT = MANAGER_PORT_RE;                  // "ChoralRoot FM-1", or the "FM-1" macOS keeps for the device (issue 32)
 const COLORS = { 12: "#E63829", 15: "#F67918", 13: "#F6B600", 14: "#2950CD", 16: "#29B27B", 17: "#C77DD8", 2: "#29B27B", 3: "#F6F2EE", 5: "#E63829", 6: "#F67918", 7: "#F6B600", 9: "#29B27B", 11: "#9A999A" };
 const colorOf = (e) => COLORS[poolOf(e)] || "#6A696A";
+// the slots tab ("loops"): the FM-1's loops, or its patterns where it runs the step sequencer (fm1manager.js slotKind)
+const sk = () => slotKind(session), skType = () => sk(), skName = () => (sk() === "pattern" ? "pattern" : "loop slot");
 const TAB0 = (new URLSearchParams(location.search).get("tab") || "").toUpperCase();   // ?tab=loops / ?tab=CZ-1: the tab to open on
 const ui = { tab: TAB0 === "LOOPS" ? "loops" : ENGINE_NAMES.indexOf(TAB0) >= 0 && MANAGER_ENGINES.includes(ENGINE_NAMES.indexOf(TAB0)) ? ENGINE_NAMES.indexOf(TAB0) : 12,
   dev: { sel: new Set(), anchor: null, primary: null }, lib: { sel: new Set(), anchor: null, primary: null }, focus: "dev",
@@ -429,7 +432,8 @@ const engines = () => managerEngines(connected() ? session.objs : null, connecte
 function renderTabs() {
   if (ui.tab !== "loops" && !engines().includes(ui.tab)) { ui.tab = 12; clearSel("dev"); }
   const tabs = engines().map((e) => `<button role="tab" data-e="${e}" style="--tc:${colorOf(e)}" aria-selected="${ui.tab === e}">${esc(ENGINE_NAMES[e])}</button>`);
-  tabs.push(`<button role="tab" data-e="loops" style="--tc:#F6F2EE" aria-selected="${ui.tab === "loops"}">LOOPS</button>`);
+  tabs.push(`<button role="tab" data-e="loops" style="--tc:#F6F2EE" aria-selected="${ui.tab === "loops"}">${sk() === "pattern" ? "PATTERNS" : "LOOPS"}</button>`);
+  document.querySelector('[data-v="sounds"]').textContent = sk() === "pattern" ? "SOUNDS & PATTERNS" : "SOUNDS & LOOPS";
   $("eng-tabs").innerHTML = tabs.join("");
   $("dev").style.setProperty("--c", ui.tab === "loops" ? "var(--cream)" : colorOf(ui.tab));
   const used = connected() ? usedSlots(session.objs) : 0;
@@ -439,7 +443,7 @@ function renderTabs() {
 }
 function devRows() {
   if (!connected()) return [];
-  return ui.tab === "loops" ? managerLoops(session.objs) : managerPools(session.objs, { firmware })[ui.tab];
+  return ui.tab === "loops" ? kindRows(sk(), session.objs) : managerPools(session.objs, { firmware })[ui.tab];
 }
 const devSel = () => [...ui.dev.sel].sort((a, b) => a - b).map((i) => devRows()[i]).filter(Boolean);
 const devPrimary = () => (ui.dev.primary == null ? null : devRows()[ui.dev.primary] || null);
@@ -450,8 +454,8 @@ function renderDev() {
   if (ui.tab === "loops") {
     $("dev-rows").innerHTML = rows.map((l, i) =>
       `<li draggable="true" data-i="${i}" class="${l.used ? "user" : "init"}${cls(i)}${ui.swapFrom && ui.swapFrom.loop === l.slot ? " swap-src" : ""}">` +
-      `<span class="pos">${String(l.slot).padStart(2, "0")}</span><span class="nm">${l.used ? "holds a loop" : "empty"}</span>` +
-      `<span class="meta">${esc(loopSummary(l.header))}</span><span class="badge${l.used ? "" : " empty"}">L${String(l.slot).padStart(2, "0")}</span></li>`).join("");
+      `<span class="pos">${String(l.slot).padStart(2, "0")}</span><span class="nm">${l.used ? `holds a ${skType()}` : "empty"}</span>` +
+      `<span class="meta">${esc(kindSummary(sk(), l.header))}</span><span class="badge${l.used ? "" : " empty"}">${sk() === "pattern" ? "P" : "L"}${String(l.slot).padStart(2, "0")}</span></li>`).join("");
     return;
   }
   // the favourites' marks (object 23, read only): a yellow star before the name, as the FM-1 shows it; the type's letter
@@ -487,7 +491,7 @@ async function loadLibrary() {
 const fetchJson = async (url) => { const r = await fetch(url); if (!r.ok) throw new Error(`${url}: HTTP ${r.status}`); return r.json(); };
 function libVisible() {
   const loops = ui.tab === "loops";
-  return ui.libItems.map((it, i) => ({ it, i })).filter(({ it }) => loops ? it.type === "loop"
+  return ui.libItems.map((it, i) => ({ it, i })).filter(({ it }) => loops ? it.type === skType()
     : it.type === "sound" && (!$("lib-this").checked || it.pool === ui.tab ||
       (it.pool === JU06_ENGINE && ui.tab === 13 && connected() && !ui.ju06)));   // (JU-06 sounds: the VA's on a firmware without it)
 }
@@ -497,13 +501,13 @@ const libPrimary = () => (ui.lib.primary == null ? null : ui.libItems[ui.lib.pri
 function renderLib() {
   const vis = libVisible();
   if (!vis.length) {
-    const what = ui.tab === "loops" ? "loops" : $("lib-this").checked ? `${ENGINE_NAMES[ui.tab]} sounds` : "sounds";
+    const what = ui.tab === "loops" ? `${skType()}s` : $("lib-this").checked ? `${ENGINE_NAMES[ui.tab]} sounds` : "sounds";
     $("lib-rows").innerHTML = `<li class="empty-note" style="display:block">No ${esc(what)} here. ${ui.libSrc === "browser" ? "Keep sounds from the FM-1, or add files (sound files, packs, .syx, Digitone .dnsnd and .syx dumps, Digitone II .dn2pst and .dn2snd, Juno-106 .syx, backups, loop files)." : ""}</li>`;
     return;
   }
   $("lib-rows").innerHTML = vis.map(({ it, i }, n) => `<li draggable="true" data-i="${i}" class="user${ui.lib.sel.has(i) ? " sel" : ""}"><span class="pos">${String(n + 1).padStart(2, "0")}</span>` +
-    (it.type === "loop"
-      ? `<span class="nm">${esc(it.name)}</span><span class="meta">${esc(loopSummary(it.header))}</span><span class="chip" style="--tc:#F6F2EE">LOOP</span></li>`
+    (it.type === "loop" || it.type === "pattern"
+      ? `<span class="nm">${esc(it.name)}</span><span class="meta">${esc(kindSummary(it.type, it.header))}</span><span class="chip" style="--tc:#F6F2EE">${it.type.toUpperCase()}</span></li>`
       : `<span class="nm">${esc(it.name)}${it.file && it.file.factory ? `<span class="over">factory ${String(it.file.position).padStart(2, "0")}</span>` : ""}` +
         ((n) => (n ? `<span class="notes" title="${esc(n.notes.join("\n"))}">${esc(n.from)}: ${esc(n.notes.join("; "))}</span>` : ""))(importNotes(it)) + `</span>` +
         `<span class="meta">${it.patch ? esc(it.kind) + " patch" : "macros"}</span><span class="chip" style="--tc:${colorOf(it.engine)}">${esc(retiredNote(it.engine) || ENGINE_NAMES[it.engine])}</span></li>`)).join("");
@@ -532,7 +536,7 @@ function pick(side, i, e, order) {
 function refresh() {
   const c = connected() && !ui.busy, loops = ui.tab === "loops", d = devSel(), dp = devPrimary(), l = libSel(), lp = libPrimary();
   const free = freeSlots(), overUser = dp && dp.type === "user" && lp && lp.pool === dp.engine && l.length === 1;
-  const placeOk = c && l.length && (loops ? l.every((x) => x.type === "loop") && dp && l.length === 1 : l.every((x) => x.type === "sound") && (free >= 1 || overUser));
+  const placeOk = c && l.length && (loops ? l.every((x) => x.type === skType()) && dp && l.length === 1 : l.every((x) => x.type === "sound") && (free >= 1 || overUser));
   $("place").disabled = !placeOk;
   $("place").textContent = !loops && c && l.length && !free && !overUser ? "no free slot" : l.length > 1 ? `Place ${l.length} →` : "Place →";
   $("place").title = !loops && c && !free ? "No free slot: delete or overwrite a user sound first" : "Put the library's selected sounds into the FM-1";
@@ -570,7 +574,7 @@ function refresh() {
   $("delete").textContent = !loops && d.length === 1 && d[0].overwrites ? "Reset to factory" : d.length > 1 ? `Delete ${d.length}` : "Delete";
   const fileSel = onLib ? l.length : !loops && d.filter((r) => keepable(ui.fpacks, r)).length === d.length ? d.length : loops && d.every((r) => r.used) ? d.length : 0;
   $("save-file").disabled = !fileSel;
-  $("save-midi").hidden = !loops;
+  $("save-midi").hidden = !loops || sk() === "pattern";   // (a pattern as MIDI: not yet)
   $("save-midi").disabled = !midiLoops().length;
   $("save-pack").disabled = !(onLib ? l.length && l.every((x) => x.type === "sound") : !loops && d.length && d.every((r) => keepable(ui.fpacks, r)));
   $("save-file").title = $("save-pack").title = !onLib && noFile ? P5_NO_PACK : "";
@@ -590,7 +594,7 @@ async function readDevice(msg = "Reading the FM-1…") {
     await session.read(progress);
     let np = "";                                  // (the progressions, where the firmware lists them)
     if (progressionsListed(session)) { try { np = `, ${progDecode(session.objs.get(PROG_ID)).filter((p) => !progIsEmpty(p)).length} progressions`; } catch (_) { np = ""; } }
-    say(`${firmware || "FM-1"} read: ${usedSlots(session.objs)} user sounds, ${managerLoops(session.objs).filter((l) => l.used).length} loops${np}.`);
+    say(`${firmware || "FM-1"} read: ${usedSlots(session.objs)} user sounds, ${kindRows(sk(), session.objs).filter((l) => l.used).length} ${skType()}s${np}.`);
   }
   catch (e) { say(e.message, "err"); }
   finally { ui.busy = false; progress(0, 0); renderAll(); }
@@ -644,11 +648,12 @@ async function attach() {
   await readDevice();
 }
 async function startSim() {
-  const pool = SIM_ARG === "pool";
-  const ver = SIM_FW || (pool ? "0.22" : "0.15");
+  const seq = SIM_ARG === "seq", pool = SIM_ARG === "pool" || seq;
+  const ver = SIM_FW || (seq ? "0.46-seq.1" : pool ? "0.22" : "0.15");
   // (?sim=1&prog=0: a firmware without progressions, object 24 not listed)
   const noProg = (ids) => (new URLSearchParams(location.search).get("prog") === "0" ? ids.filter((id) => id !== PROG_ID) : ids);
-  sim = pool ? makeSimFM1(simObjects(30, true), { version: `ChoralRoot ${ver}`, ids: noProg(SIM_POOL_IDS), ju06: SIM_JU06 }) : makeSimFM1(simObjects(30), { version: `ChoralRoot ${ver}`, ids: noProg(CR_BACKUP_IDS), ju06: false });
+  sim = seq ? makeSimFM1(simPatterns(simObjects(30, true)), { version: `ChoralRoot ${ver}`, ids: noProg(SIM_SEQ_IDS), ju06: SIM_JU06 })
+    : pool ? makeSimFM1(simObjects(30, true), { version: `ChoralRoot ${ver}`, ids: noProg(SIM_POOL_IDS), ju06: SIM_JU06 }) : makeSimFM1(simObjects(30), { version: `ChoralRoot ${ver}`, ids: noProg(CR_BACKUP_IDS), ju06: false });
   firmware = `ChoralRoot ${ver} (simulated)`; $("fw").textContent = firmware; $("connect").hidden = true;
   setConn("sim", "simulated FM-1"); $("needs").textContent = "Simulator: a pretend FM-1 in this page. Writes change it only until the page reloads.";
   session = new ManagerSession(sim.request);
@@ -737,11 +742,10 @@ const keepOpts = () => ({ firmware, packs: ui.fpacks, ju06: connected() ? ui.ju0
 // Place: the library's selection into the FM-1; one sound onto a target row (over it), several as new sounds
 async function placeItems(items, target) {
   if (ui.tab === "loops") {
-    const slot = target ? target.slot : (managerLoops(session.objs).find((l) => !l.used) || {}).slot;
-    if (!slot) throw new Error("No empty loop slot: select one to replace");
-    const l = managerLoops(session.objs)[slot - 1];
-    if (l.used && !confirm(`Loop slot ${slot} holds a loop. Replace it?`)) return;
-    return run(`Place into loop slot ${slot}`, placeLoop(session.objs, slot, items[0].file), `Placed into loop slot ${slot}.`);
+    const rows = kindRows(sk(), session.objs), slot = target ? target.slot : (rows.find((l) => !l.used) || {}).slot;
+    if (!slot) throw new Error(`No empty ${skName()}: select one to replace`);
+    if (rows[slot - 1].used && !confirm(`${sk() === "pattern" ? "Pattern" : "Loop slot"} ${slot} holds a ${skType()}. Replace it?`)) return;
+    return run(`Place into ${skName()} ${slot}`, kindPlace(sk(), session.objs, slot, items[0].file), `Placed into ${skName()} ${slot}.`);
   }
   if (items.length > 1) {
     const res = managerPlaceAll(session.objs, items.map((it) => it.file), keepOpts());
@@ -757,14 +761,14 @@ async function placeItems(items, target) {
 async function keepRows(rows) {
   let n = 0;
   // (every file made before any is kept: a row that has none, a P5 factory program, stops it with nothing kept)
-  const files = rows.map((l) => ui.tab === "loops" ? keepLoop(session.objs, l.slot, { firmware }) : managerKeep(session.objs, l, keepOpts()));
+  const files = rows.map((l) => ui.tab === "loops" ? kindKeep(sk(), session.objs, l.slot, { firmware }) : managerKeep(session.objs, l, keepOpts()));
   for (const [k, l] of rows.entries()) {
     const file = files[k];
     const item = libraryItemsFromFile("kept.json", JSON.stringify(file))[0];
-    if (ui.tab === "loops") item.name = `loop ${l.slot} · ${new Date().toISOString().slice(0, 10)}`;
+    if (ui.tab === "loops") item.name = `${skType()} ${l.slot} · ${new Date().toISOString().slice(0, 10)}`;
     await store.add({ ...item, source: "This browser" }); n++;
   }
-  say(`Kept ${n} ${ui.tab === "loops" ? "loop" : "sound"}${n === 1 ? "" : "s"} in This browser.`);
+  say(`Kept ${n} ${ui.tab === "loops" ? skType() : "sound"}${n === 1 ? "" : "s"} in This browser.`);
   if (ui.libSrc === "browser") await loadLibrary();
 }
 $("place").addEventListener("click", act(() => placeItems(libSel(), devPrimary())));
@@ -839,21 +843,22 @@ $("rename").addEventListener("click", act(async () => {
 $("swap").addEventListener("click", () => {
   const l = devPrimary();
   if (ui.swapFrom) { ui.swapFrom = null; say("Swap cancelled."); }
-  else { ui.swapFrom = ui.tab === "loops" ? { loop: l.slot } : { row: l }; say(ui.tab === "loops" ? `Swap loop slot ${l.slot} with… select the other slot.` : `Swap ${l.name} with… select the other row.`); }
+  else { ui.swapFrom = ui.tab === "loops" ? { loop: l.slot } : { row: l }; say(ui.tab === "loops" ? `Swap ${skName()} ${l.slot} with… select the other one.` : `Swap ${l.name} with… select the other row.`); }
   renderDev(); refresh();
 });
 async function swapRows(from, target) {
   try {
-    if (from.loop) return await run(`Swap loop slots ${from.loop} and ${target.slot}`, swapLoops(session.objs, from.loop, target.slot));
+    if (from.loop) return await run(`Swap ${skName()}s ${from.loop} and ${target.slot}`, kindSwap(sk(), session.objs, from.loop, target.slot));
     await run(`Move ${from.row.name}`, managerDrop(session.objs, from.row, target), null, { engine: target.engine, pos: target.pos });
   } catch (e) { say(e.message, "err"); renderAll(); }
 }
 $("delete").addEventListener("click", act(async () => {
   const d = devSel();
   if (ui.tab === "loops") {
-    if (!confirm(`Delete ${d.length === 1 ? `the loop in slot ${d[0].slot}` : `${d.length} loops`}?`)) return;
-    let m = session.objs; for (const l of d) m = deleteLoop(m, l.slot).objs;
-    return run("Delete loops", { changed: diffOf(session.objs, m), objs: m }, `${d.length} loop slot${d.length === 1 ? "" : "s"} emptied.`);
+    const what = sk() === "pattern" ? (d.length === 1 ? `pattern ${d[0].slot}` : `${d.length} patterns`) : d.length === 1 ? `the loop in slot ${d[0].slot}` : `${d.length} loops`;
+    if (!confirm(`Delete ${what}?`)) return;
+    const m = kindDelete(sk(), session.objs, d.map((l) => l.slot)).objs;
+    return run(`Delete ${skType()}s`, { changed: diffOf(session.objs, m), objs: m }, `${d.length} ${skName()}${d.length === 1 ? "" : "s"} emptied.`);
   }
   const back = replacedRows(d).map((r) => r.overwrites);
   if (!confirm(d.length === 1 ? (d[0].overwrites ? `Delete ${d[0].label} ${d[0].name}? ${d[0].overwrites} comes back.` : `Delete ${d[0].label} ${d[0].name}?`)
@@ -865,7 +870,7 @@ const diffOf = (a, b) => MANAGER_IDS.filter((id) => { const x = a.get(id) || new
   .sort((p, q) => (p >= 40) - (q >= 40) || (p === 6 || p === 7) - (q === 6 || q === 7)).map((id) => ({ id, bytes: b.get(id) }));
 function selectedFiles() {
   if (ui.focus === "lib") return libSel().map((it) => it.file);
-  return devSel().map((r) => ui.tab === "loops" ? keepLoop(session.objs, r.slot, { firmware }) : managerKeep(session.objs, r, keepOpts()));
+  return devSel().map((r) => ui.tab === "loops" ? kindKeep(sk(), session.objs, r.slot, { firmware }) : managerKeep(session.objs, r, keepOpts()));
 }
 function savePack(files, deflt) {
   const name = prompt("Name of the pack", deflt);
@@ -877,13 +882,13 @@ function savePack(files, deflt) {
 $("save-file").addEventListener("click", act(async () => {
   const files = selectedFiles();
   if (files.length > 1 && files.every((f) => f.format === SOUND_FORMAT)) return savePack(files, "My sounds");
-  for (const f of files) download(f.format === LOOP_FORMAT ? loopFileName(f.slot || 0) : `${SOUND_FORMAT}-${String(f.name || "sound").replace(/[^A-Za-z0-9-]/g, "_")}.json`, JSON.stringify(f, null, 1));
+  for (const f of files) download(f.format === LOOP_FORMAT || f.format === PATTERN_FORMAT ? kindFileName(f) : `${SOUND_FORMAT}-${String(f.name || "sound").replace(/[^A-Za-z0-9-]/g, "_")}.json`, JSON.stringify(f, null, 1));
 }));
 $("save-pack").addEventListener("click", act(async () => savePack(selectedFiles(), "My sounds")));
 // the loops Save loops as MIDI takes: the FM-1's selected slots (keyed by slot number) or the library's selected loop
 // files (keyed 1..n in the list's order) -> [{key, name, bytes}]
 function midiLoops() {
-  if (ui.tab !== "loops") return [];
+  if (ui.tab !== "loops" || sk() === "pattern") return [];
   if (ui.focus === "lib") {
     const l = libSel();
     return l.length && l.every((x) => x.type === "loop") ? l.map((x, i) => ({ key: i + 1, name: x.name, bytes: readLoopFile(x.file).bytes })) : [];

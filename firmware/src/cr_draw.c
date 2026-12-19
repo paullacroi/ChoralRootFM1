@@ -2844,15 +2844,20 @@ static int32_t cr_lm_st_x(int32_t per, int32_t c)
  * the cells from lm_slot to it */
 static void cr_lm_slots(const cr_screen_t *s, uint16_t col)
 {
+#if defined(CR_SEQ) && CR_SEQ
+    const int32_t n = s->lm_nslot ? s->lm_nslot : 10;   /* (the sequencer: 5 tracks or 16 patterns) */
+#else
+    const int32_t n = 10;
+#endif
     int32_t sel = s->lm_jump ? s->lm_jump - 1 : s->lm_slot, i, bot = 50;
     if (!cr_in_strip(28, 56)) return;
-    for (i = 0; i < 10; i++) {
+    for (i = 0; i < n; i++) {
         int on = i == sel, full = (s->lm_used >> i) & 1u;
-        int32_t x16 = 96 + i * 3696 / 10, w16 = 321, top = on ? 29 : 34, cx = x16 * 16 + w16 * 8;   /* cx: Q8 */
+        int32_t x16 = 96 + i * 3696 / n, w16 = 3696 / n - 48, top = on ? 29 : 34, cx = x16 * 16 + w16 * 8;   /* cx: Q8 */
         uint32_t npx = on ? 13u : 10u;
         char nb[3];
-        nb[0] = (char)(i == 9 ? '1' : '1' + i);
-        nb[1] = (char)(i == 9 ? '0' : 0);
+        nb[0] = (char)(i >= 9 ? '1' : '1' + i);
+        nb[1] = (char)(i >= 9 ? '0' + (i - 9) : 0);
         nb[2] = 0;
         if (full) {
             int32_t x0 = (x16 + 8) >> 4, x1 = (x16 + w16 + 8) >> 4;
@@ -2865,8 +2870,9 @@ static void cr_lm_slots(const cr_screen_t *s, uint16_t col)
         if (s->lm_dirty == i + 1)                    /* not saved yet: a 3 px square in the cell's top right corner */
             cr_frect((((x16 + w16 + 8) >> 4) - 6) * 16, (top + 3) * 16, 48, 48, full ? T_BG : on ? col : T_DIM);
     }
-    if (s->lm_jump && s->lm_jump - 1 != s->lm_slot && s->lm_slot < 10u) {   /* the hop: down, along, up into the target */
-        int32_t a = (96 + (int32_t)s->lm_slot * 3696 / 10) + 160, b = (96 + sel * 3696 / 10) + 160, y = bot * 16 + 40;
+    if (s->lm_jump && s->lm_jump - 1 != s->lm_slot && s->lm_slot < n) {   /* the hop: down, along, up into the target */
+        int32_t a = (96 + (int32_t)s->lm_slot * 3696 / n) + (3696 / n - 48) / 2, b = (96 + sel * 3696 / n) + (3696 / n - 48) / 2;
+        int32_t y = bot * 16 + 40;
         int32_t l = a < b ? a : b, r = a < b ? b : a;
         cr_frect(a - 16, bot * 16 + 8, 32, 48, col);
         cr_frect(l - 16, y - 16, r - l + 32, 32, col);
@@ -3427,6 +3433,62 @@ static void cr_ring_draw(const cr_screen_t *s)
     }
 }
 
+#if CR_SEQ
+/* CR_K_KIT (the View with the sequencer's T4 selected: cr_ui_seq.c cu_sq_kit): the kit as the drummer sees it from the
+ * stool. Back to front: the two rack toms, the kick's batter head low in the middle, the hi-hat on its stand at the left
+ * (its top cymbal lifted while the open hat sounds), the snare left of the kick, the floor tom at the right, the CLAP
+ * pad at the top right. A piece is grey, magenta while its sound plays (kit[]: the light fades); the toms never light */
+/* a filled ellipse, centre and radii Q4: cr_disc's samples, the rows scaled to a circle of radius rx */
+static void cr_oval(int32_t cx, int32_t cy, int32_t rx, int32_t ry, uint16_t c)
+{
+    int32_t x0 = (cx - rx) >> 4, x1 = (cx + rx + 15) >> 4, y0 = (cy - ry) >> 4, y1 = (cy + ry + 15) >> 4, i, j, dy[4];
+    uint32_t a, b;
+    if (y0 < cr_row0()) y0 = cr_row0();
+    if (y1 > cr_row1()) y1 = cr_row1();
+    for (j = y0; j < y1; j++) {
+        for (b = 0; b < 4u; b++)
+            dy[b] = (j * 16 + CR_SS[b] - cy) * rx / ry;
+        for (i = x0; i < x1; i++) {
+            uint32_t n = 0;
+            for (b = 0; b < 4u; b++)
+                for (a = 0; a < 4u; a++) {
+                    int32_t dx = i * 16 + CR_SS[a] - cx;
+                    n += dx * dx + dy[b] * dy[b] <= rx * rx;
+                }
+            cr_blend(i, j, c, n * 16u);
+        }
+    }
+}
+/* a drum seen from above and behind, px: its head (rx, ry) at (x, y) in hc, its shell d deep under it */
+static void cr_kit_drum(int32_t x, int32_t y, int32_t rx, int32_t ry, int32_t d, uint16_t hc)
+{
+    cr_oval(x * 16, (y + d) * 16, rx * 16, ry * 16, T_LINE);
+    cr_fill(x - rx, y, rx * 2, d, T_LINE);
+    cr_oval(x * 16, y * 16, rx * 16, ry * 16, hc);
+}
+static uint16_t cr_kit_lit(const cr_screen_t *s, uint32_t k, uint16_t c)
+{
+    return s->kit[k] ? ux_mix(c, CR_MAG, (int32_t)s->kit[k] * 100 / 255) : c;
+}
+static void cr_p_kit(const cr_screen_t *s)
+{
+    uint32_t open = s->kit[4] != 0u;
+    uint16_t hat = cr_kit_lit(s, open ? 4u : 3u, ux_mix(T_MID, CR_YELLOW, 35)), pad = cr_kit_lit(s, 2u, T_LINE);
+    cr_kit_drum(92, 100, 24, 8, 14, T_DIM);                    /* the rack toms */
+    cr_kit_drum(148, 100, 24, 8, 14, T_DIM);
+    cr_disc(120 * 16, 182 * 16, 46 * 16, T_LINE);              /* the kick: its hoop, its head, the beater's patch */
+    cr_disc(120 * 16, 182 * 16, 40 * 16, cr_kit_lit(s, 0u, T_MID));
+    cr_disc(120 * 16, 194 * 16, 7 * 16, T_LINE);
+    cr_fill(39, 104, 3, 96, T_LINE);                           /* the hi-hat: its stand, its two cymbals */
+    cr_oval(40 * 16, 104 * 16, 30 * 16, 5 * 16, hat);
+    cr_oval(40 * 16, (open ? 94 : 100) * 16, 30 * 16, 5 * 16, hat);
+    cr_kit_drum(70, 150, 30, 10, 12, cr_kit_lit(s, 1u, T_MID));   /* the snare */
+    cr_kit_drum(172, 150, 28, 10, 20, T_DIM);                  /* the floor tom */
+    cr_fill(150, 58, 56, 26, pad);                             /* the CLAP pad */
+    cr_text(P8(178), P8(76), "CLAP", 12, 1, CR_C, 4096, s->kit[2] ? CR_WHITE : T_MID, pad, 0);
+}
+#endif
+
 /* the whole screen into the canvas (its rows only) */
 static void cr_compose(const cr_screen_t *s, const cr_frame_t *fr)
 {
@@ -3445,6 +3507,9 @@ static void cr_compose(const cr_screen_t *s, const cr_frame_t *fr)
     case CR_K_LOOPMENU: cr_p_loopmenu(s, fr); break;
     case CR_K_ROUTE: cr_p_route(s, fr); break;
     case CR_K_DRUM: cr_p_drum(s, fr); break;
+#if CR_SEQ
+    case CR_K_KIT: cr_p_kit(s); break;
+#endif
 #if CR_LAY_FREE
     case CR_K_FREE: cr_p_free(s); break;
 #endif

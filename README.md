@@ -1,7 +1,7 @@
 # ChoralRoot FM-1
 
 A Telepathic Orchid-style chord instrument as a firmware for the **M-VAVE FM-1**: one hand plays
-roots, the other shapes chords; voicing, Key Mode, performance modes, bass, a looper — with the
+roots, the other shapes chords; voicing, Key Mode, performance modes, bass, a step sequencer that keeps chords as chords — with the
 FM-1's own sound engines, a colour screen, USB and TRS MIDI. Built on
 [Felucca](https://github.com/hugelton/Felucca) (Leo Kuroshita, Hügelton Instruments) for the
 platform and the engines, and on [choralroot](https://github.com/Quixotic7/choralroot) (the monome
@@ -9,7 +9,7 @@ grid version) for the musical engine. Independent of and unaffiliated with Telep
 and M-VAVE.
 
 **The manual:** [docs/MANUAL.md](docs/MANUAL.md) (the first five minutes, every button, knob and Options entry, the
-looper, the sound editor, MIDI and USB, updating and recovery, a quick-reference table).
+step sequencer, the sound editor, MIDI and USB, updating and recovery, a quick-reference table).
 
 **M-Vave SMK-37:** ChoralRoot also runs on the SMK-37 Pro, SMK-37 Elite and MKE-P37 (and the Starrykey 37 Play):
 genkigenki's port, tested by SMK-37 owners. Install it from the
@@ -58,7 +58,7 @@ python3 tools/fm1_install.py --sounds        # the 32 user sounds; --export-soun
 delete one user sound at a time (its record and its VA / FM6 / CZ-1 patch) as a small JSON file, without a restart.
 
 **The device manager** (`webapp/installer/manager.html` on the site, [docs/DEVICE-MANAGER.md](docs/DEVICE-MANAGER.md)):
-the FM-1's pools per engine and its ten loop slots next to a library (this browser, files, the factory packs); Place,
+the FM-1's pools per engine and its 16 patterns (a looper firmware's ten loop slots) next to a library (this browser, files, the factory packs); Place,
 Keep, Swap, Rename, Delete, Undo, a back-up, and an on-screen keyboard over Web MIDI. `manager.html?sim=1` runs it
 against a simulated FM-1, no device needed.
 
@@ -121,13 +121,15 @@ each part:
   6 m7 M7 9 on the white keys F3 G3 A3 B3, LOCK on the LFO button), roots on C4..G5, voicing on KNOB 1, Key Mode, the
   Simple / Advanced / Free play styles, secret chords, LATCH (GLO + LFO). That is the FM-1 layout, the default since
   0.25.1; Options > Chord Keys: Classic is the Orchid's (SUS on C#4, the 9 on C4, B3 = LOCK, roots D4..G5).
-- **Layers** that lock open on a hold (KEY, PERF, FX, BASS, SEQ for the metronome, LOOP), each a picker over a row of four knob
+- **Layers** that lock open on a hold (KEY, PERF, FX, BASS, SEQ for the drums, PLAY for the patterns), each a picker over a row of four knob
   cells; OCT- or HOME closes them.
 - **Bass** (four behaviours), **performance modes** (strum, slop, arpeggio, twelve patterns, harp), **FX** (reverb,
   a stereo chorus, a stereo delay, drive, and a low and high cut on the whole sound), a metronome.
-- **The looper**: it records chords, ten slots, five record modes (Overwrite, Advance, Overdub, Replace, Step), the
-  PLAY menu; from 0.18 on saving is manual: a loop is written by the global save (SAVE held) or when its slot is
-  left with unsaved changes (up to 0.17: at every stop) ([docs/LOOPER.md](docs/LOOPER.md)).
+- **The step sequencer** (the FM-1, since 0.46-seq): five tracks (three of chords, the bass, the drums as five
+  lanes), each with its own length and speed, 16 patterns; the white keys are the steps (tap to place, hold to set
+  with the knobs), step entry and quantized live recording; a step keeps its chord, so the voicing and the sounds of
+  the moment play it ([docs/SEQUENCER.md](docs/SEQUENCER.md)). The SMK-37 keeps **the looper**: chords in ten slots,
+  five record modes ([docs/LOOPER.md](docs/LOOPER.md), [docs/MANUAL-LOOPER.md](docs/MANUAL-LOOPER.md)).
 - **Seven engines**, in the picker's order: FM6 (Melodee's: DX7 voices rendered as Dexed renders them, DX7 SysEx
   import, [docs/FM6.md](docs/FM6.md)), FM TONE (engine 15, `eng_quad.c`, code name QUAD: four-operator FM in the style
   of the Digitone, aligned with the Digitone manual's algorithms, carrier levels and controls,

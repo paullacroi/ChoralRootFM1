@@ -1,0 +1,15 @@
+# T2's sound across a relaunch (run 2 of tools/emu/test_seq.sh's seq_t2, on its flash file): at power-on part 0 has T1's
+# sound as saved (TINE EP), part 2 T2's (BRASS), T1 selected (dump 1). The GRID, G#3: T2, PRESETS +1: from BRASS on (its
+# place kept: the pool's next, FM PAD) (dump 2).
+wait 600
+dump                          # 1: part 0 TINE EP, part 2 BRASS
+btn SEQ
+wait 100
+btn G#3
+wait 100
+btn SEQ
+wait 200
+knob PRESETS +1
+wait 300
+dump                          # 2: part 2 one place past BRASS
+quit

@@ -655,6 +655,22 @@ def backups():
        "--restore onto a firmware without progressions: 24 never sent, reported as kept in the file; the rest restored")
     rc, out, err = cli(["--restore", str(path)], FakeFM1(b"", identity="FM-1_920", bk=lambda _i: BackupSide("ChoralRoot 0.1", I.CR_IDS)), answer=False)
     ok(rc == 1 and "cancelled" in out, "--restore: answer no -> nothing written")
+    # the step sequencer's firmware (0.46-seq): 64..71 its patterns, no loop slot; the archives across it and a looper
+    seq_ids = [i for i in I.CR_IDS if not 40 <= i <= 49] + I.CR_PAT_IDS
+    seq = BackupSide("ChoralRoot 0.46-seq.1", seq_ids)
+    rc, out, err = cli(["--restore", str(path), "--yes"], FakeFM1(b"", identity="FM-1_920", bk=lambda _i: seq))
+    ok(rc == 0 and not any(40 <= i <= 49 for i in seq.objs) and seq.objs.get(6) == cr_objs[6] and
+       "loop slot 1" in out.split("not used by")[-1], "--restore of a looper's backup onto the sequencer: the loops kept in the file, the rest restored")
+    seq_objs = {1: per(764, I.PER5, 12), 6: fill(3080, 13), 64: fill(170, 14), 66: fill(90, 15)}
+    seqd = BackupSide("ChoralRoot 0.46-seq.1", seq_ids, seq_objs.items())
+    spath = TMP / "seq.json"
+    rc, out, err = cli(["--backup", str(spath)], FakeFM1(b"", identity="FM-1_920", bk=lambda _i: seqd))
+    sf = json.loads(spath.read_text()) if spath.exists() else {}
+    looper = BackupSide("ChoralRoot 0.46", I.CR_IDS)
+    rc2, out2, err = cli(["--restore", str(spath), "--yes"], FakeFM1(b"", identity="FM-1_920", bk=lambda _i: looper))
+    ok(rc == 0 and [o["id"] for o in sf["objects"]][-8:] == I.CR_PAT_IDS and "patterns 1-2" in out and I.object_name(71) == "patterns 15-16" and
+       rc2 == 0 and 64 not in looper.objs and looper.objs.get(6) == seq_objs[6] and "patterns 1-2" in out2.split("not used by")[-1],
+       "--backup on the sequencer: its patterns (64..71) in the file; restored onto a looper: the patterns kept in the file")
 
     # Felucca's backup restored on ChoralRoot, ChoralRoot's on Felucca (the settings cut back to PER4)
     fel = BackupSide("FELUCCA 1.0", I.FELUCCA_IDS, {0: fill(3584, 7), 1: per(572, I.PER4, 8), 2: fill(3584, 9), 6: fill(3080, 10)}.items())

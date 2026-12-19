@@ -1,0 +1,35 @@
+# The PATTERN menu's three pages (CR_SEQ, docs/MANUAL.md "The PATTERN menu"), on build/host/emu_seq.
+# PLAY held: the menu on the track's page (T1 Chords): KNOB 4 right, T1 muted; shot. SELECT +1: Pattern: KNOB 1 +5,
+# swing 55 %; shot. SELECT +1: Metronome: KNOB 1 +1 the click, +1 again the drum machine, -1 -1 off; shot. SELECT +1 (the
+# last page: stays), KNOB 4 +1: the meter 3/4. OCT-: closed.
+wait 400
+btn PLAY 600
+wait 300
+knob KNOB4 +1
+wait 200
+shot build/emu/test/seq_menu_track.ppm
+dump                          # 1: T1 muted
+knob SELECT +1
+wait 200
+knob KNOB1 +5
+wait 200
+shot build/emu/test/seq_menu_pattern.ppm
+dump                          # 2: swing 55
+knob SELECT +1
+wait 200
+knob KNOB1 +1
+wait 200
+knob KNOB1 +1
+wait 200
+shot build/emu/test/seq_menu_metro.ppm
+knob KNOB1 -1
+wait 200
+knob KNOB1 -1
+wait 200
+knob SELECT +1
+wait 200
+knob KNOB4 +1
+wait 200
+dump                          # 3: the beat off, the meter 3/4
+btn OCT-
+wait 200

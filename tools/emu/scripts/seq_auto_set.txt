@@ -1,0 +1,40 @@
+# The open pattern saved by itself (0.46-seq.9, the owner: "J'ai l'impression qu'il ne garde plus en mémoire mes loop
+# au démarrage"; asked, "Auto à l'arrêt"). Run 1 of two on one flash file, never SAVE held. A. The GRID: F3 and C4 on
+# T1 (pattern 1); closed (dump 1: nothing written yet, the input is too recent). B. PLAY held: the PATTERN menu, G3:
+# pattern 2 (pattern 1 written as it is left). C. PLAY, REC: C4 live on T1's step 1; REC, PLAY: stop (dump 2: right
+# after the stop, not written yet: the notes still sound). D. 8 s of quiet: pattern 2 written by itself, its number
+# with the settings (dump 3). Quit: the power cut.
+wait 400
+btn SEQ
+wait 300
+btn F3
+wait 80
+btn C4
+wait 120
+btn SEQ
+wait 300
+dump                          # 1: pattern 1 changed, not written yet
+btn PLAY down
+wait 800
+btn PLAY up
+wait 200
+btn G3
+wait 400
+btn OCT-
+wait 300
+btn PLAY
+wait 300
+btn REC
+wait 300
+btn C4 down
+wait 300
+btn C4 up
+wait 300
+btn REC
+wait 200
+btn PLAY
+wait 200
+dump                          # 2: stopped, pattern 2 changed, not written yet
+wait 8000
+dump                          # 3: pattern 2 written by itself
+quit

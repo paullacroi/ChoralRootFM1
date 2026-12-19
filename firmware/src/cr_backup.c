@@ -31,7 +31,8 @@
  *   and read from their RAM copy, the stored object or the factory set, so a client sees what the unit plays; a PUT of a
  *   valid object (crp_valid) stores it, of 0 bytes goes back to the factory set; an older firmware does not list 24),
  *   40..49 loop slots 1..10 (cr_ui.c's flash records,
- *   docs/LOOPER.md), 50..62 the sound pool's banks (below). 0.21's sound objects 6, 7, 9..13 and 22 are refused (below).
+ *   docs/LOOPER.md; the step sequencer's firmware, CR_SEQ, lists 64..71 instead: its 16 patterns, two an object,
+ *   docs/SEQUENCER.md), 50..62 the sound pool's banks (below). 0.21's sound objects 6, 7, 9..13 and 22 are refused (below).
  *   No sample objects: ChoralRoot has no SAMPLE engine; Felucca's 32..34 and SMP_BEGIN .. SMP_ERASE (11..14) are not
  *   answered, so the installer page reports a Felucca archive's samples (and a ChoralRoot 0.1 archive's 32 / 33)
  *   skipped.
@@ -58,7 +59,15 @@
 #define CRB_HDR2 0x4Cu
 enum { CRB_INFO = 1, CRB_LIST = 65, CRB_GET, CRB_PUT, CRB_RESTART = 72, CRB_DEBUG = 73, CRB_SCREEN, CRB_CORE1_TEST, CRB_SELECT,
        CRB_STUB, CRB_PEAK, CRB_USB, CRB_BLE = 81, CRB_BLE_TEST };   /* (80 was IMPORT, 0.22 .. 0.29) */
+#if CR_SEQ                                           /* the step sequencer (docs/SEQUENCER.md): pattern object k (patterns
+                                                      * 2k + 1, 2k + 2), id 64 + k; no loop slots listed, so a looper
+                                                      * archive's 40..49 restore as skipped, and these on a looper too */
+#define CRB_LOOP0 64u
+#define CRB_NLOOP CU_SQ_OBJS
+#else
 #define CRB_LOOP0 40u                                /* loop slot k: id 40 + k */
+#define CRB_NLOOP CRL_SLOTS
+#endif
 #define CRB_CZB 14u                                  /* 14..21: the CZ-1 banks A..H */
 #define CRB_FAVS 23u                                 /* 23: the favourites (after the sounds they mark) */
 #define CRB_PROG CRPG_BACKUP_ID                      /* 24: the progressions (cr_prog.c; served from their RAM copy) */
@@ -68,9 +77,14 @@ enum { CRB_INFO = 1, CRB_LIST = 65, CRB_GET, CRB_PUT, CRB_RESTART = 72, CRB_DEBU
  * older backup into slots 1..32; since HISTORY 3y231 such a backup restores without its sounds (through 0.29.2 first) */
 #define CRB_POOL 50u                                 /* (not 24..36: Felucca's sample ids 32..34 are refused) */
 static const uint8_t CRB_IDS[] = {1, 8, 14, 15, 16, 17, 18, 19, 20, 21, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62,
+#if CR_SEQ
+                                  CRB_FAVS, CRB_PROG, 64, 65, 66, 67, 68, 69, 70, 71};
+_Static_assert(CU_SQ_OBJS == 8u && CRB_LOOP0 >= 50u + 13u, "backup ids: 8 pattern objects, 64..71");
+#else
                                   CRB_FAVS, CRB_PROG, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49};
+#endif
 _Static_assert(CRB_PROG == 24u && CRPG_SIZE <= sizeof cu_loop_buf, "backup: the progressions are id 24, staged in cu_loop_buf");
-_Static_assert(SP_NBANK == 13u && CRB_POOL >= CRB_LOOP0 + CRL_SLOTS && CRB_POOL + SP_NBANK <= 64u &&
+_Static_assert(SP_NBANK == 13u && (CR_SEQ || CRB_POOL >= CRB_LOOP0 + CRL_SLOTS) && CRB_POOL + SP_NBANK <= 64u &&
                ST_PAYLOAD_MAX <= sizeof cu_loop_buf, "backup ids: the pool's banks 50..62 stage in cu_loop_buf");
 static int crb_is_pool(uint32_t id) { return id >= CRB_POOL && id < CRB_POOL + SP_NBANK; }
 _Static_assert(sizeof(cz_bank_t) <= CRL_REC_MAX, "backup: the CZ-1 banks stage too");
@@ -179,7 +193,7 @@ static int crb_index(uint32_t id)
             return (int)i;
     return -1;
 }
-static int crb_is_loop(uint32_t id) { return id >= CRB_LOOP0 && id < CRB_LOOP0 + CRL_SLOTS; }
+static int crb_is_loop(uint32_t id) { return id >= CRB_LOOP0 && id < CRB_LOOP0 + CRB_NLOOP; }   /* (CR_SEQ: a pattern object) */
 static uint32_t crb_obj(uint32_t id)                 /* storage.c's object of ids 1, 8, 14..21, 23, 24 */
 {
     if (id == CRB_FAVS)
@@ -247,7 +261,7 @@ static int crb_current(uint32_t id, st_hdr_t *h)    /* storage.c st_current's ch
 /* a flash erase now would cut a loop: it plays, records, or a slot load is on its way */
 static int crb_busy(void)
 {
-    return cr_snap.lstate == CRL_PLAYING || cr_snap.lcap != CRL_CAP_NONE || crl_stage_busy;
+    return cr_snap.lstate == CRL_PLAYING || cr_snap.lcap != CRL_CAP_NONE || CR_STAGE_BUSY;
 }
 
 /* ------------------------------------------------------------------ LIST / GET --- */
@@ -364,8 +378,13 @@ static int crb_size_ok(uint32_t id, uint32_t len)   /* a begin's size for this i
         return !len || (len >= CRPG_DATA && len <= CRPG_SIZE);
     if (crb_is_pool(id))                             /* (0: an empty bank) */
         return !len || len == ST_PAYLOAD_MAX;
+#if CR_SEQ
+    if (crb_is_loop(id))                             /* (0: no pattern; else [la][lb] and the packs: checked at the commit) */
+        return !len || (len >= 4u && len <= 4u + 2u * SQ_PACK_MAX);
+#else
     if (crb_is_loop(id))
         return !len || (len >= CRL_REC_HDR && len <= CRL_REC_MAX);
+#endif
     return 0;
 }
 /* after a PUT of a pool bank, the slots reloaded: a part playing a slot the bank holds loads it again from the new
@@ -380,7 +399,7 @@ static void crb_reload(uint32_t id)
     lo = (id - CRB_POOL) * SP_PER;
     hi = lo + SP_PER;
     for (part = 0; part < 2u; part++) {
-        uint32_t e = trk[part ? CR_PART_BASS : CR_PART_CHORD].eng_req % NENGINES, k = UP_SLOTS;
+        uint32_t e = trk[part ? CR_PART_BASS : CU_PC].eng_req % NENGINES, k = UP_SLOTS;   /* (the chord part shown) */
         if (psnd[part].kind == PK_USER)
             k = psnd[part].slot;
         else if (psnd[part].kind == PK_FACTORY)
@@ -531,6 +550,17 @@ static uint32_t crb_commit(void)
         return 0;
     } else if (crb_is_loop(id)) {
         uint32_t k = id - CRB_LOOP0;
+#if CR_SEQ                                           /* (the sequencer: two patterns an object, cr_ui_seq.c) */
+        int used;
+        if (csq_stage_busy)
+            return 3;
+        if (len && (used = cu_sq_rec_used(raw, len)) < 0)
+            return 2;
+        if (len ? crl_fl_save(k, raw, len) : crl_fl_delete(k))
+            return 4;
+        cs.loop_used = (uint16_t)((cs.loop_used & ~(3u << (2u * k))) | (len ? (uint32_t)used << (2u * k) : 0u));
+        return 0;
+#else
         if (crl_stage_busy)
             return 3;
         if (len && !cr_loop_unpack(raw, len, &crl_stage))   /* (crl_stage: free while not busy, as cu_loop_scan) */
@@ -542,6 +572,7 @@ static uint32_t crb_commit(void)
         else
             cs.loop_used &= (uint16_t)~(1u << k);
         return 0;
+#endif
     } else {
         return 1;
     }
@@ -1067,7 +1098,7 @@ static uint32_t crb_stub(uint32_t op)
         return 127;
     if (op != 1u && op != 2u)
         return 1;
-    if (cu.page == PG_EDIT || cu.page == PG_SAVE || cr_snap.lcap != CRL_CAP_NONE || crl_stage_busy)
+    if (cu.page == PG_EDIT || cu.page == PG_SAVE || cr_snap.lcap != CRL_CAP_NONE || CR_STAGE_BUSY)
         return 3;
     crb_reboot_ask(op == 1u ? CRB_STUB_REQ_TEST : CRB_STUB_REQ_RESCUE);
     return 0;

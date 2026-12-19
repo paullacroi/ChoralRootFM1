@@ -16,6 +16,7 @@
 #   test_cr        sh tools/emu/test_cr.sh              (after emu_build)
 #   test_persist   sh tools/emu/test_persist.sh         (after emu_build)
 #   test_retired   sh tools/emu/test_retired.sh         (after emu_build)
+#   test_seq       sh tools/emu/test_seq.sh             (the step sequencer's emulator, build/host/emu_seq: it builds it)
 #   test_res       sh tools/emu/test_res.sh             (after emu_build: the resource region beside 0.29.2's and 0.26.1's
 #                                                        firmware, each built from its tag; 3y234)
 #   run_tests      sh tests/run_tests.sh                (after layout_build)
@@ -38,8 +39,9 @@
 #   wasm_smk       node tools/emu/wasm/test_smk.mjs     (after wasm_build: the whole SMK-37 firmware, the only suite
 #                                                        that runs it; it measures no real time)
 # What may not run at the same time, and why the rest may:
-#   - test_cr, test_persist and test_retired share build/emu/test but not a file in it (cr_*, persist_* / gsave_*,
-#     retired_* / physcut_*: test_cr.sh removes cr_* only);
+#   - test_cr, test_persist, test_retired and test_seq share build/emu/test but not a file in it (cr_*, persist_* /
+#     gsave_*, retired_* / physcut_*, seq_*: test_cr.sh removes cr_* only, test_seq.sh seq_* only); test_seq builds its
+#     own emulator (build/host/emu_seq, objects in build/host/emu_obj_seq), not emu_build's;
 #   - run_cr_tests.sh and run_tests.sh share build/host but not a program (run_tests.sh's builds of the four USB
 #     tests are rt_cr_usb*), and each has its own step directory (build/host/jobs_cr, build/host/jobs);
 #   - run_tests.sh runs install_test.py and the five web tests itself: they keep their files in temporary
@@ -59,7 +61,7 @@ set -u
 cd "$(dirname "$0")/.." || exit 1
 export DYLD_FALLBACK_LIBRARY_PATH="${DYLD_FALLBACK_LIBRARY_PATH:-/opt/homebrew/lib}"
 export SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy
-ALL="build cr_tests cr_draw emu_build test_cr test_persist test_retired test_res run_tests install releases layout_gen web_backup web_manager web_prog web_sounds web_dnsnd web_dn2 web_juno web_installer web_web wasm_build layout_build layout_test wasm_smk"
+ALL="build cr_tests cr_draw emu_build test_cr test_persist test_retired test_seq test_res run_tests install releases layout_gen web_backup web_manager web_prog web_sounds web_dnsnd web_dn2 web_juno web_installer web_web wasm_build layout_build layout_test wasm_smk"
 only=
 while [ $# -gt 0 ]; do
     case $1 in
@@ -99,6 +101,7 @@ command_of() {
         test_cr) echo "sh tools/emu/test_cr.sh" ;;
         test_persist) echo "sh tools/emu/test_persist.sh" ;;
         test_retired) echo "sh tools/emu/test_retired.sh" ;;
+        test_seq) echo "sh tools/emu/test_seq.sh" ;;
         test_res) echo "sh tools/emu/test_res.sh" ;;
         run_tests) echo "sh tests/run_tests.sh" ;;
         install) echo "python3 tests/install_test.py" ;;
@@ -188,7 +191,7 @@ if [ -f "$L/run_tests.log" ]; then
     grep -a -o '[0-9]* lint findings' "$L/run_tests.log" | sed 's/^/  run_tests: /'
     tail -1 "$L/run_tests.log" | sed 's/^/  run_tests: /'
 fi
-for s in test_cr test_persist test_retired; do
+for s in test_cr test_persist test_retired test_seq; do
     [ -f "$L/$s.log" ] || continue
     echo "  $s: $(grep -a -c '^  ok ' "$L/$s.log") ok, $(grep -a -c '^  FAIL ' "$L/$s.log") FAIL, last line: $(tail -1 "$L/$s.log")"
 done

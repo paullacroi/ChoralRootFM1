@@ -1150,16 +1150,17 @@ one to three short gaps in it ([What the FM-1 remembers](#what-the-fm-1-remember
 - The beat is switched on and off in the **PATTERN menu**: hold PLAY, turn SELECT to the **Metronome** page, **KNOB 1
   is Beat**: Off, Click (the metronome) or Drums (the drum machine, [below](#the-drums)). The same page has the
   count-in, the click's level and the time signature (new in 0.46-seq.3; until then the Transport page).
-- From anywhere outside the sound editor, **hold OPT (GLO) and tap SEQ** to start or stop the beat
-  (`metronome on`, or `drums on` with the Drums preset). SEQ tapped by itself opens the GRID ([The sequencer](#10-the-sequencer)).
-- Hold SEQ for **the drums' layer** (until 0.46 the beat's hold menu). Its first page is the preset: **ALGORITHM**
-  picks **Metronome** or **Drums** (on the Mix pages it is the drum's Filter; in 0.46-seq.1 and .2 it did nothing).
-  **PRESETS** starts and stops the beat on every page but the Mix pages, where it is the drum's Drive (right on, left
-  off; a tap of SEQ does the same): the click with Metronome, the drum machine's beat with Drums. KNOB 1 is the
-  drums' level, KNOB 2 the time signature, 4/4, 3/4 or 6/8 (the click's, and the bar a waiting pattern starts on),
-  KNOB 3 the kit, and KNOB 4 shows the beat on or off (and turns it too). Every drum page is there whatever the
-  preset: they set how T4 sounds too. The keys play as usual in this layer. OPT + SELECT sets the click's level
-  without opening it.
+- From anywhere outside the sound editor, **hold OPT (GLO) and tap SEQ** to start or stop the drum machine
+  (`drums on`; until 0.47-seq.10 the click with the Metronome preset). SEQ tapped by itself opens the GRID
+  ([The sequencer](#10-the-sequencer)).
+- Hold SEQ for **the drums' layer** (until 0.46 the beat's hold menu). It is the drum machine's alone since
+  0.47-seq.10: the click is in the PATTERN menu only (above), and ALGORITHM on the first page picks nothing (until
+  then it picked Metronome or Drums; on the Mix pages it is the drum's Filter). **PRESETS** starts and stops the drum
+  machine on every page but the Mix pages, where it is the drum's Drive (right on, left off; a tap of SEQ does the
+  same); started while the click is on, the drums take its place. KNOB 1 is the drums' level, KNOB 2 the time
+  signature, 4/4, 3/4 or 6/8 (the click's, and the bar a waiting pattern starts on), KNOB 3 the kit, and KNOB 4 shows
+  the drum machine on or off (and turns it too). The drum pages set how T4 sounds too. The keys play as usual in this
+  layer. OPT + SELECT sets the click's level without opening it.
 - The click follows MASTER (new in 0.40), the count-in's too. It is not part of the USB recording.
 
 ### The drums
@@ -1181,7 +1182,7 @@ beside T4 (in 0.46-seq.1 and .2 only the drum track played them).
 
 | Page | KNOB 1 | KNOB 2 | KNOB 3 | KNOB 4 |
 | --- | --- | --- | --- | --- |
-| the preset (Metronome or Drums: ALGORITHM) | Level (the drums') | Meter: 4/4, 3/4, 6/8 | Kit | the beat: on or off (as PRESETS) |
+| **Drums** (until 0.47-seq.10 the preset, Metronome or Drums: ALGORITHM) | Level (the drums') | Meter: 4/4, 3/4, 6/8 | Kit | the drum machine: on or off (as PRESETS) |
 | **Beat**: the map, the dot where you are and the four patterns it blends, beside it the bar the three drums play (kick, snare, hats, top to bottom; white: an accent), the step playing framed | Map X | Map Y | Density: more or fewer hits on all three | Chaos: a few hits added at random, new each bar |
 | **Kick**, **Snare**, **Hats**: the drum's sound drawn (as tall as its tune, as long as its decay, smooth when soft, striped when hard) | Tune, -12 to +12 semitones | Decay | Character: soft to hard (the snare: past the middle it becomes a clap) | Fill: how many of the map's hits this drum plays |
 | **Kick Mix**, **Snare Mix**, **Hats Mix** (new in 0.41; 0.40 had one Mix page, a send a drum): the drum in a ring as full as its Level, red spikes round it as hot as its Drive (its value under it), a wire from it through a white filter box (filled with as much of the drum as goes through the master filter, its value under it; dim while the master filter is Off) and its three sends, each a ring as full as the send in its knob's colour, swelling as the drum hits. **PRESETS**: the drum's Drive; **ALGORITHM**: its Filter (the knobs' order, left to right) | Chorus | Delay | Reverb | Level (100%: the kit as voiced; up to 198%, down to off) |
@@ -1189,7 +1190,8 @@ beside T4 (in 0.46-seq.1 and .2 only the drum track played them).
 - **The map**: turning Map X right moves the dot right, turning Map Y right moves it up.
 - **FX**: each drum has its own three sends, into the chorus, the delay and the reverb, read in per cent as the FX
   layer's Sends page reads a part's (0, the default: the drums dry). The snare's are the clap's too, and the hats' are
-  both hats'. FX off closes them (the pages read `off`). The drums go through the master filter as the parts do. A
+  both hats'. FX off closes them (the pages read `off`); turning one switches FX on, as a chord's send does (new in
+  0.47-seq.10: until then it stayed `off` and did nothing). The drums go through the master filter as the parts do. A
   setting saved on 0.40, whose one send a drum went into the delay and the reverb alike, comes back as that send on
   Delay and Reverb, Chorus 0 and Level 100%: the same sound.
 - **Filter and Drive** (new in 0.41), on each Mix page: PRESETS the Drive, ALGORITHM the Filter. **Filter** is how much of the
@@ -1421,10 +1423,16 @@ nothing. The top line says `· T4`, so you can always see why the keys play drum
   Velocity (KNOB 3) sets it.
 - The snare and the clap are two lanes, each at its own level. The snare's Character still sets its sound.
 - **SEQ held** is the drums' layer, as before ([The drums](#the-drums)): the kit and its level, Kick, Snare, Hats and
-  the Mix pages set how T4 sounds. **ALGORITHM** on its first page picks **Metronome** or **Drums**, and PRESETS (or
-  GLO + SEQ) starts and stops the beat: the click, or with Drums **the drum machine**, the map's beat playing by itself
-  beside T4 (`drums on`). T4 and the drum machine share the kit: program a part in T4 and let the machine play
-  around it, or keep the machine off and T4 alone plays.
+  the Mix pages set how T4 sounds. PRESETS (or GLO + SEQ) starts and stops **the drum machine**, the map's beat
+  playing by itself beside T4 (`drums on`). T4 and the drum machine share the kit: program a part in T4 and let the
+  machine play around it, or keep the machine off and T4 alone plays. The click is the PATTERN menu's (Metronome page,
+  Beat).
+- **Record the drum machine into T4** (new in 0.47-seq.10). With the drum machine on and T4 selected, PLAY, then REC:
+  what the machine plays goes into T4 as it plays, each hit on the nearest step, added to what the step holds. REC
+  again ends the take (REC held takes it back); then stop the machine (PRESETS left in the drums' layer) to hear T4
+  alone. The machine's snare goes on SNARE, or on CLAP when the snare's Character is past three quarters (a clap more
+  than a snare); its hats on HAT or OPEN; a step with an accent, or a hat, is written at velocity 110, the others at
+  90. On another track REC records that track and leaves T4 as it is.
 
 <img src="manual/seq-beat.png" width="240" alt="The drums' layer, Beat page: the map with its dot, the three drums' bars beside it, and the knob row Map X 50, Map Y 50, Density 50%, Chaos 0%">
 
@@ -2847,7 +2855,7 @@ is the exception: held again it switches between the chords' and the bass's PERF
 | HOME | HOME | back; on the view: next view | 0.6 s: the view menu (SELECT view · KNOB 1 lock) |
 | SAVE | SAVE | the save menu: SELECT Overwrite / Save as new / Favorite / Favorites filter / Favorite type · KNOB 1 value · KNOB 2 filter · 3 type · 4 favorite · OCT+ saves · held 1 s: delete / reset | **the global save**: everything as it is now, and the pattern (`saved`). With GLO, both held 1 s: revert (`reverted`) |
 | ARP | PERF | performance on / off, both parts (in its layers too) | PERF layer (the chords): SELECT mode (Off first) · KNOB 1-4 its parameters. With BASS (ENV) held: the Bass PERF layer, the same for the bass (Off, Follow, the modes). Held again in a PERF layer: the other part's |
-| SEQ | SEQ | the GRID on / off: the white keys are the page's steps (tap: on / off; hold: play into it, KNOB 1 Note · 2 Length · 3 Velocity · 4 Chance, SELECT: 1 Ratchet · 2 Condition · 3 Voicing; ALGORITHM Voicing); the black keys T1 to T4, P1 to P4 (held: the track's end), MUTE, LANE. With GLO held: the beat (click or drums) on / off | the drums' layer: ALGORITHM Metronome / Drums · PRESETS the beat on / off (not on the Mix pages) · KNOB 1 Level · 2 Meter · 3 Kit · 4 the beat · SELECT: Beat (Map X, Map Y, Density, Chaos; OCT+ fills T5), Kick, Snare, Hats (Tune, Decay, Character, Fill), Kick Mix, Snare Mix, Hats Mix (Chorus, Delay, Reverb, Level; PRESETS Drive, ALGORITHM Filter) · the keys play · a tap there: the beat on / off |
+| SEQ | SEQ | the GRID on / off: the white keys are the page's steps (tap: on / off; hold: play into it, KNOB 1 Note · 2 Length · 3 Velocity · 4 Chance, SELECT: 1 Ratchet · 2 Condition · 3 Voicing; ALGORITHM Voicing); the black keys T1 to T4, P1 to P4 (held: the track's end), MUTE, LANE. With GLO held: the drum machine on / off | the drums' layer: PRESETS the drum machine on / off (not on the Mix pages) · KNOB 1 Level · 2 Meter · 3 Kit · 4 the beat · SELECT: Beat (Map X, Map Y, Density, Chaos; OCT+ fills T5), Kick, Snare, Hats (Tune, Decay, Character, Fill), Kick Mix, Snare Mix, Hats Mix (Chorus, Delay, Reverb, Level; PRESETS Drive, ALGORITHM Filter) · the keys play · a tap there: the beat on / off |
 | PLAY | PLAY | play / stop the sequencer; with step entry on: the count-in, then record live | the PATTERN menu: the white keys or PRESETS the pattern (GLO + a white key: the open one copied there; OCT+ over one that holds steps) · the black keys or ALGORITHM the track · SELECT page · the track's: KNOB 1 Length · 2 Speed · 3 Swing · 4 Mute · Pattern: KNOB 1 Swing all · 2 Transpose · 3 Level · Metronome: KNOB 1 Beat (Off, Click, Drums) · 2 Count-in · 3 Click · 4 Meter |
 | REC | REC | stopped: step entry on / off (OCT+ a rest, OCT- back); playing: record live on / off | undo (held again: redo) |
 | OCT- | octave down | roots down an octave (to -2). In layers, menus, dialogs: back / cancel (closes). In step entry: back a step | in the editor, + a knob: clear that parameter's modulation |

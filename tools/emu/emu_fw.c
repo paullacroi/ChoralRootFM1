@@ -583,8 +583,9 @@ void emu_fw_dump(void)
         uint32_t v, n = 0;
         for (v = 0; v < NVOICE; v++)
             n += trk[i].v[v].active;
-        printf("  part %u: %s / %s, voices %u, level %d, voice mode %d\n", (unsigned)i, ENGINES[trk[i].engine]->name,
-               cu_preset_name(trk[i].eng_req, trk[i].preset), (unsigned)n, (int)trk[i].p[P_LEVEL], (int)trk[i].p[P_VOICE]);
+        printf("  part %u: %s / %s, voices %u, level %d, peak %d, voice mode %d\n", (unsigned)i, ENGINES[trk[i].engine]->name,
+               cu_preset_name(trk[i].eng_req, trk[i].preset), (unsigned)n, (int)trk[i].p[P_LEVEL], (int)trk[i].peak,
+               (int)trk[i].p[P_VOICE]);   /* (peak: the part's last block, as fx.c mix_part_out left it) */
     }
     printf("  cr: voices %d pending %d notes-out %u chord %s%s%s sounding %u notes",
            cr_voices(&cr), cr_pending(&cr), (unsigned)cr_out_notes, cr_snap.ci.root, cr_snap.ci.qual, cr_snap.ci.sup,

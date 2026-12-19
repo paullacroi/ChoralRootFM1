@@ -113,6 +113,8 @@ static void mix_block(int32_t *out, uint32_t n)        /* the audio ISR's block:
     if (csq.dstep) {                                   /* the drum machine's step (as choralroot.c's) */
         crd_beat_step(csq.dstep - 1u);
         csq.dstep = 0;
+        if (crd_mlanes)                                /* (REC on T4: written into it, 0.47-seq.10) */
+            cr_seq_beat_rec(&csq, crd_mlanes, crd_macc);
     }
     if (csq.dhit) {                                    /* T4's hits (as choralroot.c's) */
         crd_hits(csq.dhit, csq.dacc);

@@ -3,7 +3,8 @@
 #    page: the preset stays Metronome (every drum page stays: T4's kit). SELECT +1: the Beat page; OCT+: T4 filled from Grids' map
 #    (32 steps: the kit and the map are in RAM from power-on). OCT-: the layer closes.
 # B. REC held: the fill taken back (T4 empty again).
-# C. GLO held + SEQ: the click on ("metronome on": the preset is Metronome); again: off.
+# C. GLO held + SEQ: the drum machine on ("drums on": since 0.47-seq.10 the click is the PATTERN menu's alone); again:
+#    off.
 wait 400
 btn SEQ 600
 wait 300

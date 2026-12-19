@@ -640,10 +640,19 @@ static __attribute__((noinline)) void crd_hits(uint32_t lanes, uint32_t acc)
 }
 #endif
 
+#if CR_SEQ
+/* the drum machine's last step as T4's lanes (bit 0 the kick .. 4 the open hat) and the accented ones: REC writes them
+ * into T4 (choralroot.c mix_block -> cr_seq.c cr_seq_beat_rec). Its snare strikes the snare and the clap crossfaded by
+ * the Character, T4's lanes each at full level: the one that dominates (the clap from 96); a hat is a full hit */
+static uint8_t crd_mlanes CRD_BSS, crd_macc CRD_BSS;
+#endif
 /* the beat's step st (0..31) now (the ISR, cr_loop.c's grid: choralroot.c mix_block) */
 static __attribute__((noinline)) void crd_beat_step(uint32_t st)
 {
     uint32_t d;
+#if CR_SEQ
+    crd_mlanes = crd_macc = 0;
+#endif
     if (!crd_map_ok || !crd_kit_ok)
         return;
     st &= 31u;
@@ -665,6 +674,14 @@ static __attribute__((noinline)) void crd_beat_step(uint32_t st)
         } else {
             crd_hit(acc ? DSS_HATO : DSS_HATC, 1);
         }
+#if CR_SEQ
+        {
+            uint32_t b = d == 0u ? 1u : d == 1u ? (crd_knob[CRD_SNARE].chr >= 96u ? 4u : 2u) : acc ? 16u : 8u;
+            crd_mlanes |= (uint8_t)b;
+            if (acc || d == 2u)
+                crd_macc |= (uint8_t)b;
+        }
+#endif
         crd_acc[d] = (uint8_t)acc;
         crd_hitn[d]++;
     }

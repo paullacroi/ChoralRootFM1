@@ -3335,7 +3335,16 @@ static void cu_metro_set(uint32_t on)
 static void cu_beat_turn(int32_t s);
 static void cu_metro_toggle(void)
 {
+#if CR_SEQ                                        /* the drum machine alone (the owner, 0.47-seq.10: "Supprime
+                                                   * métronome, je l'utiliserai seulement dans la vue rec": the click is
+                                                   * the PATTERN menu's Beat, cr_ui_seq.c): on with the click on, the
+                                                   * drums take its place */
+    uint32_t on = !(cs.metro && cs.beat_preset == 1u);
+    cs.beat_preset = 1;
+    cu_metro_set(on);
+#else
     cu_metro_set(!cs.metro);
+#endif
     if (cs.beat_preset == 1u && cu_drums_ok)
         cu_message(cs.metro ? "drums on" : "drums off", CR_COL_MAGENTA);
     else
@@ -3393,9 +3402,17 @@ static void cu_drum_knob(uint32_t knob, int32_t s)
                  (unsigned)cs.dr_dens, (unsigned)cs.dr_chaos);
     } else if (pg >= CU_DRP_KMIX) {
         d = (pg - CU_DRP_KMIX) % 3u;
-        if (knob < 3u)
+        if (knob < 3u) {
             cs.dr_fx[d][knob] = (uint8_t)cu_send_step(cs.dr_fx[d][knob], s, kn.snap);
-        else
+#if CR_SEQ
+            if (!cs.fx_on) {                       /* a drum's send turned switches FX on, as a chord's does (the
+                                                    * owner, 0.47-seq.10: the Mix pages' sends "ne permettent pas de
+                                                    * modifier les effets" while FX was off) */
+                cs.fx_on = 1;
+                cu_fx_apply();
+            }
+#endif
+        } else
             cs.dr_lvl[d] = (uint8_t)cu_kval(cs.dr_lvl[d], s, 0, 127, kn.snap);
         cu_beat_post(0);
         cu_trace("metro: mix drum %u chorus %u delay %u reverb %u level %u\n", (unsigned)d, (unsigned)cs.dr_fx[d][0],
@@ -3433,8 +3450,13 @@ static void cu_beat_preset_turn(int32_t s)
  * menu's Beat cell: a direction, not a toggle, so a turn of several detents lands where it points) */
 static void cu_beat_turn(int32_t s)
 {
+#if CR_SEQ
+    if ((s > 0) == (cs.metro && cs.beat_preset == 1u))   /* (the drum machine's on / off: cu_metro_toggle) */
+        return;
+#else
     if ((s > 0) == (cs.metro != 0u))
         return;
+#endif
     cu_metro_toggle();
 }
 /* PRESETS and ALGORITHM on a Mix page (3y304; the owner: "I would be fine if on the FX Mix pages the PRESETS and ALGO
@@ -3487,7 +3509,9 @@ static void cu_drum_screen(cr_screen_t *s)
                                                 "Hats Mix"};
     static char seen[48];
     const char *it[CU_DR_NPAGE];
-    uint32_t drums = cs.beat_preset == 1u, all = CU_DR_ALL, pg = all ? cu.mpage % CU_DR_NPAGE : 0u, now = cu_now(), k, d;
+    uint32_t drums = CR_SEQ || cs.beat_preset == 1u, all = CU_DR_ALL, pg = all ? cu.mpage % CU_DR_NPAGE : 0u, now = cu_now(), k, d;
+    uint32_t bon = CR_SEQ ? cs.metro && cs.beat_preset == 1u : cs.metro;   /* (the sequencer: the drum machine's, not
+                                                   * the PATTERN menu's click) */
     char b[12];
     for (k = 0; k < CU_DR_NPAGE; k++)
         it[k] = PG[k];
@@ -3511,7 +3535,7 @@ static void cu_drum_screen(cr_screen_t *s)
         if (all)
             cu_dr_cell(&s->cell[0][2], "Kit", CRD_KIT_NAME[cs.dr_kit % CRD_NKIT], CR_G_NONE, 0);
 #endif
-        cu_dr_cell(&s->cell[0][3], "Beat", cs.metro ? "On" : "Off", CR_G_GATE, cs.metro ? 255u : 26u);
+        cu_dr_cell(&s->cell[0][3], "Beat", bon ? "On" : "Off", CR_G_GATE, bon ? 255u : 26u);
     } else if (pg >= CU_DRP_KMIX) {               /* (3y303) the drum's three sends, read as the FX layer's, and
                                                    * its Level in per cent of the kit's (64: 100%) */
         static const char *const L[3] = {"Chorus", "Delay", "Reverb"};
@@ -6688,7 +6712,7 @@ static void cu_knob(uint32_t role, int32_t s)
             cu_drum_enc(role == EN_PRESET, s);   /* (3y305: PRESETS the Drive, ALGORITHM the Filter: the knobs' order) */
         else if (role == EN_PRESET)
             cu_beat_turn(s);
-        else if (pg == CU_DRP_PRESET)
+        else if (pg == CU_DRP_PRESET && !CR_SEQ)  /* (the sequencer: no Metronome here, 0.47-seq.10) */
             cu_beat_preset_turn(s);
         return;
     }

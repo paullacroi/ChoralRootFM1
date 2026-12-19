@@ -199,7 +199,8 @@ on follows it again.
   - Each pass adds to the track (overdub) until REC is tapped again. REC held then takes the whole run back.
 - **Count-in:** one bar of clicks before a recording that starts from stopped (PATTERN menu, Metronome page, On by
   default).
-- **Metronome:** GLO + SEQ toggles the beat, as before; the PATTERN menu's Metronome page too (Off, Click, Drums).
+- **Metronome:** the PATTERN menu's Metronome page (Off, Click, Drums). GLO + SEQ toggles the drum machine (the beat,
+  click or drums, until 0.47-seq.10).
   The click and the drum machine run on the sequencer's grid.
 - **MIDI Clock** In and Out work as they did for the loop:
   - Out: Start, Stop and 24 pulses a beat;
@@ -238,8 +239,11 @@ A layer like the others: hold to open, OCT-, HOME or PLAY held again to close.
   - KNOB 1-3: Grids' map X, Y and Density.
   - OCT+: **fill T5**. T5's steps are replaced by Grids' 32 steps at those settings, KICK, SNARE/CLAP and HAT/OPEN as
     the beat played them, and T5's length becomes 32. REC held undoes it.
-- **The drum machine stays** (changed in 0.46-seq.3; 0.46-seq.1 and .2 had no beat running by itself). ALGORITHM on
-  the first page picks Metronome or Drums, as before the sequencer, and PRESETS (GLO + SEQ, the PATTERN menu's Beat)
+- **The drum machine stays** (changed in 0.46-seq.3; 0.46-seq.1 and .2 had no beat running by itself). Since
+  0.47-seq.10 the layer is the drum machine's alone (the owner: "Supprime métronome, je l'utiliserai seulement dans
+  la vue rec"): ALGORITHM picks nothing on the first page, the click is the PATTERN menu's Beat; REC on T4 writes the
+  machine's hits into T4 (`cr_drum.c` crd_mlanes, `cr_seq.c` cr_seq_beat_rec). Until then ALGORITHM on
+  the first page picked Metronome or Drums, as before the sequencer, and PRESETS (GLO + SEQ, the PATTERN menu's Beat)
   starts and stops the beat: with Drums the map's beat plays by itself beside T5, on the click's grid (the pattern's
   bar while it plays: `cr_seq.c` sq_tick1 sets `dstep`, `choralroot.c` mix_block plays it with `crd_beat_step`). The
   owner, after the first test on the FM-1: "je ne parviens pas à passer de métronome à drum". The drum pages are

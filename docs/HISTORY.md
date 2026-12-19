@@ -9183,3 +9183,26 @@ higlighterait le kick quand joué, la snare quand joué, etc..."
   sound heard (`crd_shitn`), `cr_ui_seq.c cu_sq_kit` turns them into lights.
 - Tests: `tools/emu/scripts/seq_show.txt` in `tools/emu/test_seq.sh` (T1 and T2 playing, T1's chord kept; T2 picked
   while its chord sounds; the kit's lights at KICK and CLAP), `docs/manual/seq-kit.png`.
+
+**The fork: the drums' layer without Metronome, REC takes the drum machine's beat (0.47-seq.10).** The owner, the same
+day: "Quand je lance le sequenceur et que je créé une drum, je voudrais pouvoir le rec en piste de drum" (asked: "REC
+enregistre le beat"); "en maintenant SEQ j'ai l'option métronome et drum. Sauf que si je sélectionne METRONOME je peux
+quand même naviguer dans batterie. Supprime métronome, je l'utiliserai seulement dans la vue rec"; "les options de
+kick mix, snare mix et hat mix ne permettent pas de modifier les effets".
+- **The drums' layer** (SEQ held) is the drum machine's alone on the sequencer's build: ALGORITHM picks nothing on its
+  first page; PRESETS, KNOB 4, a tap of SEQ there and GLO + SEQ start and stop the drum machine (`cu_metro_toggle`
+  sets the preset to Drums: started while the click is on, the drums take its place). The click stays the PATTERN
+  menu's Beat (Off, Click, Drums).
+- **REC takes the beat:** `crd_beat_step` keeps its step's hits as T4's lanes (`crd_mlanes`, `crd_macc`); the audio
+  block hands them to `cr_seq_beat_rec`, which writes them, while T4 is selected and records live, at the nearest step
+  as a drum key's (the step skipped this pass when ahead: heard once). The machine's snare goes on SNARE, or CLAP from
+  Character 96; a step with an accent or a hat at velocity 110, else 90.
+- **A drum's send turned switches FX on**, as a chord's does: with FX off the Mix pages read `off` and their sends did
+  nothing.
+- **Not reproduced: "Quand j'active les effets via le bouton FX T1 s'éteint"** (T1's sound gone while FX is on, back
+  with FX off, the other tracks playing). In the emulator T1 keeps sounding with FX on and off on all seven engines,
+  alone and with T2 and T4 playing; no voice is shed and the device estimate stays under 30 %. Still open: the
+  emulator runs core 1's job in line, so a fault of the two cores together would not show there.
+- Tests: `seq_drums.txt` (no Metronome, a drum's send with FX off), `seq_beat.txt` (GLO + SEQ: the drums),
+  `seq_beatrec.txt` (REC on T1 leaves T4 empty, on T4 writes the machine's hits) in `tools/emu/test_seq.sh`; the
+  emulator's dump gives each part's peak.

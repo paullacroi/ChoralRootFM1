@@ -1,7 +1,9 @@
 # The drum machine beside the sequencer (CR_SEQ, docs/MANUAL.md "The drums (T4)"), on build/host/emu_seq.
-# A. SEQ held: the drums' layer, on Metronome after power-on. ALGORITHM +1: Drums ("Drums"). PRESETS +1: the beat on
-#    ("drums on"): the map plays by itself with T4 empty and nothing playing (the WAV's peak from 1.0 s). Shot.
-# B. PRESETS -1: the beat off. ALGORITHM -1: Metronome; PRESETS +1: the click on ("metronome on"), then off.
+# A. SEQ held: the drums' layer, the drum machine's alone since 0.47-seq.10 (the owner: "Supprime métronome": the
+#    click is the PATTERN menu's). ALGORITHM +1: nothing. PRESETS +1: the beat on ("drums on"): the map plays by
+#    itself with T4 empty and nothing playing (the WAV's peak from 1.0 s). Shot.
+# B. PRESETS -1: the beat off. ALGORITHM -1: still the drums (no Metronome); PRESETS +1: "drums on" again, then off.
+# C. FX tapped: off. SELECT +1 five times: Kick Mix; KNOB 3 +3: the kick's Reverb send, and FX on again (as a chord's send).
 wait 400
 btn SEQ 600
 wait 300
@@ -19,5 +21,20 @@ knob PRESETS +1
 wait 200
 knob PRESETS -1
 wait 200
+btn FX
+wait 200
+knob SELECT +1
+wait 100
+knob SELECT +1
+wait 100
+knob SELECT +1
+wait 100
+knob SELECT +1
+wait 100
+knob SELECT +1
+wait 200
+knob KNOB3 +3
+wait 300
+dump                          # 2: FX on, the kick's reverb send up
 btn OCT-
 wait 200

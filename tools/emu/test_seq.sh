@@ -60,32 +60,47 @@ for c in a c e f g; do
     [ -s "$OUT/seq_grid_$c.ppm" ] || bad "screenshot seq_grid_$c.ppm missing"
 done
 
-# ---- the beat keys: GLO + SEQ is the click alone, SEQ held keeps the drum pages, the Beat page's OCT+ fills T4
+# ---- the beat keys: GLO + SEQ is the drum machine (0.47-seq.10: the click is the PATTERN menu's), SEQ held keeps the
+# drum pages, the Beat page's OCT+ fills T4
 run seq_beat
 L=$OUT/seq_beat.log
-[ "$(grep -c '^metro: on$' "$L")" = 1 ] && [ "$(grep -c '^metro: off$' "$L")" = 1 ] && ! grep -q '(drums)' "$L" &&
-    ok "GLO + SEQ after power-on (Metronome): the click on, then off" || bad "GLO + SEQ: $(grep '^metro:' "$L" | head -3)"
+[ "$(grep -c '^metro: on (drums)$' "$L")" = 1 ] && [ "$(grep -c '^metro: off (drums)$' "$L")" = 1 ] && ! grep -q '^metro: on$' "$L" &&
+    ok "GLO + SEQ after power-on: the drum machine on, then off (no click)" || bad "GLO + SEQ: $(grep '^metro:' "$L" | head -3)"
 ! grep -q '^metro: algorithm preset' "$L" && grep -q '^seq: T4 filled from the map' "$L" &&
-    ok "SEQ held: ALGORITHM left stays on Metronome; the Beat page's OCT+ fills T4" || bad "the drums' layer: $(grep -E '^(metro|seq):' "$L" | head -5)"
+    ok "SEQ held: ALGORITHM picks nothing; the Beat page's OCT+ fills T4" || bad "the drums' layer: $(grep -E '^(metro|seq):' "$L" | head -5)"
 a=$(T seq_beat 1 4)
 echo "$a" | grep -q '[^.]' && [ ${#a} = 32 ] && ! T seq_beat 2 5 | grep -q '[^.]' &&
     ok "the fill, straight after power-on: T4 holds the map's beat ($a); REC held takes it back" ||
     bad "the fill and its undo (the kit and map not in RAM at power-on?): $a / $(T seq_beat 2 4)"
 
-# ---- the drum machine: SEQ held, ALGORITHM picks Drums, PRESETS starts its beat: heard with T4 empty, nothing playing
+# ---- the drum machine: SEQ held is its layer alone (0.47-seq.10: no Metronome there), PRESETS starts its beat: heard
+# with T4 empty, nothing playing; a Mix page's send turned switches FX on
 "$EMU" --headless --script "$S/seq_drums.txt" --wav "$OUT/seq_drums.wav" >"$OUT/seq_drums.log" 2>&1 || bad "seq_drums: exit status"
 L=$OUT/seq_drums.log
 pk=$(python3 -I -c '
 import sys, wave, array
 w = wave.open(sys.argv[1]); a = array.array("h", w.readframes(w.getnframes())); r = w.getframerate() * w.getnchannels()
 print(max((abs(x) for x in a[int(r * 1.0):int(r * 2.6)]), default=0))' "$OUT/seq_drums.wav" 2>/dev/null || echo 0)
-grep -q '^metro: algorithm preset drums$' "$L" && grep -q '^metro: on (drums)$' "$L" && [ "$(T seq_drums 1 4)" = "................" ] &&
+grep -q '^metro: on (drums)$' "$L" && [ "$(T seq_drums 1 4)" = "................" ] &&
     [ "$(f "$(Q seq_drums 1)" state)" = 0 ] && [ "${pk:-0}" -gt 1000 ] &&
-    ok "SEQ held: ALGORITHM Drums, PRESETS on: the drum machine plays by itself, T4 empty (peak $pk)" ||
+    ok "SEQ held, PRESETS on: the drum machine plays by itself, T4 empty (peak $pk)" ||
     bad "the drum machine: peak ${pk:-?}, $(grep '^metro:' "$L" | tr '\n' '/')"
-grep -q '^metro: off (drums)$' "$L" && grep -q '^metro: algorithm preset metronome$' "$L" && grep -q '^metro: on$' "$L" &&
-    ok "PRESETS off, ALGORITHM back to Metronome: PRESETS starts the click" || bad "back to the click: $(grep '^metro:' "$L" | tr '\n' '/')"
+! grep -q 'metro: algorithm preset\|^metro: on$' "$L" && [ "$(grep -c '^metro: on (drums)$' "$L")" = 2 ] &&
+    ok "ALGORITHM picks nothing in the layer (no Metronome): PRESETS starts the drums again" ||
+    bad "the layer's ALGORITHM: $(grep '^metro:' "$L" | tr '\n' '/')"
+grep -q '^fx: off$' "$L" && grep -q '^metro: mix drum 0 chorus 0 delay 0 reverb [1-9]' "$L" &&
+    grep -q 'session fx: on 1 ' "$L" && [ "$(grep 'session fx: on' "$L" | sed -n 2p | cut -c1-20)" = "  session fx: on 1 s" ] &&
+    ok "FX off, Kick Mix's Reverb turned: the send up and FX on again" ||
+    bad "a drum's send with FX off: $(grep '^fx:\|^metro: mix' "$L" | tr '\n' '/') $(grep 'session fx: on' "$L" | cut -c1-30 | tr '\n' '/')"
 [ -s "$OUT/seq_drums.ppm" ] || bad "screenshot seq_drums.ppm missing"
+
+# ---- REC takes the drum machine's beat into T4 (0.47-seq.10): a live take on T1 leaves T4 empty; on T4 it holds the
+# machine's hits
+"$EMU" --headless --script "$S/seq_beatrec.txt" >"$OUT/seq_beatrec.log" 2>&1 || bad "seq_beatrec: exit status"
+a=$(T seq_beatrec 1 4); b=$(T seq_beatrec 2 4)
+[ "$a" = "................" ] && echo "$b" | grep -q '[^.]' &&
+    ok "the drum machine playing: REC on T1 leaves T4 empty; REC on T4 writes its hits ($b)" ||
+    bad "the beat recorded: T1's take $a, T4's $b"
 
 # ---- the PATTERN menu's pages: the track's (Mute), Pattern (Swing), Metronome (Beat: Off / Click / Drums, Meter)
 run seq_menu

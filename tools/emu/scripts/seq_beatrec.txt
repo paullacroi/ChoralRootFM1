@@ -1,0 +1,42 @@
+# REC takes the drum machine's beat into T4 (0.47-seq.10, the owner: "Quand je lance le sequenceur et que je créé une
+# drum, je voudrais pouvoir le rec en piste de drum"; asked, "REC enregistre le beat"). On build/host/emu_seq.
+# A. SEQ held: the drum machine on (PRESETS +1), the layer closed (OCT-). The GRID: T1 (F#3) selected; PLAY, REC: a
+#    live take on T1 for a bar while the machine plays: T4 stays empty (dump 1). REC, PLAY: stopped.
+# B. The GRID: T4 (C#4); PLAY, REC: a live take on T4 for a bar: T4 holds the machine's hits (dump 2); REC: done, PLAY.
+wait 400
+btn SEQ 600
+wait 300
+knob PRESETS +1
+wait 200
+btn OCT-
+wait 200
+btn SEQ
+wait 100
+btn F#3
+wait 100
+btn SEQ
+wait 200
+btn PLAY
+wait 100
+btn REC
+wait 2100
+btn REC
+wait 100
+btn PLAY
+wait 300
+dump                          # 1: T1 recorded into: T4 empty
+btn SEQ
+wait 100
+btn C#4
+wait 100
+btn SEQ
+wait 200
+btn PLAY
+wait 100
+btn REC
+wait 2100
+btn REC
+wait 100
+btn PLAY
+wait 300
+dump                          # 2: T4 holds the machine's beat

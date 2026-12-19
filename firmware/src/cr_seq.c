@@ -710,6 +710,20 @@ void cr_seq_drum(cr_seq_t *s, uint32_t lane, uint8_t vel)
     sq_put(s, t, k, (uint8_t)((e->vel ? e->root : 0u) | b), 0, v, 0);
 }
 
+void cr_seq_beat_rec(cr_seq_t *s, uint32_t lanes, uint32_t acc)
+{
+    uint32_t t = SQ_T_DRUM, k;
+    uint8_t v = (uint8_t)(acc ? SQ_ACCENT + 10u : SQ_ACCENT - 10u);
+    sq_step_t *e;
+    lanes &= (1u << SQ_NLANE) - 1u;
+    if (!lanes || s->sel != t || s->rec != SQ_REC_LIVE || s->state != SQ_PLAYING) return;
+    k = sq_near(s, t);
+    if (sq_ahead(s, t, k)) s->ts[t].skip = (uint8_t)(k + 1u);   /* (heard now: not again from the step this pass) */
+    e = &s->p.t[t].s[k];
+    if (e->vel > v) v = e->vel;                      /* (the lanes added to the step's, its accent kept) */
+    sq_put(s, t, k, (uint8_t)((e->vel ? e->root : 0u) | lanes), 0, v, 0);
+}
+
 void cr_seq_step(cr_seq_t *s, int op)
 {
     uint32_t len = s->sel < SQ_TRACKS ? s->p.t[s->sel].len : 16u;

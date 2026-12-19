@@ -157,6 +157,10 @@ void cr_seq_gesture(cr_seq_t *s, uint32_t gid, int16_t root, uint8_t q, uint8_t 
  * track's line; a line of another source in T3 is kept, the bass dropped (SQ_TF_SRC, cr_seq_bass_other) */
 void cr_seq_gesture_b(cr_seq_t *s, uint32_t gid, int16_t root, uint8_t q, uint8_t ext, uint8_t vel, int on, int bass);
 void cr_seq_drum(cr_seq_t *s, uint32_t lane, uint8_t vel);
+/* the drum machine's hits (heard already: cr_drum.c crd_beat_step) written into T4 while it is selected and records
+ * live (0.47-seq.10, the owner: REC takes the beat the drum machine plays): lanes as T4's, acc the accented ones, at
+ * the nearest step as a drum key's */
+void cr_seq_beat_rec(cr_seq_t *s, uint32_t lanes, uint32_t acc);
 #if CR_NLANE > 1
 /* T3 holds a line that is not chord track t's (played on T3, or the other chord track's): t's chords leave it as it
  * is (0.46-seq.8, the owner: "T3 protégée"), and its keys sound no bass (cr_seq_keys) */

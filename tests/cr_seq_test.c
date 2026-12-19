@@ -422,6 +422,32 @@ int main(void)
     ok(cr_seq_rec(&S, &C) == SQ_DID_REC_DONE, "REC: done, playing on");
     cr_seq_stop(&S, &C);
 
+    /* ---- the drum machine's hits into T4 (0.47-seq.10, the owner: REC takes the beat it plays): only T4 selected and
+     * recording live; the lanes added to the step's, its accent kept; heard already, so the step ahead is skipped */
+    reset();
+    t0 = S.rt;
+    cr_seq_play(&S, &C);
+    cr_seq_beat_rec(&S, 1u << SQ_KICK, 1u << SQ_KICK);
+    ok(!S.p.t[SQ_T_DRUM].s[0].vel, "the drum machine, T4 selected, playing, not recording: T4 untouched");
+    cr_seq_rec(&S, &C);
+    cr_seq_beat_rec(&S, 1u << SQ_KICK, 1u << SQ_KICK);
+    ok(!S.p.t[SQ_T_DRUM].s[0].vel, ".. recording T1: T4 untouched");
+    cr_seq_stop(&S, &C);
+    reset();
+    S.sel = SQ_T_DRUM;
+    t0 = S.rt;
+    cr_seq_play(&S, &C);
+    cr_seq_rec(&S, &C);
+    cr_seq_beat_rec(&S, 1u << SQ_KICK, 1u << SQ_KICK);
+    cr_seq_beat_rec(&S, 1u << SQ_HAT, 0);
+    ok(S.p.t[SQ_T_DRUM].s[0].root == (1u << SQ_KICK | 1u << SQ_HAT) && S.p.t[SQ_T_DRUM].s[0].vel == SQ_ACCENT + 10u,
+       "T4 recording live: the machine's kick (accented) then hat on step 1, the accent kept");
+    to_tick(t0 + 20);                                /* (past the middle of a 16th: 24 ticks) */
+    cr_seq_beat_rec(&S, 1u << SQ_SNARE, 0);
+    ok(S.p.t[SQ_T_DRUM].s[1].root == 1u << SQ_SNARE && S.p.t[SQ_T_DRUM].s[1].vel == SQ_ACCENT - 10u &&
+       S.ts[SQ_T_DRUM].skip == 2u, "a hit past the step's middle: the next step, skipped this pass (heard once)");
+    cr_seq_stop(&S, &C);
+
     /* ---- the count-in: step entry armed, PLAY: a bar of clicks, then a live take */
     reset();
     cr_seq_rec(&S, &C);

@@ -8,6 +8,26 @@
   },
   "releases": [
     {
+      "version": "0.47-ju06.6",
+      "date": "2026-12-19",
+      "tag": "v0.47-ju06.6",
+      "repo": "https://github.com/paullacroi/ChoralRootFM1",
+      "sha256": "efdb15ef6b459cf603bf04e70f80b9667c2bdead1c012203cb7024251c7a5610",
+      "sha256_1core": "81426170731b58e2e24884ae0930ea30fdabc6f3e115db7fb3bc7774444ffd77",
+      "title": "ChoralRoot 0.47 with JU-06, the Juno-106 on the FM-1",
+      "bullets": [
+        "A build of the paullacroi fork of ChoralRoot 0.47, for the FM-1: 0.47 with JU-06, the VA's voice played as a Juno-106, as in 0.46-ju06.5.",
+        "From 0.47: a PERF tap, another mode or a turn of a Strum knob no longer strikes the chord you hold again; the next chord plays the new way (Options > Perform Switch: Restart for the old way).",
+        "From 0.47: each drum's Drive and Filter on the Mix pages work again, and Bluetooth MIDI links to a CME WIDI hold at a distance.",
+        "JU-06 keeps its 117 Juno-106 factory presets, its high-pass filter, its stereo chorus and JUNO's long envelopes; nothing in it changed since 0.46-ju06.5.",
+        "Your settings, sounds, loops, progressions and favorites come through the update."
+      ],
+      "notes": [
+        "A beat whose drums' Drive or Filter you had set now sounds the way you set it, so it can sound different.",
+        "The Single core package is the same firmware on one core."
+      ]
+    },
+    {
       "version": "0.47",
       "date": "2026-12-15",
       "tag": "v0.47",
@@ -24,8 +44,16 @@
       "notes": [
         "A beat whose drums' Drive or Filter you had set now sounds the way you set it, so it can sound different.",
         "The Single core package is the same firmware on one core.",
-        "This is Quixotic7's ChoralRoot 0.47, without the paullacroi fork's JU-06. Installed over 0.46-ju06.5, the JU-06 presets go and the JU-06 sounds you saved are lost unless you move them to the VA first; a VA sound saved with HPF, CHORUS or JUNO set does not load."
-      ]
+        "This is Quixotic7's ChoralRoot 0.47, without the paullacroi fork's JU-06: 0.47-ju06.6 is 0.47 with it. Installed over a JU-06 build, the JU-06 presets go and the JU-06 sounds you saved are lost unless you move them to the VA first; a VA sound saved with HPF, CHORUS or JUNO set does not load."
+      ],
+      "going_back": {
+        "short": "0.47 has no JU-06: its presets go, and the JU-06 sounds you saved are lost unless you move them to the VA first. Your settings, loops, progressions and other sounds stay.",
+        "points": [
+          "Before going back, keep your JU-06 sounds in the device manager, delete them, and place them again after the install: they go in as VA sounds.",
+          "0.47 cannot read a VA sound saved with HPF, CHORUS or JUNO set: set them back to FLAT, OFF and OFF and save the sound again first.",
+          "Options > Version reads ChoralRoot 0.47 again."
+        ]
+      }
     },
     {
       "version": "0.46-ju06.5",
@@ -53,6 +81,7 @@
         "short": "0.46-ju06.5 stores everything the same way, so your settings, sounds, loops, progressions and favorites stay.",
         "points": [
           "A PERF tap, a mode picked or a Strum knob turned strikes the chord you hold again.",
+          "The drums' Drive and Filter do nothing again.",
           "Options > Version reads ChoralRoot 0.46-ju06.5 again."
         ]
       }

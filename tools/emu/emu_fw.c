@@ -1029,7 +1029,8 @@ uint32_t emu_fw_layout(void) { return (uint32_t)cu_fm1(); }
 void emu_fw_ui_info(char *buf, uint32_t n)
 {
     static const char *const K[] = {"none", "stripes", "chord", "picker", "meter", "keyboard", "arp", "params", "geek",
-                                    "text", "big", "scope", "edit8", "stack", "knobrow", "loopmenu", "free", "route", "drum"};
+                                    "text", "big", "scope", "edit8", "stack", "knobrow", "loopmenu", "free", "route", "drum",
+                                    "kit"};
     static const char *const DM[] = {"play", "armed", "rec", "od"};    /* cr_screen.h CR_DIAL_* */
     const cr_screen_t *s = &cu_scr;
     snprintf(buf, n, "%s view %u name '%s|%s|%s' from '%s|%s|%s' item '%s' value '%s' title '%s' size %u squeeze %u "
@@ -1053,6 +1054,11 @@ void emu_fw_ui_info(char *buf, uint32_t n)
         snprintf(buf + l, n - l, " fill %u of %u from %u to %u label '%s' over '%s'", (unsigned)fr.filled,
                  (unsigned)cr_segs(s), (unsigned)cr_filled(s, s->pct_from), (unsigned)cr_filled(s, s->pct), s->label,
                  s->line);                        /* (over: the line over the value, a pool's read-out's engine) */
+    }
+    if (s->kind == CR_K_KIT) {                    /* the sequencer's T4: each piece's light (tools/emu/test_seq.sh) */
+        size_t l = strlen(buf);
+        snprintf(buf + l, n - l, " lights %u/%u/%u/%u/%u", (unsigned)s->kit[0], (unsigned)s->kit[1], (unsigned)s->kit[2],
+                 (unsigned)s->kit[3], (unsigned)s->kit[4]);
     }
     if (s->kind == CR_K_ARP) {                    /* the arp screen's hop and its rate line (tools/emu/test_cr.sh) */
         size_t l = strlen(buf);

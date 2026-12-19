@@ -43,6 +43,8 @@ enum { CR_K_NONE, CR_K_STRIPES, CR_K_CHORD, CR_K_PICKER, CR_K_METER, CR_K_KEYBOA
        CR_K_DRUM,                   /* the SEQ layer (the beat: Metronome / Drums; the DRUMS plan's v3 mock-ups): the page
                                      * band (the knobrow's picker band, smaller), the page's middle (dr_page), the knob row
                                      * (cell[0][0..3], hot_r / hot_c as a knobrow's) */
+       CR_K_KIT,                    /* the View with the sequencer's T4 selected: the kit seen from the stool, each piece
+                                     * lit as its sound plays (kit[]) */
        CR_K_N };
 
 /* CR_K_LOOPMENU's middle (lm_mid) */
@@ -396,6 +398,8 @@ typedef struct {
      * 2 the blocks and the drum roundel (Drums); beat_n the blocks (beats a bar), beat_pos the beat lit + 1 (0: none,
      * waiting); beat_pulse the roundel's thump (the kick, 0..255), beat_flash its centre white (the snare) */
     uint8_t beat_on, beat_n, beat_pos, beat_pulse, beat_flash;
+    uint8_t kit[5];                 /* CR_K_KIT: the kick's, the snare's, the clap's, the closed and the open hat's light
+                                     * 0..255 (the producer's clock: full at a hit, gone after 160 ms) */
     uint8_t dr_fx[3], dr_lvl, dr_fxoff;   /* a Mix page (dr_page 5..7): the drum's sends 0..127 into the chorus, the
                                      * delay, the reverb; its Level 0..127 (64 as voiced); 1: FX off (no send) */
     uint8_t dr_flt, dr_drv, dr_fon, dr_enc;   /* .. its Filter 0..127 (through the master filter) and Drive 0..127

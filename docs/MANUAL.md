@@ -1393,6 +1393,10 @@ step with the GRID is not undone.
 
 **PANIC** (OCT- and OCT+ together) stops the sequencer and ends a recording.
 
+**The screen follows the selected track.** While the pattern plays, the chord name and the lit keys are the selected
+track's: T2's chords do not show while T1 is selected. Pick another track and its chord shows as soon as it sounds.
+Chords you play on the keys always show.
+
 ### The drums (T4)
 
 <img src="manual/seq-drums.png" width="240" alt="The GRID on T4: P1 · T4 at the top; box 4 red; T4 Drums; two rows of sixteen steps, some red (KICK shown), others dark red; KICK and page 1/2 under them">
@@ -1402,6 +1406,10 @@ nothing. The top line says `· T4`, so you can always see why the keys play drum
 - In the GRID, T4's steps show one lane at a time, the one LANE picked (named under the grid); the steps with other
   lanes are dark red. A tap toggles the lane shown in the step, the other lanes stay.
 - Held, a T4 step takes drums: each drum key played toggles its lane in the step.
+- **The kit.** With T4 selected, the View (Chord, Keyboard or Notes) shows the kit from the drummer's stool: each
+  piece lights up as its sound plays, from the steps, the keys or the beat; the open hat lifts the top cymbal.
+
+  <img src="manual/seq-kit.png" width="240" alt="The View with T4 selected: P1 · T4 at the top; the kit from behind, the hi-hat at the left, the snare, the kick's head in the middle, two rack toms, the floor tom, a CLAP pad at the top right; the kick and the hi-hat magenta">
 - **A velocity of 100 or more is an accent**: the drum's hard hit. The keys give their own velocity; a step's
   Velocity (KNOB 3) sets it.
 - The snare and the clap are two lanes, each at its own level. The snare's Character still sets its sound.

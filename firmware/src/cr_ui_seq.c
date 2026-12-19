@@ -1032,6 +1032,33 @@ static void cu_sq_header(cr_screen_t *s)           /* the top line: "P3 \267 T4"
     s->right_col = (uint8_t)(sn->lcap != CRL_CAP_NONE ? CR_COL_RED : CR_COL_WHITE);
 }
 
+/* the View with T4 selected (cr_ui.c cu_view_screen): the kit seen from the stool (cr_draw.c cr_p_kit), each piece lit
+ * as its sound is heard, from the steps, the drum keys or the beat, fading over 160 ms (at once with Motion off). The
+ * hits made while another screen showed light nothing */
+static struct { uint8_t n[5]; uint32_t t[5], seen; } cu_kit;
+static void cu_sq_kit(cr_screen_t *s, uint32_t now)
+{
+    s->kind = CR_K_KIT;
+#if CR_DRUMS
+    {
+        uint32_t i, fresh = now - cu_kit.seen < 200u;
+        cu_kit.seen = now;
+        for (i = 0; i < 5u; i++) {
+            uint32_t dt;
+            if (crd_shitn[i] != cu_kit.n[i]) {
+                cu_kit.n[i] = crd_shitn[i];
+                if (fresh) cu_kit.t[i] = now | 1u;
+            }
+            dt = now - cu_kit.t[i];
+            if (cu_kit.t[i] && dt < 160u)
+                s->kit[i] = (uint8_t)(cr_motion == CR_MOTION_OFF ? 255u : 255u * (160u - dt) / 160u);
+        }
+    }
+#else
+    (void)now;
+#endif
+}
+
 /* ------------------------------------------------------------ the LEDs --- */
 /* the keys' LEDs in the GRID and the PATTERN menu (cr_ui.c cr_leds): 1 when they were set here */
 static int cu_sq_leds(uint8_t *nl, uint8_t *nd, uint8_t *own, uint32_t blink)

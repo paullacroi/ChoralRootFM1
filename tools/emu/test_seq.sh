@@ -287,6 +287,20 @@ a=$(Q seq_auto_2 1)
     ok "run 2: at power-on pattern 2 open as it was left (its number saved by itself too), pattern 1 kept" ||
     bad "run 2 at power-on: $a / $(T seq_auto_2 1 1)"
 
+# ---- the screen follows the selected track (0.47-seq.10): another track's chords never take it; T4 shows the kit
+EMU_UI_LOG=0 "$EMU" --headless --script "$S/seq_show.txt" >"$OUT/seq_show.log" 2>&1 && ok "seq_show: exit 0" ||
+    bad "seq_show: exit status (see $OUT/seq_show.log)"
+C()  { grep '^  cr: voices' "$OUT/seq_show.log" | sed -n "$1p" | sed 's/.* chord \([A-G#b]*\) sounding \([01]\) .*/\1 \2/'; }
+[ "$(C 1)" = "D 1" ] && ok "PLAY, T1 selected: T1's D shown" || bad "dump 1: $(C 1)"
+[ "$(C 2)" = "D 0" ] && grep '^  cr: voices' "$OUT/seq_show.log" | sed -n 2p | grep -q '^  cr: voices 1 ' &&
+    ok "T2's A sounding: the screen keeps T1's D (let go)" || bad "dump 2: $(C 2)"
+[ "$(C 3)" = "A 1" ] && ok "T2 selected while its A sounds: A shown" || bad "dump 3: $(C 3)"
+k=$(grep -c 'kit view 0 .* lights 2[0-9][0-9]/0/0/0/0' "$OUT/seq_show.log")
+c=$(grep -c 'kit view 0 .* lights 0/0/2[0-9][0-9]/0/0' "$OUT/seq_show.log")
+[ "$k" -gt 0 ] && [ "$c" -gt 0 ] && grep -q 'kit view 0 .* lights 0/0/0/0/0' "$OUT/seq_show.log" &&
+    ok "T4 selected: the View is the kit, idle, the kick lit at C4 ($k frames), the clap at E4 ($c)" ||
+    bad "T4's kit: kick $k frames, clap $c"
+
 echo
 if [ $fail -eq 0 ]; then echo "test_seq: all checks passed"; else echo "test_seq: FAILED"; fi
 exit $fail

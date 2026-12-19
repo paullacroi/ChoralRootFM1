@@ -531,6 +531,10 @@ static uint8_t crd_pert[3] CRD_BSS;              /* this bar's perturbations */
 static int32_t crd_rng CRD_DATA = 0x1F3D5B79;    /* Chaos's dice */
 static volatile uint8_t crd_now CRD_BSS;         /* the step last played + 1 (0: none since the beat stopped): the UI */
 static volatile uint8_t crd_hitn[3] CRD_BSS;     /* hits so far, per drum (the screens' thump: a change is a hit) */
+#if CR_SEQ
+static volatile uint8_t crd_shitn[DSS_N] CRD_BSS;   /* .. per sound, heard ones (T4's kit on the View: cr_ui_seq.c
+                                                     * cu_sq_kit) */
+#endif
 static volatile uint8_t crd_acc[3] CRD_BSS;      /* .. the last hit's accent */
 
 /* Grids' U8Mix: a .. b by balance 0..255 */
@@ -604,6 +608,9 @@ static __attribute__((noinline)) void crd_hit(uint32_t sn, int acc)
     lv = crd_lvl[CRD_DRUM_OF[sn]];
     if (!lvl || !lv)
         return;
+#if CR_SEQ
+    crd_shitn[sn]++;
+#endif
     if (sn == DSS_HATC)
         crd_v[DSS_HATO].choke = 1;
     ds_strike(&crd_v[sn], &crd_kit, sn, (int32_t)m, kn->tune, kn->decay, lvl);

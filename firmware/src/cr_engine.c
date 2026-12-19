@@ -431,6 +431,8 @@ static const int16_t *crx_pf_par(const cr_t *c, int part, int mode) { return par
 #define CRX_LANE(v, l) ((v)->lane = (uint8_t)(l))
 #define CRX_KEYED(v) ((v)->lane = c->key_lane, (v)->xf = c->key_xf)   /* a key's voice */
 #define CRX_XF(v, f) ((v)->xf & (f))
+/* a voice the screen may show (cr_set_show): a key's or a pad's always; a loop voice when it is the shown track's */
+#define crx_shown(c, v) (!(v)->loop || !(c)->show || (c)->show - 1u == ((v)->zone & CR_Z_BASS ? 2u : (v)->lane))
 #else
 static int crx_pf_stream(int part) { return part ? CR_STREAM_BASS : CR_STREAM_MAIN; }
 #define CRX_MS(v) CR_STREAM_MAIN
@@ -438,6 +440,7 @@ static int crx_pf_stream(int part) { return part ? CR_STREAM_BASS : CR_STREAM_MA
 #define CRX_LANE(v, l) ((void)0)
 #define CRX_KEYED(v) ((void)0)
 #define CRX_XF(v, f) 0
+#define crx_shown(c, v) 1
 #endif
 /* the notes a part performs: the chord's voiced notes; the bass's: its unvoiced notes (root position) moved by whole
  * octaves so that the root lands nearest the note the bass plays without Perform (crx_bass_pitch) */
@@ -875,7 +878,8 @@ static void crx_kill_voice(cr_t *c, int vi)
     v->used = 0;
     if (c->disp_vi == vi) {   /* show the most recent chord still sounding */
         for (i = 0; i < CR_NVOICE; i++)
-            if (c->v[i].used && (best < 0 || (int32_t)(c->v[i].serial - c->v[best].serial) > 0)) best = i;
+            if (c->v[i].used && crx_shown(c, &c->v[i]) && (best < 0 || (int32_t)(c->v[i].serial - c->v[best].serial) > 0))
+                best = i;
         c->disp_vi = (uint8_t)(best < 0 ? (int)CR_NONE : best);
     }
 }
@@ -1788,6 +1792,20 @@ void cr_set_key_lane(cr_t *c, int lane) { c->key_lane = (uint8_t)(lane > 0 && la
 static void crx_key_xf(cr_t *c, uint8_t f, int on) { c->key_xf = (uint8_t)(on ? c->key_xf | f : c->key_xf & ~f); }
 void cr_set_key_solo(cr_t *c, int on) { crx_key_xf(c, CR_VX_SOLO, on); }
 void cr_set_key_nobass(cr_t *c, int on) { crx_key_xf(c, CR_VX_NOBASS, on); }
+void cr_set_show(cr_t *c, int t)
+{
+    int i, best = -1;
+    c->show = (uint8_t)t;
+    if (c->disp_vi != CR_NONE) {
+        if (crx_shown(c, &c->v[c->disp_vi])) return;
+        crx_disp_snapshot(c, &c->v[c->disp_vi]); /* (another track's chord: shown as let go, unless the track has one
+                                                  * sounding) */
+    }
+    for (i = 0; i < CR_NVOICE; i++)
+        if (c->v[i].used && crx_shown(c, &c->v[i]) && (best < 0 || (int32_t)(c->v[i].serial - c->v[best].serial) > 0))
+            best = i;
+    c->disp_vi = (uint8_t)(best < 0 ? (int)CR_NONE : best);
+}
 int cr_loop_event_vl(cr_t *c, int lv, int16_t root, uint8_t q, uint8_t ext, uint8_t vel, int on, int voic, int lane,
                      int nobass)
 #else
@@ -1819,7 +1837,7 @@ int cr_loop_event_v(cr_t *c, int lv, int16_t root, uint8_t q, uint8_t ext, uint8
         v->nnotes = (uint8_t)cr_voice_apply(v->base, v->nbase, voic, v->notes);
         crx_sound_voice(c, vi);
         if (crx_bass_ok(c, v)) crx_bass_start(c, vi);
-        c->disp_vi = (uint8_t)vi;
+        if (crx_shown(c, v)) c->disp_vi = (uint8_t)vi;
         return 1;
     }
     if (q >= CR_Q_COUNT || (ext & CR_GX_BASS)) q = CR_Q_NONE;
@@ -1850,7 +1868,7 @@ int cr_loop_event_v(cr_t *c, int lv, int16_t root, uint8_t q, uint8_t ext, uint8
     v->nnotes = (uint8_t)cr_voice_apply(v->base, v->nbase, v->zone ? 0 : voic, v->notes);
     crx_sound_voice(c, vi);
     if (crx_bass_ok(c, v)) crx_bass_start(c, vi);
-    c->disp_vi = (uint8_t)vi;
+    if (crx_shown(c, v)) c->disp_vi = (uint8_t)vi;   /* (the sequencer: the selected track's only, cr_set_show) */
     return 1;
 }
 

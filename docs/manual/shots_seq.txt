@@ -68,3 +68,16 @@ wait 1300
 shot docs/manual/seq-play.png
 btn PLAY
 wait 300
+
+# seq-kit.png: T4 (C#4), the GRID closed: the View is the kit; KICK and HAT played together light their pieces
+btn C#4
+wait 100
+btn SEQ
+wait 2000
+btn C4 down
+btn F4 down
+wait 30
+shot docs/manual/seq-kit.png
+btn F4 up
+btn C4 up
+wait 300

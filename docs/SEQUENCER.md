@@ -267,6 +267,9 @@ A layer like the others: hold to open, OCT-, HOME or PLAY held again to close.
   - else the five tracks as five lanes of dots: their steps, their playheads, a muted one dark.
 - **T5** draws its page as five rows of 16, one per lane, the lane shown bright.
 
+**The View while playing (0.47-seq.10):** the chord name and the lit keys are the selected track's only (the engine's
+`cr_set_show`); with T4 selected the View draws the kit from the stool, each piece lit as its sound plays (`CR_K_KIT`).
+
 **The PATTERN menu:** the pattern strip, the five lanes and the knob row.
 
 **Step entry:** the GRID view with the cursor blinking. The foot reads "OCT-: back · OCT+: rest · REC: done".

@@ -9138,3 +9138,21 @@ l'arrêt".
 - Tests: `tests/cr_settings_test.c` built twice (`-DCR_SEQ=1` in `tests/run_cr_tests.sh`),
   `tools/emu/scripts/seq_auto_set.txt` / `seq_auto_check.txt` (record, stop, quiet, power cycle without SAVE held) and
   the pattern open across a power cycle in `seq_persist_set.txt`, in `tools/emu/test_seq.sh`.
+
+**The fork: the screen follows the selected track, T4's kit (0.47-seq.10).** The owner, on 0.46-seq.9: "lorsque je
+lance play il semblerait que l'écran essaye d'afficher les notes de toutes les pistes. Je voudrais qu'il se cantonne à
+la dernière piste sélectionnée. pour la piste de batterie, ce serait cool un visuel d'une batterie de derrière où on
+higlighterait le kick quand joué, la snare quand joué, etc..."
+- **The chord shown:** each sequencer voice took the screen as it started (`cr_loop_event_vl` set `disp_vi`), so with
+  T1 and T2 playing the name and the keys jumped between their chords. The engine now knows the track shown
+  (`cr_set_show`, posted with `SQ_OP_SEL`: at power-on and at each track change): a loop voice of another track never
+  takes the screen nor lights the keys (`crx_shown`); a chord played on the keys still does. A track picked while its
+  chord sounds shows it at once; else the last chord stays, let go. The looper's build (the SMKs) has no `show`
+  (`crx_shown` is 1).
+- **T4's kit:** with T4 selected the View (CHORD, KEYBOARD and NOTES; GEEK and SCOPE stay) draws the kit from the
+  stool (`CR_K_KIT`, `cr_draw.c cr_p_kit`): the kick's head, the snare, the hi-hat on its stand, the CLAP pad, two
+  rack toms and the floor tom. A piece turns magenta as its sound is heard (from the steps, the drum keys or the beat)
+  and fades over 160 ms, at once with Motion off; the open hat lifts the top cymbal. `cr_drum.c crd_hit` counts each
+  sound heard (`crd_shitn`), `cr_ui_seq.c cu_sq_kit` turns them into lights.
+- Tests: `tools/emu/scripts/seq_show.txt` in `tools/emu/test_seq.sh` (T1 and T2 playing, T1's chord kept; T2 picked
+  while its chord sounds; the kit's lights at KICK and CLAP), `docs/manual/seq-kit.png`.

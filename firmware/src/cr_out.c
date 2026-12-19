@@ -697,6 +697,7 @@ static void cr_loop_op(const cr_ev_in_t *e)       /* (CRE_LOOP: the sequencer's)
             cr_set_key_lane(&cr, e->v == (int)SQ_T_LANE1);   /* (T2: the keys play its sound, part 2) */
             cr_set_key_solo(&cr, e->v == (int)SQ_T_BASS);    /* (T3: the keys play the bass alone, Bass Solo's way) */
             cr_seq_keys(&csq, &cr);                          /* (T1 / T2 while T3 holds another line: no bass) */
+            cr_set_show(&cr, e->v + 1);                      /* (the screen: the selected track's chords only) */
 #endif
         }
         break;
@@ -1363,7 +1364,7 @@ static void cr_snapshot(void)
     for (n = 0; n < (uint32_t)CR_MAX_LOOPV; n++) {    /* the 8 loop voices' voiced notes */
         const cr_voice_t *v = &cr.v[CR_MAX_VOICES + CR_MAX_PADS + n];
         uint32_t i;
-        if (v->used)
+        if (v->used && crx_shown(&cr, v))         /* (the sequencer: the selected track's, cr_set_show) */
             for (i = 0; i < v->nnotes; i++)
                 cr_snap.lnote[(v->notes[i] >> 3) & 15u] |= (uint8_t)(1u << (v->notes[i] & 7u));
     }

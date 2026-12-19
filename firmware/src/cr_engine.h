@@ -253,6 +253,7 @@ typedef struct {
     uint8_t key_lane;                              /* cr_set_key_lane: the lane a key's voice starts in */
     uint8_t key_xf;                                /* a key's voice's CR_VX_*: cr_set_key_solo (CR_VX_SOLO),
                                                     * cr_set_key_nobass (CR_VX_NOBASS) */
+    uint8_t show;                                  /* cr_set_show: the loop voices the screen shows */
     int16_t gest_bass;                             /* while out.gesture runs for a gesture's start: the bass note its
                                                     * chord sounds (crx_bass_pitch without the register: a bass-side
                                                     * step plays it back the same), -1 none (Bass off, not wanted, a
@@ -409,6 +410,10 @@ void cr_set_key_solo(cr_t *c, int on);
 /* .. play no bass of their own, as with Bass off (a chord track selected while the bass track holds a line not its
  * own: CR_VX_NOBASS); a bass-side key still sounds */
 void cr_set_key_nobass(cr_t *c, int on);
+/* the loop voices the screen shows (cr_chord_info) and cr_out.c's key glow takes: t 0 all of them (the default), 1 lane
+ * 0's chords, 2 lane 1's, 3 the bass side's, 4 none (the sequencer's selected track + 1: T1, T2, T3, T4). A key's or a
+ * pad's voice is always shown. A shown chord of another track then stays as let go, unless one of this track sounds */
+void cr_set_show(cr_t *c, int t);
 #endif
 int  cr_loop_busy(const cr_t *c, int lv);          /* loop voice lv is sounding (panic clears them all) */
 

@@ -9783,6 +9783,12 @@ static void cu_view_screen(cr_screen_t *s, uint32_t now)
 {
     const cr_snap_t *sn = &cr_snap;
     const cr_chord_info_t *ci = &sn->ci;
+#if CR_SEQ
+    if (cu_sq_t() == SQ_T_DRUM && cs.view < V_GEEK) {   /* the sequencer's T4: its kit (GEEK and SCOPE stay as they are) */
+        cu_sq_kit(s, now);
+        return;
+    }
+#endif
     if (cu_arp_on(now)) {
         uint32_t pm = sn->perform_mode, part = sn->perf_part;
         char v[8], sub[12];

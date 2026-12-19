@@ -8,6 +8,29 @@
   },
   "releases": [
     {
+      "version": "0.47-seq.10",
+      "date": "2026-12-19",
+      "tag": "v0.47-seq.10",
+      "repo": "https://github.com/paullacroi/ChoralRootFM1",
+      "sha256": "b11696753d4ab27f7a69b1905f5fc9b2701492c90d73f7b10ac14622c9b781fd",
+      "sha256_1core": "1d0fc4e4af9118c8c3a66938d514a3b05a61ff1cd998c2f316ea4ed1b406b280",
+      "title": "A step sequencer in the looper's place, with JU-06",
+      "bullets": [
+        "A build of the paullacroi fork of ChoralRoot 0.47 with JU-06, for the FM-1: a step sequencer takes the looper's place.",
+        "Four tracks in each of 16 patterns: two chord tracks, each with its own sound, the bass with its own engine, and the drums in five lanes.",
+        "Each track has its own length, speed, swing and mute; each step its length, velocity, chance, condition, ratchet and voicing.",
+        "SEQ opens the GRID, PLAY held the PATTERN menu; REC records live on the nearest step, or step by step while stopped.",
+        "With Bass on, the bass of the chords you record goes into the bass track while it is empty.",
+        "The drums show a kit lit as it hits, and REC on the drum track records the drum machine's beat.",
+        "Patterns are saved by themselves when the sequencer stops; the device manager keeps and places them.",
+        "Your settings, sounds, progressions and favorites come through the update."
+      ],
+      "notes": [
+        "The loops recorded with the looper are not converted: back up in the installer first to keep them.",
+        "The Single core package is the same firmware on one core."
+      ]
+    },
+    {
       "version": "0.47-ju06.6",
       "date": "2026-12-19",
       "tag": "v0.47-ju06.6",
@@ -25,7 +48,15 @@
       "notes": [
         "A beat whose drums' Drive or Filter you had set now sounds the way you set it, so it can sound different.",
         "The Single core package is the same firmware on one core."
-      ]
+      ],
+      "going_back": {
+        "short": "0.47-ju06.6 has the looper, not the sequencer: the patterns read as empty loop slots. Your settings, sounds, progressions and favorites stay, JU-06 included.",
+        "points": [
+          "Before going back, keep your patterns in the device manager (PATTERNS tab) or in a backup: a loop saved in a slot replaces the pattern there.",
+          "T2's own sound is dropped, with T2.",
+          "Options > Version reads ChoralRoot 0.47-ju06.6 again."
+        ]
+      }
     },
     {
       "version": "0.47",
@@ -51,6 +82,7 @@
         "points": [
           "Before going back, keep your JU-06 sounds in the device manager, delete them, and place them again after the install: they go in as VA sounds.",
           "0.47 cannot read a VA sound saved with HPF, CHORUS or JUNO set: set them back to FLAT, OFF and OFF and save the sound again first.",
+          "The sequencer's patterns read as empty loop slots: keep them in the device manager (PATTERNS tab) or in a backup first.",
           "Options > Version reads ChoralRoot 0.47 again."
         ]
       }
@@ -82,6 +114,7 @@
         "points": [
           "A PERF tap, a mode picked or a Strum knob turned strikes the chord you hold again.",
           "The drums' Drive and Filter do nothing again.",
+          "The sequencer's patterns read as empty loop slots: keep them in the device manager (PATTERNS tab) or in a backup first.",
           "Options > Version reads ChoralRoot 0.46-ju06.5 again."
         ]
       }

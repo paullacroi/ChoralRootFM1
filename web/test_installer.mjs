@@ -1381,8 +1381,8 @@ ok(html.includes('data-t="darkRescue"') && /hold OCT- alone and switch it on/.te
        `beta: an FM-1 on ${BETA} is told so, and ${newest} is still offered`);
     const ord = scriptOf(html).match(/const verNum = [\s\S]*?\n\};\nconst verCmp = [\s\S]*?\n\};/);
     const cmp = ord && new Function(`${ord[0]}; return verCmp;`)();
-    const sorted = ["0.22", "0.21", "0.22-ju06.5", "0.22-beta2", "0.22-beta1", "0.22.1", "0.21.1", "0.22-ju06.4"].sort((a, b) => cmp(a, b));
-    ok(cmp && sorted.join() === "0.21,0.21.1,0.22-beta1,0.22-beta2,0.22,0.22-ju06.4,0.22-ju06.5,0.22.1",
+    const sorted = ["0.22", "0.21", "0.22-seq.10", "0.22-ju06.5", "0.22-beta2", "0.22-beta1", "0.22.1", "0.21.1", "0.22-ju06.4"].sort((a, b) => cmp(a, b));
+    ok(cmp && sorted.join() === "0.21,0.21.1,0.22-beta1,0.22-beta2,0.22,0.22-ju06.4,0.22-ju06.5,0.22-seq.10,0.22.1",
        `beta: version order ${sorted.join(" < ")} (a fork's build after its version)`);
   }
 }

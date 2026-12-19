@@ -8949,3 +8949,30 @@ which web/test_layout.mjs compares the layout viewer with, and choralroot-smk37.
 too), and `test_web_emu_smk.mjs` without its screenshot is `test_smk.mjs`, the one suite that runs the whole SMK-37
 firmware. run_all.sh: 24 suites (was 25), wasm_build and wasm_smk for web_emu_build and web_emu_smk, CR_VERSION passed
 to none. The native emulator is as it was. Older entries and notes keep the old paths.
+
+## 2026-12-15
+
+3y328. **Perform Switch: a switch plays from the next chord.** A request the owner passed on: "Be able to change strum
+and switch strum on/off without it replaying the chord ... continues playing current chord until a new one is
+pressed"; the owner: "Yes by default but add an option in settings to go back to current way in case someone relies on
+that behaviour". Until now Perform on / off, a part's mode, Off / Follow (crx_restart_sounding_voices) and a finite
+mode's parameter (cr_set_param_ex) struck every sounding chord again. Now, Options > Perform Switch (Play group) Next
+Chord, the default: a chord sounding plain, or as a Strum / Slop / Harp, that stays one of those goes on as it is; a
+strum under way finishes; its release ends every note it holds (cr_own_t, whichever way it started); a clocked mode
+(Arpeggiate, Pattern) running or switched to still starts again at once. Restart: as before (cr_t.pf_restart,
+CRE_PERF_RESTART). Saved in the session's reserve byte 66 (cr_session_t.perf_restart; 0 in every older record: Next
+Chord; an older firmware never reads it), kept by the global save as Options > Pedal. Tests: cr_engine_test.c
+s_perfswitch (plain to Strum, Strum to plain, Strum off half way, Strum to Slop with Range 2, an arpeggio on, off and
+to Strum, the Bass Perform, Restart; its Next Chord checks fail on the engine before the change) and the old "finite
+performance parameters refresh" check under Restart; cr_fm6_test.c the session byte's capture and apply;
+cr_settings_test.c its offset.
+
+3y329. **0.47 and 0.47-smk37: Perform Switch, the drums' Drive and Filter, a WIDI's range.** The owner, after playing
+3y328 on 5473E6AA ("Works as expected, merge and release new build"). 0.47 is main with 3y325 (issue 65), 3y326
+(PR #77; tried on an SMK-37 Elite by its author, not on an FM-1 here), 3y327 (the site's emulator retired) and 3y328.
+docs/releases/0.47.md; web/releases.json's 0.47 first (sha256 8d23af9e...a2b1, 1-core 1f3e003c...71ad) and 0.46's
+going-back note; web/releases-smk37.json's 0.47-smk37 (Pro 580f47a6...3d8e / 5274747d...5eca, Elite 51d2c55d...7b16 /
+4f904900...00a4, MKE-P37 b0f97178...3182 / 65bf66ae...d3a8); MANUAL.md's first line and "new in 0.47"; the dev
+version 0.47; SMK37.md for 0.47-smk37. FM-1 XIP 572,668 of 573,440; SMK-37 Pro and Elite 573,040, MKE-P37 573,024
+(400 spare). Both boards built twice (build.sh --release and hub_build.sh) to the same SHA256SUMS.
+`CR_VERSION=0.47 sh tests/run_all.sh`.

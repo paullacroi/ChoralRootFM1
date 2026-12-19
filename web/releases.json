@@ -8,6 +8,26 @@
   },
   "releases": [
     {
+      "version": "0.47",
+      "date": "2026-12-15",
+      "tag": "v0.47",
+      "sha256": "8d23af9e0c6634058ded1cf74c8d22cd2b593894f3962ff1c503b0262069a2b1",
+      "sha256_1core": "1f3e003c5e7a28a957961a14c16b05b611954041aa031169071e51fdb9da71ad",
+      "title": "Switch Strum without replaying the chord; the drums' Drive and Filter fixed",
+      "bullets": [
+        "A PERF tap, another mode or a turn of a Strum knob no longer strikes the chord you hold again: it keeps ringing, and the next chord plays the new way.",
+        "An arpeggio or a pattern still starts and stops at once. Options > Perform Switch: Restart brings back the old way.",
+        "Each drum's Drive and Filter on the Mix pages work again (they did nothing since 0.41; GitHub issue 65).",
+        "Bluetooth MIDI links to a CME WIDI hold at a distance (contributed by geekbleek, GitHub pull request 77).",
+        "Your settings, sounds, loops, progressions and favorites come through the update."
+      ],
+      "notes": [
+        "A beat whose drums' Drive or Filter you had set now sounds the way you set it, so it can sound different.",
+        "The Single core package is the same firmware on one core.",
+        "This is Quixotic7's ChoralRoot 0.47, without the paullacroi fork's JU-06. Installed over 0.46-ju06.5, the JU-06 presets go and the JU-06 sounds you saved are lost unless you move them to the VA first; a VA sound saved with HPF, CHORUS or JUNO set does not load."
+      ]
+    },
+    {
       "version": "0.46-ju06.5",
       "date": "2026-12-14",
       "tag": "v0.46-ju06.5",
@@ -28,7 +48,14 @@
       "notes": [
         "Everything else plays as 0.46. The Single core package is the same firmware on one core.",
         "JU-06 sounds placed with an earlier build keep their conversion: place the pack again from the device manager for the HPF and the chorus."
-      ]
+      ],
+      "going_back": {
+        "short": "0.46-ju06.5 stores everything the same way, so your settings, sounds, loops, progressions and favorites stay.",
+        "points": [
+          "A PERF tap, a mode picked or a Strum knob turned strikes the chord you hold again.",
+          "Options > Version reads ChoralRoot 0.46-ju06.5 again."
+        ]
+      }
     },
     {
       "version": "0.46",
@@ -52,6 +79,8 @@
         "points": [
           "Before going back, keep your JU-06 sounds in the device manager, delete them, and place them again after the install: they go in as VA sounds.",
           "0.46 cannot read a VA sound saved with HPF, CHORUS or JUNO set: set them back to FLAT, OFF and OFF and save the sound again first.",
+          "A PERF tap, a mode picked or a Strum knob turned strikes the chord you hold again.",
+          "The drums' Drive and Filter do nothing again.",
           "Options > Version reads ChoralRoot 0.46 again."
         ]
       }

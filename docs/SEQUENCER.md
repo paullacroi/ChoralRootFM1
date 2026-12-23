@@ -322,6 +322,10 @@ son, T3 pour la basse et T4 pour la batterie", then "Trois sons, delay à 0,55 s
   `lane`; a lane-1 voice's MAIN notes go out on stream 3, which cr_out.c sends to part 2 (and to the MAIN stream's
   MIDI channel). The sequencer's T2 events carry lane 1 (`cr_loop_event_vl`); the keys follow `key_lane`, set when
   the UI selects T2 (`SQ_OP_SEL` in the ISR), so a player selecting T2 hears T2's sound.
+- **MIDI in** (0.47-seq.11, `cr_out.c cr_mselect`, posted with `SQ_OP_SEL`): the MIDI Perform channel plays the selected
+  track's part, as the FM-1's keys do: T1 (and T4) part 0, T2 part 2, T3 the bass part (its messages are then the MIDI
+  Bass channel's, program changes and CCs too). The notes held as another track is selected end; the pitch bend, the
+  mod wheel, the pedal and the bend range go on to the new track's sound, and the one left is at rest.
 - **The mix.** Part 2 renders on core 0 while core 1 renders the bass (fx.c `mix_parts_split`), inside the core-0
   voice budget it shares with part 0 (`VB_SAME`): the chord tracks' eight voices are shared out, not doubled.
 - **The UI.** `CU_PC` is "the chord part shown": 0, or 2 while T2 is selected. Every sound control (PRESETS, OPT +

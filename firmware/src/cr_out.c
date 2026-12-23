@@ -44,6 +44,8 @@ static int16_t motion_base_value(const track_t *t, uint32_t id) { return t->p[id
  *   CC 121              reset controllers: bend, wheel, pressure, expression, the pedal up (the bend range kept)
  *   CC 123              all notes off: the part's MIDI notes released (the pedal honoured), the part's voices too
  *                       when no MIDI note is held then
+ * With the step sequencer the CHORD channel plays the selected track's sound (cr_mselect, below), and on the FM-1 the
+ * wheel is a vibrato on a sound that has no use of its own for it (cr_mw_block).
  * Felucca's chords (CHRD), its arpeggiator and live recording were the sequencer's: gone. A part's MIDI notes and the
  * engine's stream share its voices exactly as before (a MIDI note-off ends that note, whoever started it). */
 #define CR_MPED 0x80u                            /* cr_mnote: the key is up, the pedal holds the note */
@@ -61,6 +63,19 @@ typedef struct {
 static cr_mch_t cr_mch[2];                       /* parts 0 / 1 (CHORD / BASS) */
 static uint8_t cr_mnote[2][128];                 /* 1: a MIDI note-on holds it; | CR_MPED: the pedal does */
 static uint8_t cr_mheld[2];                      /* notes cr_mnote holds per part (CC 123's check), at most 128 */
+/* the sequencer's selected track, as the part it sounds on: 0 (T1; T4 too), 1 (T3, the bass), 2 (T2's own, CR_PART_LANE).
+ * The CHORD channel plays it, as the FM-1's keys do: on T3 its messages are the BASS channel's (cr_midi_in), on T2 the
+ * p == 0 here is part 2. CR_MPART: the part that p plays; CR_MHAS: a part one of them plays, CR_MOF: which */
+#if CR_SEQ && CR_NLANE > 1
+static uint8_t cr_msel;
+#define CR_MPART(p) ((p) ? 1u : cr_msel & 2u)
+#define CR_MOF(part) ((part) & 1u)
+#define CR_MHAS(part) (CR_MPART(CR_MOF(part)) == (part))
+#else
+#define CR_MPART(p) (p)
+#define CR_MOF(part) (part)
+#define CR_MHAS(part) ((part) < 2u)
+#endif
 
 static cr_mch_t *cr_mchan(uint32_t p)
 {
@@ -76,6 +91,7 @@ static void cr_mbend(uint32_t p)                 /* the channel's bend -> the pa
 {
     const cr_mch_t *c = cr_mchan(p);
     int32_t range = ((int32_t)c->semis * 100 + c->cents) * 256 / 100;
+    p = CR_MPART(p);
     midi_bend_target[p] = (int32_t)c->bend * range / (c->bend < 0 ? 8192 : 8191);
     trk[p].bend_raw = c->bend;                   /* (FM6 bends by its own BEND range: its patch's, docs/FM6.md) */
 }
@@ -85,7 +101,7 @@ static void cr_mrelease(uint32_t p, uint32_t note)
         cr_mnote[p][note] = 0;
         if (cr_mheld[p])
             cr_mheld[p]--;
-        trk_note_off(&trk[p], note);
+        trk_note_off(&trk[CR_MPART(p)], note);
     }
 }
 static void cr_mpedal_up(uint32_t p)
@@ -102,9 +118,9 @@ static void cr_mpedal_up(uint32_t p)
 }
 static void cr_mforget(uint32_t p)               /* a panic: the part's MIDI notes forgotten (their offs end nothing) */
 {
-    if (p < 2u) {
-        memset(cr_mnote[p], 0, sizeof cr_mnote[p]);
-        cr_mheld[p] = 0;
+    if (CR_MHAS(p)) {
+        memset(cr_mnote[CR_MOF(p)], 0, sizeof cr_mnote[0]);
+        cr_mheld[CR_MOF(p)] = 0;
     }
     midi_bend_q8[p] = midi_bend_target[p] = 0;
     trk[p].bend_raw = 0;
@@ -112,7 +128,7 @@ static void cr_mforget(uint32_t p)               /* a panic: the part's MIDI not
 static void cr_mcontrol(uint32_t p, uint32_t cc, uint32_t v)
 {
     cr_mch_t *c = cr_mchan(p);
-    track_t *t = &trk[p];
+    track_t *t = &trk[CR_MPART(p)];
     uint32_t n;
     switch (cc) {
     case 64:
@@ -126,7 +142,7 @@ static void cr_mcontrol(uint32_t p, uint32_t cc, uint32_t v)
         for (n = 0; n < NVOICE; n++)
             if (t->v[n].active)
                 voice_kill(&t->v[n]);
-        cr_mforget(p);
+        cr_mforget(CR_MPART(p));
         break;
     case 121:                                    /* reset all controllers (mod_midi: wheel, pressure, expression) */
         c->bend = 0;
@@ -163,13 +179,15 @@ static void cr_mcontrol(uint32_t p, uint32_t cc, uint32_t v)
 /* st: the status' high nibble (0x80..0xE0); p: the part 0 / 1 (cr_midi.c crm_map) */
 static void __attribute__((noinline)) midi_event(uint32_t st, uint32_t p, uint32_t d1, uint32_t d2)
 {
+    track_t *t;
     if (p >= 2u)
         return;
+    t = &trk[CR_MPART(p)];
     if (st == 0x90u && d2) {
         if (cr_mnote[p][d1])                     /* a repeated note replaces the previous press (a pedal-held one too) */
             cr_mrelease(p, d1);
         cr_mbend(p);
-        trk_note_on(&trk[p], d1, d2);
+        trk_note_on(t, d1, d2);
         cr_mnote[p][d1] = 1;
         if (cr_mheld[p] < 128u)
             cr_mheld[p]++;
@@ -182,14 +200,97 @@ static void __attribute__((noinline)) midi_event(uint32_t st, uint32_t p, uint32
         cr_mchan(p)->bend = (int16_t)((int32_t)(d1 | d2 << 7) - 8192);
         cr_mbend(p);
     } else if (st == 0xB0u) {
-        mod_midi(&trk[p], st, d1, d2);
+        mod_midi(t, st, d1, d2);
         cr_mcontrol(p, d1, d2);
     } else if (st == 0xD0u) {
-        mod_midi(&trk[p], st, d1, d2);
+        mod_midi(t, st, d1, d2);
     } else if (st == 0xA0u) {                    /* polyphonic aftertouch: as the part's pressure (one part, one value) */
-        mod_midi(&trk[p], 0xD0u, d2, 0);
+        mod_midi(t, 0xD0u, d2, 0);
     }
 }
+
+#if CR_SEQ && CR_NLANE > 1
+/* the sequencer selects another track (SQ_OP_SEL): the external keyboard goes with it. Its notes end on the sound they
+ * play; its bend, wheel, pedal and bend range go on to the new one, and the sound left is at rest */
+static void cr_mselect(uint32_t part)
+{
+    uint32_t o = cr_msel & 1u, n, q = part & 1u;
+    track_t *t = &trk[CR_MPART(o)];
+    uint8_t w = t->mw;
+    cr_mch_t c = *cr_mchan(o);
+    if (part == cr_msel)
+        return;
+    for (n = 0; n < 128u; n++)
+        cr_mrelease(o, n);
+    mod_midi(t, 0xB0u, 121u, 0);
+    cr_mch[o].bend = 0;
+    cr_mch[o].pedal = 0;
+    cr_mbend(o);
+    cr_msel = (uint8_t)part;
+    cr_mch[q] = c;
+    trk[part].mw = w;
+    cr_mbend(q);
+}
+#endif
+#if !BOARD_SMK37
+/* The mod wheel (CC 1) on a sound with no use of its own for it: a vibrato, 5.5 Hz, +-0.8 semitone at the top (about
+ * what JU-06, P5 and most of FM6 make of it). A sound that has one keeps it alone: FM6 with a pitch modulation
+ * sensitivity (or the wheel sent elsewhere, FUNC), P5 with a wheel destination, a VA / JU-06 / GRAIN patch with MODW in
+ * its matrix. (The SMK-37's own wheel: cr_smk_wheel_block) */
+static int cr_mw_own(const track_t *t)
+{
+    const int8_t *m;
+    uint32_t k, tr = trk_index(t), src = VS_MODW;
+    if (t->engine == ENGI_FM6)
+        return fm6_ed(t)[FP_LPMS] || (FM6F(t)[FN_MWA] & 6u);
+    if (t->engine == ENGI_PROPHET) {
+        for (k = P5_WHEEL_FREQ_A; k <= P5_WHEEL_FILTER; k++)
+            if (p5_value(p5_patch_of(t)->raw, k))
+                return 1;
+        return 0;
+    }
+    if (va_is(t->engine)) {
+        m = &va_patch[tr][VA_MOD0];
+    } else if (t->engine == ENGI_GRAIN) {
+        m = &grain_patch[tr][GQ_MOD0];
+        src = GSR_MODW;
+    } else {
+        return 0;
+    }
+    for (k = 0; k < 8u; k++, m += VM_N)
+        if (m[VM_SRC] == (int32_t)src && m[VM_DST] && m[VM_AMT])
+            return 1;
+    return 0;
+}
+_Static_assert((int)VM_N == (int)GM_N && (int)VM_SRC == (int)GM_SRC && (int)VM_DST == (int)GM_DST &&
+               (int)VM_AMT == (int)GM_AMT, "cr_mw_own: the VA's and GRAIN's matrix slots are laid out alike");
+static void cr_mw_block(uint32_t n)              /* the audio ISR, once a block, after the MIDI in */
+{
+    static uint32_t ph;
+    static uint8_t on;                           /* bit p: p's bend carries the vibrato */
+    uint32_t p;
+    int32_t x, vib, r;
+    ph += (uint32_t)(11ull * 2147483648ull / FS) * n;   /* 5.5 Hz */
+    x = (int32_t)(ph >> 16);
+    x = x < 32768 ? x - 16384 : 49151 - x;       /* a triangle, -16384 .. 16383 */
+    for (p = 0; p < 2u; p++) {
+        track_t *t = &trk[CR_MPART(p)];
+        if (!t->mw || cr_mw_own(t)) {
+            if (on >> p & 1u)                    /* the vibrato over: the bend as it is */
+                cr_mbend(p);
+            on &= (uint8_t)~(1u << p);
+            continue;
+        }
+        on |= (uint8_t)(1u << p);
+        vib = (x * t->mw * 26) >> 18;            /* Q8 semitones */
+        cr_mbend(p);
+        midi_bend_target[trk_index(t)] += vib;
+        r = FM6F(t)[FN_PBUP];                    /* (FM6 bends by its own range: the raw value) */
+        if (r)
+            t->bend_raw = (int16_t)clamp(t->bend_raw + vib * 32 / r, -8192, 8191);
+    }
+}
+#endif
 
 /* fx.c's, between two rendered blocks (after cr_audio_block): the releases asked for, the engine switches. A MIDI in
  * queue that overflowed (a lost note-off) is dropped and every part released: no stuck note */
@@ -698,6 +799,7 @@ static void cr_loop_op(const cr_ev_in_t *e)       /* (CRE_LOOP: the sequencer's)
             cr_set_key_lane(&cr, e->v == (int)SQ_T_LANE1);   /* (T2: the keys play its sound, part 2) */
             cr_set_key_solo(&cr, e->v == (int)SQ_T_BASS);    /* (T3: the keys play the bass alone, Bass Solo's way) */
             cr_seq_keys(&csq, &cr);                          /* (T1 / T2 while T3 holds another line: no bass) */
+            cr_mselect(e->v == (int)SQ_T_LANE1 ? CR_PART_LANE : e->v == (int)SQ_T_BASS);   /* (MIDI in: its sound) */
             cr_set_show(&cr, e->v + 1);                      /* (the screen: the selected track's chords only) */
 #endif
         }
@@ -1110,6 +1212,9 @@ static void cr_midi_in(void)
                                                   * else */
             n = crm_map(status, d1, d2, en, ch, cr_cc_mode & 1u, a);
             for (i = 0; i < n; i++) {
+#if CR_SEQ && CR_NLANE > 1
+                a[i].part |= cr_msel & 1u;       /* (T3 selected: the CHORD channel is the bass's too) */
+#endif
                 if (a[i].kind == CRM_FORWARD)
                     midi_event(status & 0xF0u, a[i].part, d1, d2);
                 else if (a[i].kind & CRM_CC)     /* (CC 38 with RPN 0 selected: midi_event there, as before) */
@@ -1174,6 +1279,8 @@ static void cr_audio_block(uint32_t n)
 #if BOARD_SMK37
     cr_smk_wheel_block(n);
     cr_smk_pedal_block();
+#else
+    cr_mw_block(n);
 #endif
     cr_ms_rem += n * 1000u;                      /* samples -> ms, the remainder kept (no drift) */
     while (cr_ms_rem >= FS) {

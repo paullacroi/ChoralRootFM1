@@ -1,0 +1,62 @@
+# The external keyboard goes with the selected track (0.47-seq.11), on build/host/emu_seq: the MIDI Perform channel (1)
+# plays T1's sound on part 0, T2's on part 2, T3's on part 1, its pitch bend and mod wheel with its notes; a sound with
+# no use of its own for the wheel gets a vibrato. T1: FM TONE (no MODW of its own), T2: FM6, T3: the bass sound.
+wait 400
+btn GLO down
+wait 100
+knob PRESETS +1               # T1: FM6 -> FM TONE
+wait 100
+btn GLO up
+wait 800
+midi 90 3C 64
+midi E0 7F 7F
+wait 200
+dump                          # 1: T1: a voice on part 0, bent 2 semitones up
+midi E0 00 40
+midi B0 01 7F
+wait 200
+dump                          # 2: .. the wheel up: the bend moves (the vibrato), three looks at it
+wait 45
+dump                          # 3
+wait 45
+dump                          # 4
+btn SEQ
+wait 100
+btn G#3                       # T2, the key still down: its note ends on part 0, the wheel goes to part 2
+wait 100
+btn SEQ
+wait 600
+dump                          # 5: no voice held, part 0 at rest, the wheel 127 on part 2
+midi 80 3C 00
+midi B0 01 00
+midi E0 7F 7F
+midi 90 40 64
+wait 200
+dump                          # 6: a voice on part 2, bent; part 0 silent and straight
+midi 80 40 00
+midi E0 00 40
+wait 1500
+btn SEQ
+wait 100
+btn A#3                       # T3
+wait 100
+btn SEQ
+wait 300
+midi 90 30 64
+midi E0 00 00
+wait 200
+dump                          # 7: a voice on part 1, bent down 2 semitones; parts 0 and 2 straight
+midi 80 30 00
+midi E0 00 40
+wait 1500
+btn SEQ
+wait 100
+btn F#3                       # T1 again
+wait 100
+btn SEQ
+wait 300
+midi 90 3C 64
+wait 200
+dump                          # 8: a voice on part 0, nothing bent
+midi 80 3C 00
+wait 300

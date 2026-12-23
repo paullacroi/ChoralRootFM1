@@ -8,6 +8,28 @@
   },
   "releases": [
     {
+      "version": "0.47-seq.11",
+      "date": "2026-12-23",
+      "tag": "v0.47-seq.11",
+      "repo": "https://github.com/paullacroi/ChoralRootFM1",
+      "sha256": "dcd88de4fe38a5d5ee3da11163c73616c4f5dd66797b375760ced07b4ff9f75b",
+      "sha256_1core": "411980954a26ab8915a90cb6c5c7786512150610c5178b2b60bf278c89b3c380",
+      "title": "An external keyboard plays the selected track, its mod wheel on every engine",
+      "bullets": [
+        "A build of the paullacroi fork of ChoralRoot 0.47 with JU-06, for the FM-1, with the step sequencer in the looper's place, as in 0.47-seq.10.",
+        "A keyboard on the MIDI Perform channel (1) plays the selected track's sound: T1's, T2's, or the bass with T3 selected. Until now it always played T1's.",
+        "Its pitch bend, mod wheel, sustain pedal and pressure go with it to that sound.",
+        "The mod wheel (CC 1) is a vibrato on the sounds that did nothing with it: those of FM TONE, VA, CZ-1, WHEEL and GRAIN, and some of FM6's.",
+        "The sounds that have their own use of the wheel (JU-06's, most of P5's and FM6's) keep it.",
+        "Your settings, sounds, patterns, progressions and favorites come through the update."
+      ],
+      "notes": [
+        "A computer that plays T1 on channel 1 now plays the track you select: keep T1 selected while it does.",
+        "Coming from a build with the looper, its loops are not converted: back up in the installer first to keep them.",
+        "The Single core package is the same firmware on one core."
+      ]
+    },
+    {
       "version": "0.47-seq.10",
       "date": "2026-12-19",
       "tag": "v0.47-seq.10",
@@ -28,7 +50,15 @@
       "notes": [
         "The loops recorded with the looper are not converted: back up in the installer first to keep them.",
         "The Single core package is the same firmware on one core."
-      ]
+      ],
+      "going_back": {
+        "short": "0.47-seq.10 has the same sequencer: your settings, sounds, patterns, progressions and favorites stay.",
+        "points": [
+          "An external keyboard on the MIDI Perform channel plays T1's sound again, whichever track is selected.",
+          "The mod wheel does nothing again on the sounds of FM TONE, VA, CZ-1, WHEEL and GRAIN.",
+          "Options > Version reads ChoralRoot 0.47-seq.10 again."
+        ]
+      }
     },
     {
       "version": "0.47-ju06.6",

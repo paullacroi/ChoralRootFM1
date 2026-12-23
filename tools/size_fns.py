@@ -23,7 +23,9 @@ SIZE_FILES = ["storage.c", "upreset.c", "settings_persist.c", "console.c",
               "cr_anim.c", "cr_shim.c", "cr_favs.c", "cr_prog.c",
               # the flash diet (HISTORY 3y131): the stores, the backup, the pool, the layouts: main loop too
               "cr_backup.c", "cr_layout.c", "upool.c", "fm6_store.c", "fm6_bank.c", "cz_store.c", "cz_bank.c",
-              "cz_legacy.h", "prophet_patch.c"]
+              "cz_legacy.h", "prophet_patch.c",
+              # the step sequencer's UI (cr_ui.c includes it; not in the SMK-37's build. Not cr_seq.c: the audio ISR's)
+              "cr_ui_seq.c"]
 # .. and these functions of files whose other functions render or tick in the ISR: the main loop's (a sound load, a
 # blob, the deep pages' get / set, which the engine picks up in its block), and the main loop itself
 SIZE_FUNCS = ["fm1_main", "felucca_init",

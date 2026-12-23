@@ -316,6 +316,21 @@ c=$(grep -c 'kit view 0 .* lights 0/0/2[0-9][0-9]/0/0' "$OUT/seq_show.log")
     ok "T4 selected: the View is the kit, idle, the kick lit at C4 ($k frames), the clap at E4 ($c)" ||
     bad "T4's kit: kick $k frames, clap $c"
 
+# ---- the external keyboard with the selected track, its bend and mod wheel (0.47-seq.11)
+run seq_wheels
+W() { grep '^  wheels:' "$OUT/seq_wheels.log" | sed -n "$1p" | sed 's/^  wheels: //'; }
+V() { for p in 0 1 2; do grep "^  part $p:" "$OUT/seq_wheels.log" | sed -n "$1p" | sed 's/.*, voices \([0-9]*\),.*/\1/'; done | tr '\n' ' '; }
+[ "$(V 1)" = "1 0 0 " ] && [ "$(W 1)" = "part 0 bend 512/0/0 mod 0/0/0" ] &&
+    ok "T1: channel 1 plays part 0, bent 2 semitones" || bad "T1: voices $(V 1)/ $(W 1)"
+a=$(for n in 2 3 4; do W $n | sed 's/.* bend \([-0-9]*\).*/\1/'; done | sort -u | wc -l | tr -d ' ')
+[ "$a" -ge 2 ] && W 2 | grep -q 'mod 127/0/0$' && ok "T1 on FM TONE, the wheel up: a vibrato" || bad "vibrato: $(W 2) / $(W 3) / $(W 4)"
+W 5 | grep -q '^part 2 bend 0/0/[-0-9]* mod 0/0/127$' && ok "T2 selected with a key down: the wheel goes with it, T1 at rest" || bad "T1 -> T2: $(W 5)"
+[ "$(V 6)" = "0 0 1 " ] && [ "$(W 6)" = "part 2 bend 0/0/512 mod 0/0/0" ] &&
+    ok "T2: channel 1 plays part 2, bent; no note left on T1" || bad "T2: voices $(V 6)/ $(W 6)"
+[ "$(V 7)" = "0 1 0 " ] && [ "$(W 7)" = "part 1 bend 0/-512/0 mod 0/0/0" ] &&
+    ok "T3: channel 1 plays the bass sound, bent down" || bad "T3: voices $(V 7)/ $(W 7)"
+[ "$(V 8)" = "1 0 0 " ] && [ "$(W 8)" = "part 0 bend 0/0/0 mod 0/0/0" ] && ok "T1 again: part 0, straight" || bad "T1 again: voices $(V 8)/ $(W 8)"
+
 echo
 if [ $fail -eq 0 ]; then echo "test_seq: all checks passed"; else echo "test_seq: FAILED"; fi
 exit $fail

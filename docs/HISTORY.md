@@ -9206,3 +9206,20 @@ kick mix, snare mix et hat mix ne permettent pas de modifier les effets".
 - Tests: `seq_drums.txt` (no Metronome, a drum's send with FX off), `seq_beat.txt` (GLO + SEQ: the drums),
   `seq_beatrec.txt` (REC on T1 leaves T4 empty, on T4 writes the machine's hits) in `tools/emu/test_seq.sh`; the
   emulator's dump gives each part's peak.
+
+**The fork: the external keyboard goes with the selected track, and its mod wheel works on every engine
+(0.47-seq.11).** The owner, 2026-12-23: "sur le juno le pitch et la modulation du clavier externe branché en midi in
+fonctionnent mais pas sur les autres moteurs engine".
+- **Two causes,** measured in the emulator (a note held, the bend full up, then CC 1 at 127, on the engines' sounds):
+  1. `cr_out.c midi_event` knew parts 0 and 1 only. Since T2 has its own sound (part 2, 0.46-seq.4) and T3 its own
+     engine, a keyboard on the MIDI Perform channel went on playing, bending and modulating T1's sound with T2 or T3
+     selected: with JU-06 on T1, JU-06 bent and the others did not. On T1 the pitch bend was right on all eight engines.
+  2. The mod wheel did nothing on any factory sound of FM TONE, VA, CZ-1, WHEEL and GRAIN (0 of the 32 places tried on
+     each): it is only a source of the VA's and GRAIN's matrix there, which no factory sound uses.
+- **The channel follows the track** (`cr_mselect`, docs/SEQUENCER.md): T1 / T4 part 0, T2 part 2, T3 the bass part.
+- **A vibrato where the wheel had no use** (`cr_mw_block`, the FM-1's builds; the SMK-37's own wheel has had one): 5.5
+  Hz, +-0.8 semitone at the top. A sound that uses the wheel keeps that alone (`cr_mw_own`): FM6 with a pitch modulation
+  sensitivity or the wheel sent elsewhere, P5 with a wheel destination, a patch with MODW in its matrix (JU-06's).
+- **Room:** `cr_ui_seq.c`, the sequencer's UI, had been left out of the files built for size (`tools/size_fns.py`).
+- Tests: `tools/emu/scripts/seq_wheels.txt` in `tools/emu/test_seq.sh` (each track's voices, bend and wheel; a key
+  held across a selection), `tests/cr_trans_test.c` (the vibrato's depth, the sounds that keep their own).

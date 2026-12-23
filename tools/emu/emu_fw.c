@@ -587,6 +587,10 @@ void emu_fw_dump(void)
                cu_preset_name(trk[i].eng_req, trk[i].preset), (unsigned)n, (int)trk[i].p[P_LEVEL], (int)trk[i].peak,
                (int)trk[i].p[P_VOICE]);   /* (peak: the part's last block, as fx.c mix_part_out left it) */
     }
+#if CR_SEQ
+    printf("  wheels: part %u bend %d/%d/%d mod %u/%u/%u\n", (unsigned)cr_msel, (int)midi_bend_target[0],   /* (MIDI in's) */
+           (int)midi_bend_target[1], (int)midi_bend_target[2], (unsigned)trk[0].mw, (unsigned)trk[1].mw, (unsigned)trk[2].mw);
+#endif
     printf("  cr: voices %d pending %d notes-out %u chord %s%s%s sounding %u notes",
            cr_voices(&cr), cr_pending(&cr), (unsigned)cr_out_notes, cr_snap.ci.root, cr_snap.ci.qual, cr_snap.ci.sup,
            (unsigned)cr_snap.ci.sounding);

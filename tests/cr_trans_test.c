@@ -169,6 +169,30 @@ int main(void)
     midi_event(0xB0u, 0, 1, 100);
     midi_event(0xD0u, 0, 50, 0);
     CHECK(c->mw == 100 && c->at == 50, "MIDI in: the mod wheel and pressure reach mod.c's sources");
+    {   /* the wheel on a sound with no use of its own for it: a vibrato on the bend (cr_mw_block); one that has: none */
+        uint32_t e = c->engine, i;
+        int32_t lo = 0, hi = 0;
+        c->mw = 127;
+        c->engine = ENGI_QUAD;
+        for (i = 0; i < FS / CTL / 2u; i++) {
+            cr_mw_block(CTL);
+            lo = midi_bend_target[0] < lo ? midi_bend_target[0] : lo;
+            hi = midi_bend_target[0] > hi ? midi_bend_target[0] : hi;
+        }
+        CHECK(hi > 195 && hi <= 210 && lo < -195 && lo >= -210 && !midi_bend_target[1],
+              "MIDI in: the wheel up is +-0.8 semitone on FM TONE (%d .. %d, Q8)", (int)lo, (int)hi);
+        c->mw = 0;
+        cr_mw_block(CTL);
+        CHECK(!midi_bend_target[0], "MIDI in: the wheel down leaves the bend as it is");
+        c->engine = ENGI_VA;
+        CHECK(!cr_mw_own(c), "a VA patch without MODW: the vibrato");
+        va_patch[0][VA_MOD(3, VM_SRC)] = VS_MODW;
+        va_patch[0][VA_MOD(3, VM_DST)] = 1;
+        va_patch[0][VA_MOD(3, VM_AMT)] = 20;
+        CHECK(cr_mw_own(c), "a VA patch with MODW in its matrix: its own");
+        va_patch[0][VA_MOD(3, VM_SRC)] = 0;
+        c->engine = (uint8_t)e;
+    }
     midi_event(0x90u, 0, 48, 90);
     midi_event(0x90u, 0, 52, 90);
     midi_event(0xB0u, 0, 123, 0);

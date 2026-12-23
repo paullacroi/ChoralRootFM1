@@ -2287,12 +2287,13 @@ the same. The bass's notes are wherever its Behaviour and Register put them ([Ba
 
 | Message | Effect |
 | --- | --- |
-| notes on the MIDI Perform channel | play the chord sound directly, as an ordinary synth (no chords are built) |
+| notes on the MIDI Perform channel | play the chord sound directly, as an ordinary synth (no chords are built); with the step sequencer, the selected track's sound: T1's, T2's, or the bass sound with T3 selected (T4: T1's) |
 | notes on the MIDI Bass channel | play the bass sound |
 | program change | the sound's place in its engine's pool (chord: 0 = INIT; bass: 0 = off, 1 = INIT, and so on) |
 | CC 7 | the part's level |
 | CC 91, 93, 94 | the part's reverb, chorus and delay sends (they stay until changed: a program change does not reset them), quietly, with no popup: controller value 127 is 100 % |
-| CC 64, pitch bend, CC 1, aftertouch | sustain, bend, and the modulation sources of the engines that use them |
+| CC 64, pitch bend, aftertouch | sustain, bend (2 semitones; FM6 by its own BEND range), and pressure for the engines that use it |
+| CC 1, the mod wheel | the sound's own use of it (JU-06's vibrato, FM6's and P5's LFO, a MODW slot in a VA or GRAIN sound); on a sound that has none, a vibrato |
 | CC 10, 92, 16 to 63, 71 to 77, 79, 80 to 90, 102 to 113 | with Options > MIDI CC In (the default): the sound's parameters, below |
 | start, continue, stop | with MIDI Clock set to Out or In: as the LOOP (PLAY) button; start also restarts the Arp / Pattern from its first step |
 | clock | with MIDI Clock set to In: the tempo follows it |
